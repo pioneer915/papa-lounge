@@ -58,10 +58,10 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
 
   // 2. 전략 신호
-  await check('전략 신호 · 판정 문구와 근거 카드', async () => {
+  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 9줄)', async () => {
     const v = await page.$eval('#verdict', e => e.textContent.trim());
-    const n = await page.$$eval('#checks .check', a => a.length);
-    return v && n >= 3 ? true : `문구 "${v}" · 카드 ${n}개`;
+    const n = await page.$$eval('#checks .ckrow', a => a.length), g = await page.$$eval('#checks .ckgrp', a => a.length), c = await page.$$eval('#checks .ckchip', a => a.length);
+    return v && n === 9 && g === 4 && c === 4 ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개`;
   });
 
   // 3. 차트 (월·주·일 모두 그려지는지)

@@ -145,7 +145,36 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .verdict .pill{color:var(--neon-buy);border-width:1.5px;background:#03060a}
 .verdict .pill .dot{background:#fff;border:2px solid var(--neon-buy);width:10px;height:10px}
 @keyframes vblink{0%,100%{opacity:1}50%{opacity:.3}}
-.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.checks{display:grid;gap:10px}
+.ckchips{display:flex;flex-wrap:wrap;gap:6px}
+.ckchip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)} .ckchip b{color:var(--ink);font-weight:700;margin-left:2px}
+.ckchip.buy.hot{border-color:var(--neon-buy);color:var(--neon-buy)} .ckchip.buy.hot b{color:var(--neon-buy)}
+.ckchip.filter.hot{border-color:var(--up);color:var(--up)} .ckchip.filter.hot b{color:var(--up)}
+.ckchip.sell.hot{border-color:var(--neon-orange);color:var(--neon-orange)} .ckchip.sell.hot b{color:var(--neon-orange)}
+.ckchip.risk.hot{border-color:var(--up);color:var(--up)} .ckchip.risk.hot b{color:var(--up)}
+.ckgrp{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ckhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 10px;background:color-mix(in srgb,var(--line) 35%,transparent);font-size:12.5px;font-weight:700}
+.ckhead small{color:var(--muted);font-weight:400;font-size:11.5px}
+.ckrow{border-top:1px solid var(--line)} .ckhead+.ckrow{border-top:0}
+.ckrow summary{list-style:none;display:grid;grid-template-columns:22px minmax(0,1.1fr) auto minmax(0,1.6fr) auto;align-items:center;gap:8px;padding:7px 10px;cursor:pointer}
+.ckrow summary::-webkit-details-marker{display:none}
+.ckic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:1.5px solid var(--line);color:var(--muted)}
+.ckt{font-weight:600;font-size:13px;min-width:0}
+.ckm{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.ckv{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckmore{font-size:11px;color:var(--muted);white-space:nowrap} .ckrow[open] .ckmore{color:var(--ink)}
+.ckd{padding:2px 10px 10px 40px;font-size:12px;color:var(--muted);line-height:1.6}
+.ckrow.off{opacity:.62} .ckrow.off .ckt{font-weight:500}
+.ckrow.on.buy,.ckrow.on.filter{background:color-mix(in srgb,var(--neon-buy) 11%,transparent)}
+.ckrow.on.buy .ckic,.ckrow.on.filter .ckic{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a}
+.ckrow.on.buy .ckm,.ckrow.on.filter .ckm{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a}
+.ckrow.on.buy .ckt,.ckrow.on.buy .ckv,.ckrow.on.filter .ckt{color:var(--neon-buy)}
+.ckrow.on.sell{background:color-mix(in srgb,var(--neon-orange) 13%,transparent)}
+.ckrow.on.sell .ckic,.ckrow.on.sell .ckm{background:var(--neon-orange);border-color:var(--neon-orange);color:#1a0d00} .ckrow.on.sell .ckt,.ckrow.on.sell .ckv{color:var(--neon-orange)}
+.ckrow.on.risk,.ckrow.block{background:color-mix(in srgb,var(--up) 12%,transparent)}
+.ckrow.on.risk .ckic,.ckrow.on.risk .ckm,.ckrow.block .ckic,.ckrow.block .ckm{background:var(--up);border-color:var(--up);color:#fff} .ckrow.on.risk .ckt,.ckrow.block .ckt,.ckrow.block .ckv,.ckrow.on.risk .ckv{color:var(--up)}
+.ckrow.wait{background:color-mix(in srgb,var(--warn) 9%,transparent)} .ckrow.wait .ckic,.ckrow.wait .ckm{border-color:var(--warn);color:var(--warn)} .ckrow.wait .ckt{color:var(--warn)}
+@media (max-width:640px){.ckrow summary{grid-template-columns:22px minmax(0,1fr) auto;row-gap:2px}.ckv{grid-column:2/-1;white-space:normal}.ckmore{display:none}.ckd{padding-left:10px}}
 .check{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:4px;border-left-width:4px}
 .check.strong{border-left-color:var(--neon-pink);border-color:color-mix(in srgb,var(--neon-pink) 60%,transparent)} .check.strong .v{color:var(--neon-pink)}
 .check.pass{border-left-color:var(--up)} .check.fail{border-left-color:var(--down)} .check.warn{border-left-color:var(--warn)} .check.idle{border-left-color:var(--line)}
@@ -865,20 +894,20 @@ function analyze(bars){
   else{verdict='관망 → 바닥 반등 대기';tone='na'}
   const bt2=(b,lbl)=>b?`${lbl} 상한 ${fmtPx(b.up,cur?cur.market:'US')} · 하한 ${fmtPx(b.lo,cur?cur.market:'US')}`:`${lbl} 이력 부족`;
   const checks=[
-    {t:'추세전환 하한 이탈 (최우선)',st:T.trLow?(confirm?'strong':'warn'):'idle',v:T.trLow?`하한 이탈(${[T.lowW?'주':'',T.lowM?'월':''].filter(Boolean).join('·')}) · 강력매수 ${rec>=T.trT?`· 목표 ${T.trT}% 채움 (추가 매수 없음)`:confirm?'· 반등 확인 ✓':'· 일봉 반등 대기'}`:(T.hiW||T.hiM)?`상한 초과(${[T.hiW?'주':'',T.hiM?'월':''].filter(Boolean).join('·')}) · 참고 (매매 미사용)`:'띠 안 · 해당 없음',
+    {t:'추세전환 하한 이탈 (최우선)',g:'buy',m:T.trLow?(confirm||rec>=T.trT?'on':'wait'):'off',st:T.trLow?(confirm?'strong':'warn'):'idle',v:T.trLow?`하한 이탈(${[T.lowW?'주':'',T.lowM?'월':''].filter(Boolean).join('·')}) · 강력매수 ${rec>=T.trT?`· 목표 ${T.trT}% 채움 (추가 매수 없음)`:confirm?'· 반등 확인 ✓':'· 일봉 반등 대기'}`:(T.hiW||T.hiM)?`상한 초과(${[T.hiW?'주':'',T.hiM?'월':''].filter(Boolean).join('·')}) · 참고 (매매 미사용)`:'띠 안 · 해당 없음',
       d:`현재가 ${fmtPx(D.c[D.c.length-1],cur?cur.market:'US')} · ${bt2(T.bW,'주봉(3년)')} · ${bt2(T.bM,'월봉(10년)')} · 매일 그날까지의 데이터로 다시 계산 · 하한 이탈 시 주 60%·월 80%·둘 다 100% (일봉 반등 확인 후 주당 +50%p), 이 동안 축소·익절 없음 · 상한 초과는 참고 표시만 · 500일선 손절은 항상 작동`,wide:true},
-    {t:'월봉 MACD',st:mState==='fail'?'fail':gM?'pass':'warn',v:mState==='fail'?'하락 위험':gM?'상승 · 진입 허용':'하락 · 신규 진입 보류',d:`이번 달 히스토그램 ${fmtN(T.hM,2)} (${sgn(T.hM)} ${dir(T.hM,T.mPrev)}) · 종가 ${T.mAbove?'>':'<'} 10개월 이평`},
-    {t:'주봉 MACD 필터',st:wTop?'fail':'pass',v:wTop?'0선 위 하락 · 매수 보류':'통과',d:`이번 주 히스토그램 ${fmtN(T.hW,2)} (${sgn(T.hW)} ${dir(T.hW,T.wPrev)}) · 0선 위에서 매수 강도가 줄어드는 구간만 매수 금지`},
-    {t:'일봉 MACD 바닥',st:gD?'pass':'idle',v:gD?'0선 아래 상승 + MACD선 상승 · 충족':'미충족',d:`히스토그램 ${fmtN(T.hD,2)} (${sgn(T.hD)} ${dir(T.hD,T.dPrev)}) · MACD선 ${T.mUpD?'상승':'하락'} · 매수 타점: 일봉 0선 아래 상승 + 주봉·월봉 필터 통과 시 50% → 80% → 100% 분할 진입(주 1회)`},
-    {t:'주봉 고점 둔화 축소',st:wPeak?'fail':'idle',v:wPeak?'0선 위 하락 · 축소 구간':'해당 없음',d:`지난주 히스토그램 ${fmtN(T.wPrev,2)} · 0선 위에서 매수 강도가 정점을 지나 줄면 한 번 절반 축소 (참고: PSAR ${T.psarUp?'상향':'하향'})`},
-    {t:'RSI 과열 익절',st:takeProfit?'warn':'idle',v:takeProfit?'익절 검토':'해당 없음',d:`주봉 RSI ${fmtN(wR,1)} (≥75) · 일봉 RSI ${fmtN(dR,1)} (≥80) · 가격이 주봉 20주 평균보다 5% 이상 위일 때만`},
-    {t:'주·월봉 MACD 과매도 가중',st:T.osW?(confirm?'strong':'warn'):'idle',v:T.osW?`+${T.osW}% · ${confirm?'반등 확인 ✓':'일봉 반등 확인 대기'}`:'해당 없음',
+    {t:'월봉 MACD',g:'filter',m:gM&&mState!=='fail'?'on':'block',st:mState==='fail'?'fail':gM?'pass':'warn',v:mState==='fail'?'하락 위험':gM?'상승 · 진입 허용':'하락 · 신규 진입 보류',d:`이번 달 히스토그램 ${fmtN(T.hM,2)} (${sgn(T.hM)} ${dir(T.hM,T.mPrev)}) · 종가 ${T.mAbove?'>':'<'} 10개월 이평`},
+    {t:'주봉 MACD 필터',g:'filter',m:wTop?'block':'on',st:wTop?'fail':'pass',v:wTop?'0선 위 하락 · 매수 보류':'통과',d:`이번 주 히스토그램 ${fmtN(T.hW,2)} (${sgn(T.hW)} ${dir(T.hW,T.wPrev)}) · 0선 위에서 매수 강도가 줄어드는 구간만 매수 금지`},
+    {t:'일봉 MACD 바닥',g:'buy',m:gD?'on':'off',st:gD?'pass':'idle',v:gD?'0선 아래 상승 + MACD선 상승 · 충족':'미충족',d:`히스토그램 ${fmtN(T.hD,2)} (${sgn(T.hD)} ${dir(T.hD,T.dPrev)}) · MACD선 ${T.mUpD?'상승':'하락'} · 매수 타점: 일봉 0선 아래 상승 + 주봉·월봉 필터 통과 시 50% → 80% → 100% 분할 진입(주 1회)`},
+    {t:'주봉 고점 둔화 축소',g:'sell',m:wPeak?'on':'off',st:wPeak?'fail':'idle',v:wPeak?'0선 위 하락 · 축소 구간':'해당 없음',d:`지난주 히스토그램 ${fmtN(T.wPrev,2)} · 0선 위에서 매수 강도가 정점을 지나 줄면 한 번 절반 축소 (참고: PSAR ${T.psarUp?'상향':'하향'})`},
+    {t:'RSI 과열 익절',g:'sell',m:takeProfit?'on':'off',st:takeProfit?'warn':'idle',v:takeProfit?'익절 검토':'해당 없음',d:`주봉 RSI ${fmtN(wR,1)} (≥75) · 일봉 RSI ${fmtN(dR,1)} (≥80) · 가격이 주봉 20주 평균보다 5% 이상 위일 때만`},
+    {t:'주·월봉 MACD 과매도 가중',g:'buy',m:T.osW?(confirm?'on':'wait'):'off',st:T.osW?(confirm?'strong':'warn'):'idle',v:T.osW?`+${T.osW}% · ${confirm?'반등 확인 ✓':'일봉 반등 확인 대기'}`:'해당 없음',
       d:`주봉 히스토그램 ${fmtN(T.hW,2)} / 2년 최저 ${fmtN(T.wMin,2)} (${T.wMin<0?Math.round(T.hW/T.wMin*100):0}%)${T.wDeep?' <b style="color:var(--neon-pink)">+40%</b>':''} · 월봉 히스토그램 ${fmtN(T.hM,2)} / 5년 최저 ${fmtN(T.mMin,2)} (${T.mMin<0?Math.round(T.hM/T.mMin*100):0}%)${T.mDeep?' <b style="color:var(--neon-pink)">+50%</b>':''} · 0선 아래에서 최저치의 50% 이상 깊으면 가중, 이평선 비중과 합산(최대 100%)`},
-    {t:'장기 이평선 강력매수 · 추세 유지',st:T.lt.on.length?(confirm?'strong':'warn'):T.lt.floor?'pass':'idle',v:`매수 목표 ${T.lt.tgt}% · 추세 유지 기본 비중 ${T.lt.floor}% · ${confirm?'반등 확인 ✓':'반등 확인 대기'}`,
+    {t:'장기 이평선 강력매수 · 추세 유지',g:'buy',m:T.lt.on.length?(confirm?'on':'wait'):T.lt.floor?'on':'off',st:T.lt.on.length?(confirm?'strong':'warn'):T.lt.floor?'pass':'idle',v:`매수 목표 ${T.lt.tgt}% · 추세 유지 기본 비중 ${T.lt.floor}% · ${confirm?'반등 확인 ✓':'반등 확인 대기'}`,
       d:T.lt.lines.map(x=>{if(x.v==null)return `${x.lb} 이력 부족`;const dv=`${x.dev>=0?'+':''}${fmtN(x.dev,1)}%`;
         if(x.role==='buy')return `${x.lb}(${x.w}%) ${x.lvl?`<b style="color:var(--neon-pink)">${x.lvl>1?x.lvl+'차 ':''}${dv}</b>`:dv}`;
         return `${x.lb} ${x.st==='support'?`<b style="color:var(--neon-pink)">지지 +${x.sup}% ${dv}</b>`:x.st==='above'?`<b style="color:var(--neon-buy)">위 · 기본 ${x.floor}%</b> ${dv}`:`<b style="color:var(--down)">이탈 · 기본 비중 해제</b> ${dv}`}`}).join(' · ')+' · 500 계열·일봉 200일선은 터치·아래면 매수 비중, 주·월봉 200 계열은 위에 있으면 기본 비중 유지·눌림 지지 시 매수, 일봉 MACD 바닥 반등 확인 후 주당 최대 +40%p',wide:true},
-    {t:'손절 · 재진입',st:T.stopHit||bt.lock?'fail':'idle',v:T.stopHit?'손절 신호':bt.lock?'재진입 대기':'해당 없음',d:`500일선 −${RULE.stop500}% 아래 + 월봉 하락 위험이면 전량 정리 · 주봉 히스토그램 0선 위 & 200일선 회복 시 재진입`},
+    {t:'손절 · 재진입',g:'risk',m:T.stopHit||bt.lock?'on':'off',st:T.stopHit||bt.lock?'fail':'idle',v:T.stopHit?'손절 신호':bt.lock?'재진입 대기':'해당 없음',d:`500일선 −${RULE.stop500}% 아래 + 월봉 하락 위험이면 전량 정리 · 주봉 히스토그램 0선 위 & 200일선 회복 시 재진입`},
   ];
   const dIdx=new Map(D.b.map((b,k)=>[b.d,k]));
   return{ok:true,dIdx,F,M,W,D,stage,cum,allow,rec,bt,z200,z500,strong,wRisk,takeProfit,dailyAdd:false,verdict,tone,checks,mState,wR,dR,
@@ -1283,6 +1312,21 @@ function renderTouchCounts(){const A=curA;if(!A||!A.ok){$('#tcTable').innerHTML=
   const y0=years[0],sum=k=>['D','W','M'].reduce((a,t)=>a+(((res[t]||{})[y0]||{})[k]||[0])[0],0);
   $('#tcSum').textContent=y0?`${y0}년 상방 ${sum('ut')+sum('ub')}회 · 하방 ${sum('dt')+sum('db')}회`:'';
   $('#tcNote').textContent=`차트에 그려진 추세전환 띠(일봉 최근 250봉·주봉 156봉·월봉 120봉)와 선차트(종가)를 비교합니다 · 선차트 초록 구간과 같은 기준 · 터치 = 종가가 상한(하한) 1% 이내, 이탈 = 종가가 상한 위(하한 아래) · 연속된 봉은 한 번으로 세고 괄호에 봉 수 · 구간이 시작된 해에 집계 · 띠는 새 데이터가 들어오면 다시 그려지므로 횟수도 바뀔 수 있음 · 수정주가 기준${cache[cur.sym]&&!cache[cur.sym].live?' · 지금은 예시 데이터':''}`}
+// 신호 체크리스트: 그룹별(매수 신호 · 진입 필터 · 매도·축소 · 손절) 한 줄씩, 충족한 줄만 색으로 강조 · 근거는 '자세히'로 접기
+const CK_OPEN=new Set();
+const CK_G=[['buy','매수 신호','충족하면 매수 비중 ↑'],['filter','진입 필터','모두 통과해야 신규 매수'],['sell','매도·축소 신호','충족하면 비중 ↓'],['risk','손절','충족하면 전량 정리·재진입 대기']];
+const CK_M={on:['✓','충족'],wait:['…','반등 대기'],block:['✕','차단'],off:['–','미충족']};
+function renderChecklist(A){
+  const by=g=>A.checks.filter(c=>c.g===g);
+  const sumTxt=(g,a)=>{const on=a.filter(c=>c.m==='on').length,w=a.filter(c=>c.m==='wait').length,b=a.filter(c=>c.m==='block').length;
+    return g==='filter'?(b?`${b}개 차단`:'모두 통과'):g==='risk'?(on?'발생':'없음'):`${on}/${a.length} 충족${w?` · 대기 ${w}`:''}`};
+  const chips=CK_G.map(([g,lb])=>{const a=by(g);if(!a.length)return'';const hot=g==='filter'?a.some(c=>c.m==='block'):a.some(c=>c.m==='on'||c.m==='wait');
+    return `<span class="ckchip ${g}${hot?' hot':''}">${lb} <b>${sumTxt(g,a)}</b></span>`}).join('');
+  const rows=CK_G.map(([g,lb,hint])=>{const a=by(g);if(!a.length)return'';
+    return `<div class="ckgrp ${g}"><div class="ckhead"><span>${lb}</span><small>${hint}</small></div>`+a.map(c=>{let[ic,ml]=CK_M[c.m]||CK_M.off;if(c.m==='on'&&g==='filter')ml='통과';if(c.m==='on'&&g==='risk')ml='발생';
+      return `<details class="ckrow ${c.m} ${g}" data-k="${esc(c.t)}"${CK_OPEN.has(c.t)?' open':''}><summary><span class="ckic" aria-hidden="true">${ic}</span><span class="ckt">${c.t}</span><span class="ckm">${ml}</span><span class="ckv">${c.v}</span><span class="ckmore">자세히</span></summary><div class="ckd">${c.d}</div></details>`}).join('')+'</div>'}).join('');
+  $('#checks').innerHTML=`<div class="ckchips">${chips}</div>${rows}`}
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ckrow'))return;d.open?CK_OPEN.add(d.dataset.k):CK_OPEN.delete(d.dataset.k)},true);
 function renderStrategy(){
   const A=curA;
   if(!A.ok){$('#verdict').innerHTML=`<span class="pill na"><span class="dot"></span>판정 불가</span><span>${esc(A.reason)} · 신호를 추측하지 않습니다.</span>`;$('#checks').innerHTML='';$('#stageTxt').textContent='';[...$('#stages').children].forEach(d=>d.classList.remove('on','part','today'));return}
@@ -1293,7 +1337,7 @@ function renderStrategy(){
     d.classList.toggle('on',f>=1);d.classList.toggle('part',f>0&&f<1);d.style.setProperty('--fill',(f*100).toFixed(0)+'%');d.classList.toggle('today',i===todayK);
     d.title=f>=1?'채워짐':f>0?`${Math.round(f*(b-a))}%p 채워짐`:'비어 있음'});
   $('#stageTxt').textContent=`권장 비중 ${A.rec}%${todayBuy?' · 오늘 매수':''}${A.stage?` · 이번 바닥 사이클 ${A.stage}차까지 진입`:''}`;
-  $('#checks').innerHTML=A.checks.map(c=>`<div class="check ${c.st}${c.wide?' wide':''}"><span class="t">${c.t}</span><span class="v">${c.v}</span><span class="d">${c.d}</span></div>`).join('');
+  renderChecklist(A);
   $('#stratBasis').textContent=`확정 봉 기준 · 월 ${A.M.b.at(-1).d.slice(0,7)} · 주 ${A.W.b.at(-1).d} · 일 ${A.D.b.at(-1).d}`;
   renderBacktest();renderTouchCounts();
 }
