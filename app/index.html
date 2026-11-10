@@ -1376,7 +1376,7 @@ function renderSigPerf(){
   const done=ev.filter(e=>!e.open),best=ev.reduce((a,e)=>e.maxR>(a?a.maxR:-1)?e:a,null),avg=ev.length?ev.reduce((a,e)=>a+e.maxR,0)/ev.length:null,win=done.length?done.filter(e=>e.endR>0).length/done.length:null;
   $('#spStats').innerHTML=`<div><span>신호 횟수</span><b>${ev.length}회</b></div><div><span>${hl} 이내 최고 수익률 (최고)</span><b class="${best?cls(best.maxR):''}">${best?P(best.maxR):'—'}</b></div><div><span>${hl} 이내 최고 수익률 (평균)</span><b class="${avg!=null?cls(avg):''}">${P(avg)}</b></div><div><span>${hl} 뒤 수익 플러스 비율</span><b>${win==null?'—':Math.round(win*100)+'%'}</b></div>`;
   $('#spTable').innerHTML=`<thead><tr><th>신호일</th><th>매수가</th><th>${hl} 이내 최고</th><th>최고 도달일</th><th>${hl} 뒤</th><th>최고 전 최대 하락</th></tr></thead><tbody>${ev.slice().reverse().map(e=>`<tr><td class="num">${e.d}</td><td class="num">${fmtPx(e.px,cur.market)}</td><td class="num ${cls(e.maxR)}">${P(e.maxR)}</td><td class="num">${e.maxD} (${e.days}일)</td><td class="num ${e.endR==null?'':cls(e.endR)}">${e.open?'진행 중':P(e.endR)}</td><td class="num down">${P(e.dd)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted" style="text-align:left">기간 중 이 신호가 없었습니다.</td></tr>'}</tbody>`;
-  $('#spNote').innerHTML=`<ol class="pnote"><li><b>매수 가정</b> = 신호가 처음 나온 날 종가에 매수</li><li><b>최고 수익률</b> = 기간 안 가장 높은 종가 기준</li><li>같은 신호가 <b>20거래일</b> 안에 이어지면 1번으로 묶음</li><li>추세전환 하한은 <b>그날까지 데이터</b>로만 계산 (미래 정보 없음)</li><li>수수료·세금 <b>미반영</b></li></ol>${cache[cur.sym]&&!cache[cur.sym].live?'<small class="muted">지금은 예시 데이터라 결과에 의미가 없습니다</small>':''}`;
+  $('#spNote').innerHTML=`<ol class="pnote"><li><b>매수 가정</b> = 신호가 처음 나온 날 종가에 매수</li><li><b>최고 수익률</b> = 기간 안 가장 높은 종가 기준</li><li>같은 신호가 <b>20거래일</b> 안에 이어지면 1번으로 묶음</li><li>추세전환 하한은 <b>그날까지 데이터</b>로만 계산 (미래 정보 없음)</li><li>수수료·세금 <b>미반영</b></li></ol>`;
 }
 ['spSig','spHor'].forEach(id=>$('#'+id).addEventListener('change',()=>{store.set(id,$('#'+id).value);renderSigPerf()}));
 try{const a=store.get('spSig',null),b2=store.get('spHor',null);if(a)$('#spSig').value=a;if(b2)$('#spHor').value=b2}catch(e){}
@@ -1392,7 +1392,7 @@ function renderBacktest(){
   $('#btSummary').textContent=`${btPeriod?`최근 ${btPeriod}년`:'전체 기간'} · 전략 ${P(bt.eq-1)} (최대 낙폭 ${P(-bt.mdd)}) · 단순 보유 ${P(bt.bh-1)} · 매매 ${bt.trades}회 · 평균 비중 ${(bt.expo*100).toFixed(0)}%`;
   const recent=bt.log.filter(l=>l.d>=bt.from).slice(-8).reverse();
   $('#btLog').innerHTML=`<thead><tr><th>날짜</th><th style="text-align:left">행동</th><th>가격</th><th>비중</th></tr></thead><tbody>${recent.map(l=>`<tr><td class="num">${l.d}</td><td style="text-align:left">${esc(l.act||'')}</td><td class="num">${fmtPx(l.px,cur.market)}</td><td class="num ${l.to>l.from?'up':l.to<l.from?'down':''}">${Math.round(l.from*100)}% → ${Math.round(l.to*100)}%</td></tr>`).join('')||'<tr><td colspan="4" class="muted">기간 중 매매가 없습니다.</td></tr>'}</tbody>`;
-  $('#btNote').innerHTML=`<ol class="pnote"><li>목표 한도 안에서 <b>권장 비중</b>만큼 보유했다고 가정</li><li><b>수수료 0.1%</b> 반영 · 세금·슬리피지·환율 미반영</li></ol>${cache[cur.sym]&&!cache[cur.sym].live?'<small class="muted">지금은 예시 데이터라 결과에 의미가 없습니다</small>':''}`;
+  $('#btNote').innerHTML=`<ol class="pnote"><li>목표 한도 안에서 <b>권장 비중</b>만큼 보유했다고 가정</li><li><b>수수료 0.1%</b> 반영 · 세금·슬리피지·환율 미반영</li></ol>`;
   // equity curves (log scale)
   const{x,w,h}=setupCanvas($('#cvBt'));x.clearRect(0,0,w,h);const L=6,R=56,T=8,B=20,pw=w-L-R,ph=h-T-B,cv=bt.curve,n=cv.length;
   let lo=Infinity,hi=-Infinity;for(const p of cv){lo=Math.min(lo,p.eq,p.bh);hi=Math.max(hi,p.eq,p.bh)}lo=Math.log(lo);hi=Math.log(hi);if(hi-lo<1e-6)hi=lo+1;
