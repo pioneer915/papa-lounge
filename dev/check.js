@@ -210,7 +210,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const green = () => cp.$eval('#cvMain', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < x.length; i += 4) if (x[i] < 110 && x[i + 1] > 200 && x[i + 2] > 90 && x[i + 2] < 180 && x[i + 3] > 200) k++; return k; });
     await cp.click('#tfTabs [data-tf="W"]'); await cp.click('#ctTabs [data-ct="line"]');
     if (await cp.$eval('#btnTrend', e => e.getAttribute('aria-pressed')) !== 'true') await cp.click('#btnTrend');
+    await cp.click('#legend [data-lg="buy"]'); // 매수 표시(같은 네온 그린)는 잠시 숨김
     const on = await green(); await cp.click('#btnTrend'); const off = await green(); await cp.click('#btnTrend');
+    await cp.click('#legend [data-lg="buy"]');
     const touches = await cp.evaluate(() => { const A = __c.analyze(__c.data(), { score: 50 }), W = A.I.W, B = W.band; let k = 0; for (let i = B.off; i < W.c.length; i++) if (W.c[i] >= B.up[i] * .99 || W.c[i] <= B.dn[i] * 1.01) k++; return k; });
     await cp.click('#ctTabs [data-ct="candle"]');
     if (!touches) return '예시 데이터에 터치 구간이 없음';
@@ -305,6 +307,35 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!/전략 수익률/.test(t) || !/단순 보유/.test(t) || rows < 1 || ink < 20 || !ok) return `표시 "${t.slice(0, 60)}" · 기록 ${rows}줄 · 그래프 ${ink} · 값 ${ok}`;
     await cp.click('[data-collapse="bk"]'); const h = await cp.$eval('[data-body="bk"]', e => e.hidden); await cp.click('[data-collapse="bk"]');
     return h ? true : '백테스트 간략히 안 됨';
+  });
+  await check('코인 · 범례 매수·매도 (백테스트 매매 지점 표시·숨기기)', async () => {
+    await cp.click('#tfTabs [data-tf="W"]'); await cp.click('#ctTabs [data-ct="candle"]');
+    const cnt = col => cp.$eval('#cvMain', (c, col) => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - col[0]) < 12 && Math.abs(x[i + 1] - col[1]) < 12 && Math.abs(x[i + 2] - col[2]) < 12 && x[i + 3] > 200) k++; return k; }, col);
+    const G = [57, 255, 136], B = [47, 184, 255];
+    const marks = await cp.evaluate(() => { const bt = __c.data().bt; return { buy: bt.trades.filter(t => t.to > t.from).length, sell: bt.trades.filter(t => t.to < t.from).length }; });
+    if (!marks.buy || !marks.sell) return `백테스트 매매 없음 (매수 ${marks.buy} · 매도 ${marks.sell})`;
+    const g1 = await cnt(G); await cp.click('#legend [data-lg="buy"]'); const g0 = await cnt(G); await cp.click('#legend [data-lg="buy"]');
+    await cp.click('#legend [data-lg="candle"]'); // 하락 봉(같은 파랑)을 잠시 숨기고 매도 표시만 셈
+    const b1 = await cnt(B); await cp.click('#legend [data-lg="sell"]'); const b0 = await cnt(B); await cp.click('#legend [data-lg="sell"]'); await cp.click('#legend [data-lg="candle"]');
+    const lg = await cp.$eval('#legend', e => e.textContent);
+    return /매수/.test(lg) && /매도/.test(lg) && g1 > g0 + 20 && b1 > b0 + 20 ? true : `초록 ${g1}/${g0} · 파랑 ${b1}/${b0}`;
+  });
+  await check('코인 · 차트 두 번 클릭 → 두 지점 상승·하락률 · Esc로 지우기', async () => {
+    const bb = await (await cp.$('#cvMain')).boundingBox();
+    await cp.mouse.click(bb.x + bb.width * .3, bb.y + bb.height * .7); const one = await cp.$eval('#measNote', e => e.textContent);
+    await cp.mouse.click(bb.x + bb.width * .7, bb.y + bb.height * .3); const two = await cp.$eval('#measNote', e => e.textContent), cls = await cp.$eval('#measNote', e => e.className);
+    await cp.keyboard.press('Escape'); const gone = await cp.$eval('#measNote', e => e.textContent);
+    if (!/첫 지점/.test(one)) return '첫 클릭 문구: ' + one;
+    if (!/→ .* · \+[\d.]+% \(₩[\d,]+\) · \d+봉/.test(two) || cls !== 'up') return `두 번째 클릭 문구: ${two} (${cls})`; // 아래→위 클릭 = 상승
+    return /두 번 클릭하면/.test(gone) ? true : 'Esc 후: ' + gone;
+  });
+  await check('코인 · 최고가 · 최고가 대비 하락률 (시세 영역·차트)', async () => {
+    const t = await cp.$eval('#qHigh', e => e.textContent);
+    const ok = await cp.evaluate(() => { const R = __c.data(), hv = Math.max(...R.M.map(b => b.h), ...R.D.map(b => b.h)); const t = document.querySelector('#qHigh').textContent, pct = ((R.price / hv - 1) * 100).toFixed(1); return t.includes(pct + '%') && t.includes(Math.round(hv).toLocaleString('ko-KR')); });
+    if (!/^최고가 ₩[\d,]+ \(\d{4}-\d{2}(-\d{2})?\) · 최고가 대비 [+-][\d.]+%$/.test(t) || !ok) return '표시: ' + t;
+    const pix = async () => cp.$eval('#cvMain', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < x.length; i += 4) if (x[i] === 207 && x[i + 1] === 216 && x[i + 2] === 227) k++; return k; });
+    const on = await pix(); await cp.click('#legend [data-lg="hl"]'); const off = await pix(); await cp.click('#legend [data-lg="hl"]');
+    return on > off + 20 ? true : `차트 최고가 표시 ${on}/${off}`;
   });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });

@@ -120,7 +120,7 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
       <section class="panel">
         <div class="quote">
           <div><div class="qname" id="qName">—</div><div class="qsym" id="qSym"></div></div>
-          <div style="text-align:right"><div class="qprice" id="qPrice">—</div><div class="qchg" id="qChg"></div><div class="muted" style="font-size:12px" id="qKrw"></div></div>
+          <div style="text-align:right"><div class="qprice" id="qPrice">—</div><div class="qchg" id="qChg"></div><div class="muted" style="font-size:12px" id="qKrw"></div><div style="font-size:12.5px;font-family:var(--f-mono)" id="qHigh"></div></div>
         </div>
         <div class="row between">
           <div class="row">
@@ -129,13 +129,14 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
             <div class="tabs"><button type="button" id="btnTrend" aria-pressed="true" title="로그 가격 4차 곡선 + 2σ 띠 · 주봉 2년 · 월봉 4년 · 일봉 1년">추세전환</button></div>
           </div>
           <div class="legend" id="legend" title="항목을 누르면 차트에서 숨기거나 다시 보입니다">
-            <span data-lg="candle"><i style="background:var(--up)"></i>상승·<i style="background:var(--down)"></i>하락</span><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="trx" title="선차트에서 추세전환 상·하방에 닿거나(1% 이내) 벗어난 구간 (추세전환 켜짐일 때)"><i style="background:var(--neon-buy)"></i>선차트 상·하방 터치·이탈</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma200"><i style="background:var(--neon-pink)"></i>200주선(손절)</span><span data-lg="band"><i style="background:var(--tr-trade)"></i>추세전환 상·하한</span><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span>
+            <span data-lg="candle"><i style="background:var(--up)"></i>상승·<i style="background:var(--down)"></i>하락</span><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="trx" title="선차트에서 추세전환 상·하방에 닿거나(1% 이내) 벗어난 구간 (추세전환 켜짐일 때)"><i style="background:var(--neon-buy)"></i>선차트 상·하방 터치·이탈</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma200"><i style="background:var(--neon-pink)"></i>200주선(손절)</span><span data-lg="band"><i style="background:var(--tr-trade)"></i>추세전환 상·하한</span><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="buy" title="전략 백테스트에서 산 지점"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell" title="전략 백테스트에서 판 지점 (손절 포함)"><i style="background:var(--neon-sell)"></i>매도</span><span data-lg="hl" title="화면에 보이는 구간의 최고가와 현재가 대비 하락률"><i style="background:#cfd8e3"></i>최고가</span>
           </div>
         </div>
         <div class="chartbox" id="chartBox"><canvas id="cvMain"></canvas><div class="tip" id="tip" hidden></div></div>
         <div class="row between">
           <div class="tabs" id="subTabs" role="group" aria-label="보조지표"><button type="button" data-sub="MACD">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button></div>
-          <small class="muted" id="subNote"></small>
+          <small class="muted" id="subNote"></small></div>
+        <div class="row between"><small id="measNote" class="muted">차트를 두 번 클릭하면 두 지점 사이의 상승·하락률을 보여줍니다 (세 번째 클릭·Esc로 지우기)</small><span></span>
         </div>
         <div class="chartbox"><canvas id="cvSub"></canvas></div>
       </section>
@@ -215,7 +216,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 let CUR='KRW'; // 현재 시세 통화 (원화 거래소: KRW · OKX·코인베이스: USD)
-const won=v=>{if(v==null||!isFinite(v))return'—';const s=CUR==='USD'?'$':'₩';return s+(v>=100?Math.round(v).toLocaleString('ko-KR'):v.toLocaleString('ko-KR',{maximumFractionDigits:v>=1?2:4}))};
+const won=v=>{if(v==null||!isFinite(v))return'—';const s=(v<0?'-':'')+(CUR==='USD'?'$':'₩'),a=Math.abs(v);return s+(a>=100?Math.round(a).toLocaleString('ko-KR'):a.toLocaleString('ko-KR',{maximumFractionDigits:a>=1?2:4}))}; // 음수는 -₩1,234
 const fmt=(v,d=1)=>v==null||!isFinite(v)?'—':v.toFixed(d);
 // 축·라벨용 짧은 원화 (1억 이상 → 억, 1만 이상 → 만)
 const wonS=v=>v==null||!isFinite(v)?'—':CUR==='USD'?(v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e4?'$'+(v/1e3).toFixed(1)+'K':won(v)):v>=1e8?(v/1e8).toFixed(v>=1e10?0:2)+'억':v>=1e4?Math.round(v/1e4).toLocaleString('ko-KR')+'만':won(v);
@@ -408,6 +409,7 @@ function drawBt(bt){const{x,w,h}=setup($('#cvBt'));const cv=bt.curve,n=cv.length
 
 /* ===== 화면 ===== */
 const coinCache={};
+let GEO=null,MARK={},MEAS={tf:null,pts:[]};
 let cur=store.get('coin','KRW-BTC'),exSel=store.get('ex','auto'),ct=store.get('ct','candle'),tf=store.get('tf','W'),sub=store.get('sub','MACD'),trendOn=store.get('trend',true),HID=new Set(store.get('hid',[])),FG=null,A=null,hover=null;
 function setPressed(sel,attr,val){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)))}
 function notice(t){const n=$('#notice');n.hidden=!t;n.textContent=t||''}
@@ -424,7 +426,8 @@ function render(){
   if(!R.bt||R.btFg!==FG){R.bt=backtest(R,FG?.hist,cur);R.btFg=FG}
   const sym=cur.replace('KRW-','');
   $('#qName').textContent=NAMES[cur]||sym;$('#qSym').textContent=R.cur==='USD'?`${sym}-${R.ex==='okx'?'USDT':'USD'} · ${R.src} 달러`:`${cur} · ${R.live?R.src:'예시'} 원화`;
-  $('#qPrice').textContent=won(R.price);$('#qKrw').textContent=R.cur!=='USD'?'':R.fx?`≈ ₩${Math.round(R.price*R.fx.v).toLocaleString('ko-KR')} (USDT ₩${Math.round(R.fx.v).toLocaleString('ko-KR')} · ${R.fx.src})`:'원화 환산 불가 (USDT 원화 시세를 못 받음)';const q=$('#qChg');q.textContent=`${pct(R.chg)} (24시간)`;q.className='qchg '+(R.chg>=0?'up':'down');
+  $('#qPrice').textContent=won(R.price);{let hv=-1,hd='';for(const b of R.M)if(b.h>hv){hv=b.h;hd=b.d.slice(0,7)}let dv=-1,dd='';for(const b of R.D)if(b.h>dv){dv=b.h;dd=b.d}if(dv>=hv*.9999){hv=dv;hd=dd}
+    $('#qHigh').innerHTML=`<span class="muted">최고가</span> ${won(hv)} <span class="muted">(${hd})</span> · <span class="muted">최고가 대비</span> <b class="${R.price>=hv?'up':'down'}">${pct(R.price/hv-1)}</b>`}$('#qKrw').textContent=R.cur!=='USD'?'':R.fx?`≈ ₩${Math.round(R.price*R.fx.v).toLocaleString('ko-KR')} (USDT ₩${Math.round(R.fx.v).toLocaleString('ko-KR')} · ${R.fx.src})`:'원화 환산 불가 (USDT 원화 시세를 못 받음)';const q=$('#qChg');q.textContent=`${pct(R.chg)} (24시간)`;q.className='qchg '+(R.chg>=0?'up':'down');
   $('#srcState').textContent=R.live?`공개 시세 · ${R.src}`:'예시 데이터';$('#srcTime').textContent=R.live?new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
   notice(!R.live?`${sym} 시세를 어느 거래소에서도 받지 못해 예시 데이터로 표시합니다. 신호·가격은 실제가 아닙니다. 아래 '거래소 연결 진단'을 확인하세요.`:R.cur==='USD'&&exSel==='auto'?`원화 거래소(업비트·빗썸) 조회에 실패해 ${R.src} 달러 시세로 표시합니다.`:'');
   $('#fgMini').textContent=FG?`${FG.score} ${FGL(FG.score)}`:'—';$('#fgMiniSrc').textContent=FG?FG.src:'';
@@ -495,6 +498,21 @@ function drawMain(){
   if(!HID.has('psar')){x.fillStyle=css('--neon-yellow');for(let i=off;i<n;i++){const v=I.ps.v[i];if(v==null)continue;x.beginPath();x.arc(X(i),Y(v),Math.max(1.2,Math.min(2.2,cw/3)),0,7);x.fill()}}
   if(!HID.has('cur')){const y=Y(px);x.strokeStyle=css('--neon-cur');x.setLineDash([3,3]);x.beginPath();x.moveTo(PADL,y);x.lineTo(w-PADR,y);x.stroke();x.setLineDash([]);x.fillStyle='#03060a';x.fillRect(w-PADR+1,y-8,PADR-2,16);x.strokeRect(w-PADR+1,y-8,PADR-2,16);x.fillStyle=css('--neon-cur');x.textBaseline='middle';x.fillText(wonS(px),w-PADR+4,y)}
   if(hover!=null&&hover>=off&&hover<n){x.strokeStyle=css('--neon-cur');x.globalAlpha=.6;x.setLineDash([3,3]);x.beginPath();x.moveTo(X(hover),0);x.lineTo(X(hover),h);x.stroke();x.setLineDash([]);x.globalAlpha=1}
+  GEO={off,n,N,X,Y,inv:y=>Math.exp(L0+(1-(y-pt)/(h-pt-pb))*(L1-L0)),w,h};
+  // 화면 구간 최고가 (현재가 대비 하락률)
+  if(!HID.has('hl')){let k=-1;for(let i=off;i<n;i++)if(k<0||I.b[i].h>I.b[k].h)k=i;if(k>=0){const v=I.b[k].h,y=Y(v);x.strokeStyle='#cfd8e3';x.globalAlpha=.7;x.setLineDash([2,4]);x.beginPath();x.moveTo(X(k),y);x.lineTo(w-PADR,y);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+    const tx=`최고 ${won(v)} · ${I.b[k].d.slice(0,tf==='M'?7:10)} · 현재 ${pct(px/v-1)}`;x.font='600 11px IBM Plex Mono,monospace';const tw=x.measureText(tx).width,lx=Math.min(Math.max(PADL,X(k)-tw/2),w-PADR-tw-8);x.fillStyle='#03060a';x.fillRect(lx-4,y-17,tw+8,14);x.fillStyle='#cfd8e3';x.textBaseline='middle';x.fillText(tx,lx,y-10)}}
+  // 전략 백테스트 매수(네온 그린 ▲ 아래) · 매도(네온 블루 ▼ 위)
+  const bt=coinCache[cur+'|'+exSel]?.bt;MARK={};if(bt)for(const t of bt.trades){let k=-1;for(let i=n-1;i>=0;i--)if(I.b[i].d<=t.d){k=i;break}if(k<0)continue;(MARK[k]=MARK[k]||[]).push(t)}
+  for(const[k,ts]of Object.entries(MARK)){const i=+k;if(i<off)continue;const buy=ts.some(t=>t.to>t.from),sell=ts.some(t=>t.to<t.from),sz=Math.max(4,Math.min(7,cw*.8));
+    if(buy&&!HID.has('buy')){const y=Y(I.b[i].l)+6;x.fillStyle=css('--neon-buy');x.beginPath();x.moveTo(X(i),y);x.lineTo(X(i)-sz,y+sz*1.6);x.lineTo(X(i)+sz,y+sz*1.6);x.closePath();x.fill()}
+    if(sell&&!HID.has('sell')){const y=Y(I.b[i].h)-6;x.fillStyle=css('--neon-sell');x.beginPath();x.moveTo(X(i),y);x.lineTo(X(i)-sz,y-sz*1.6);x.lineTo(X(i)+sz,y-sz*1.6);x.closePath();x.fill()}}
+  // 두 지점 측정 (클릭한 위치의 가격 · 상승 빨강 · 하락 파랑)
+  if(MEAS.tf===tf&&MEAS.pts.length){const P=MEAS.pts.filter(q=>q.i>=off&&q.i<n);x.lineWidth=1.5;
+    for(const q of P){x.fillStyle=css('--neon-cur');x.beginPath();x.arc(X(q.i),Y(q.v),3.5,0,7);x.fill()}
+    if(MEAS.pts.length===2&&P.length===2){const[a,b]=MEAS.pts,r=b.v/a.v-1,col=css(r>=0?'--up':'--down');x.strokeStyle=col;x.setLineDash([5,3]);x.beginPath();x.moveTo(X(a.i),Y(a.v));x.lineTo(X(b.i),Y(b.v));x.stroke();x.setLineDash([]);
+      const tx=`${pct(r)} · ${won(b.v-a.v)} · ${Math.abs(b.i-a.i)}봉`;x.font='700 12px IBM Plex Mono,monospace';const tw=x.measureText(tx).width,lx=Math.min(Math.max(PADL,(X(a.i)+X(b.i))/2-tw/2),w-PADR-tw-10),ly=Math.max(14,Math.min(h-30,(Y(a.v)+Y(b.v))/2-14));
+      x.fillStyle='#03060a';x.fillRect(lx-5,ly-9,tw+10,18);x.strokeStyle=col;x.strokeRect(lx-5,ly-9,tw+10,18);x.fillStyle=col;x.textBaseline='middle';x.fillText(tx,lx,ly)}}
   $('#subNote').textContent=`${TFN[tf]} · 미완성 봉 제외${B?` · 띠: ${TFN[tf]} ${tf==='W'?'2년':tf==='M'?'4년':'1년(참고)'}${B.full?'':' (데이터 부족)'}`:''}`;
 }
 function drawSub(){
@@ -517,19 +535,25 @@ function drawSub(){
 }
 function onHover(e){if(!A)return;const r=$('#cvMain').getBoundingClientRect(),{I,n,off,N}=viewOf(),k=Math.floor((e.clientX-r.left-PADL)/((r.width-PADL-PADR)/N));
   if(k<0||k>=N){hideTip();return}hover=off+k;const b=I.b[hover],t=$('#tip'),sv=sub==='MACD'?`MACD 히스토 ${fint(I.macd.h[hover])}`:sub==='TREND'?`곡선추세 ${won(I.band?.curve[hover])}`:sub==='RSI'?`RSI ${fmt(I.rsi[hover])}`:`CCI ${fmt(I.cci[hover],0)}`;
-  t.textContent=`${b.d} · 시 ${won(b.o)} 고 ${won(b.h)} 저 ${won(b.l)} 종 ${won(b.c)} · ${sv}`;t.hidden=false;const left=e.clientX-r.left;t.style.left=left>r.width/2?'auto':(left+12)+'px';t.style.right=left>r.width/2?(r.width-left+12)+'px':'auto';drawMain();drawSub()}
+  const mk=(MARK[hover]||[]).map(q=>`${q.tag} ${Math.round(q.from*100)}%→${Math.round(q.to*100)}%`).join(', ');t.textContent=`${b.d} · 시 ${won(b.o)} 고 ${won(b.h)} 저 ${won(b.l)} 종 ${won(b.c)} · ${sv}${mk?' · 백테스트: '+mk:''}`;t.hidden=false;const left=e.clientX-r.left;t.style.left=left>r.width/2?'auto':(left+12)+'px';t.style.right=left>r.width/2?(r.width-left+12)+'px':'auto';drawMain();drawSub()}
 function hideTip(){hover=null;$('#tip').hidden=true;if(A){drawMain();drawSub()}}
 
 /* ===== 이벤트 ===== */
-$('#coinTabs').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;cur=m;store.set('coin',cur);refresh()});
+$('#coinTabs').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;cur=m;store.set('coin',cur);MEAS={tf:null,pts:[]};measText();refresh()});
 $('#coinForm').addEventListener('submit',e=>{e.preventDefault();const s=$('#coinIn').value.trim().toUpperCase().replace(/^KRW-/,'').replace(/[^A-Z0-9]/g,'');if(!s)return;cur='KRW-'+s;store.set('coin',cur);$('#coinIn').value='';refresh()});
 $('#btnRefresh').addEventListener('click',()=>refresh(true));
 $('#exSel').addEventListener('change',e=>{exSel=e.target.value;store.set('ex',exSel);refresh()});
 $('#ctTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.ct;if(!v)return;ct=v;store.set('ct',ct);render()});
-$('#tfTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.tf;if(!v)return;tf=v;store.set('tf',tf);render()});
+$('#tfTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.tf;if(!v)return;tf=v;store.set('tf',tf);MEAS={tf:null,pts:[]};render();measText()});
 $('#subTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.sub;if(!v)return;sub=v;store.set('sub',sub);render()});
 $('#btnTrend').addEventListener('click',()=>{trendOn=!trendOn;store.set('trend',trendOn);render()});
 $('#legend').addEventListener('click',e=>{const s=e.target.closest('span[data-lg]');if(!s)return;const k=s.dataset.lg;HID.has(k)?HID.delete(k):HID.add(k);store.set('hid',[...HID]);render()});
+function measText(){const m=$('#measNote');if(MEAS.pts.length===2){const[a,b]=MEAS.pts,r=b.v/a.v-1,I=A.I[tf];m.className=r>=0?'up':'down';m.textContent=`${I.b[a.i].d} ${won(a.v)} → ${I.b[b.i].d} ${won(b.v)} · ${pct(r)} (${won(b.v-a.v)}) · ${Math.abs(b.i-a.i)}봉 · Esc로 지우기`}
+  else if(MEAS.pts.length===1){m.className='muted';m.textContent=`첫 지점 ${A.I[tf].b[MEAS.pts[0].i].d} ${won(MEAS.pts[0].v)} · 두 번째 지점을 클릭하세요`}else{m.className='muted';m.textContent='차트를 두 번 클릭하면 두 지점 사이의 상승·하락률을 보여줍니다 (세 번째 클릭·Esc로 지우기)'}}
+function clearMeas(){MEAS={tf:null,pts:[]};if(A){measText();drawMain()}}
+$('#cvMain').addEventListener('click',e=>{if(!A||!GEO)return;const r=$('#cvMain').getBoundingClientRect(),k=Math.floor((e.clientX-r.left-PADL)/((r.width-PADL-PADR)/GEO.N));if(k<0||k>=GEO.N)return;
+  if(MEAS.tf!==tf||MEAS.pts.length>=2)MEAS={tf,pts:[]};MEAS.pts.push({i:GEO.off+k,v:GEO.inv(e.clientY-r.top)});measText();drawMain()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&MEAS.pts.length)clearMeas()});
 $('#cvMain').addEventListener('mousemove',onHover);$('#cvMain').addEventListener('mouseleave',hideTip);
 let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(A){drawMain();drawSub();const bt=coinCache[cur+'|'+exSel]?.bt;if(bt&&!COL.has('bk'))drawBt(bt)}},120)});
 // 실제 시세일 때만 1분마다 현재가 갱신
