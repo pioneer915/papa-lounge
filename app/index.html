@@ -1392,7 +1392,7 @@ function renderBacktest(){
   $('#btSummary').textContent=`${btPeriod?`최근 ${btPeriod}년`:'전체 기간'} · 전략 ${P(bt.eq-1)} (최대 낙폭 ${P(-bt.mdd)}) · 단순 보유 ${P(bt.bh-1)} · 매매 ${bt.trades}회 · 평균 비중 ${(bt.expo*100).toFixed(0)}%`;
   const recent=bt.log.filter(l=>l.d>=bt.from).slice(-8).reverse();
   $('#btLog').innerHTML=`<thead><tr><th>날짜</th><th style="text-align:left">행동</th><th>가격</th><th>비중</th></tr></thead><tbody>${recent.map(l=>`<tr><td class="num">${l.d}</td><td style="text-align:left">${esc(l.act||'')}</td><td class="num">${fmtPx(l.px,cur.market)}</td><td class="num ${l.to>l.from?'up':l.to<l.from?'down':''}">${Math.round(l.from*100)}% → ${Math.round(l.to*100)}%</td></tr>`).join('')||'<tr><td colspan="4" class="muted">기간 중 매매가 없습니다.</td></tr>'}</tbody>`;
-  $('#btNote').innerHTML=`<ol class="pnote">${btPeriod?`<li><b>최근 ${btPeriod}년</b> = 시작일에 비중 0%에서 새로 시작 (지표는 그 이전 데이터까지 사용)</li>`:''}<li>목표 한도 안에서 <b>권장 비중</b>만큼 보유했다고 가정</li><li><b>수수료 0.1%</b> 반영 · 세금·슬리피지·환율 미반영</li><li>과거 성과가 미래 수익을 <b>보장하지 않음</b></li></ol>${cache[cur.sym]&&!cache[cur.sym].live?'<small class="muted">지금은 예시 데이터라 결과에 의미가 없습니다</small>':''}`;
+  $('#btNote').innerHTML=`<ol class="pnote"><li>목표 한도 안에서 <b>권장 비중</b>만큼 보유했다고 가정</li><li><b>수수료 0.1%</b> 반영 · 세금·슬리피지·환율 미반영</li></ol>${cache[cur.sym]&&!cache[cur.sym].live?'<small class="muted">지금은 예시 데이터라 결과에 의미가 없습니다</small>':''}`;
   // equity curves (log scale)
   const{x,w,h}=setupCanvas($('#cvBt'));x.clearRect(0,0,w,h);const L=6,R=56,T=8,B=20,pw=w-L-R,ph=h-T-B,cv=bt.curve,n=cv.length;
   let lo=Infinity,hi=-Infinity;for(const p of cv){lo=Math.min(lo,p.eq,p.bh);hi=Math.max(hi,p.eq,p.bh)}lo=Math.log(lo);hi=Math.log(hi);if(hi-lo<1e-6)hi=lo+1;
