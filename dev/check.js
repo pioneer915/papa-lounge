@@ -96,6 +96,15 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return ys.length >= 10 ? true : `연도 ${ys.length}개 (${ys.join(',')})`;
   });
 
+  // 5-3. 패널 설명: 번호 목록(.pnote)으로 정리 · 핵심 단어 네온 그린
+  await check('패널 설명 · 번호 목록 정리', () => page.evaluate(() => {
+    const ids = ['tcNote', 'btNote', 'spNote'];
+    for (const id of ids) { const ol = document.querySelector('#' + id + ' ol.pnote'); if (!ol) return id + ' 번호 목록 없음'; }
+    if (document.querySelectorAll('#tcNote li').length !== 2) return '터치 통계 설명이 2줄이 아님';
+    const n = document.querySelectorAll('ol.pnote').length; if (n < 7) return `번호 목록 ${n}개 (7개 이상이어야 함)`;
+    const b = document.querySelector('ol.pnote b'); return getComputedStyle(b).color === 'rgb(57, 255, 136)' ? true : '핵심 단어 색 ' + getComputedStyle(b).color;
+  }));
+
   // 6. 주요 신호 문구 (하한 이탈: 목표 미달 / 목표 채움)
   await check('신호 문구 · 추세전환 하한 이탈 (목표 미달·채움)', () => page.evaluate(() => {
     const base = __t.bars(), bars = base.map(x => ({ ...x })), n = bars.length;
