@@ -113,6 +113,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   }));
 
+  // 6-3. 진입 필터 용어: '차단' 대신 '매수 보류'
+  await check('체크리스트 · 진입 필터 용어(매수 보류)', () => page.evaluate(() => {
+    const t = document.querySelector('#checks').textContent; if (t.includes('차단')) return "'차단' 문구가 남아 있음";
+    const b = [...document.querySelectorAll('#checks .ckrow.block .ckm')].map(e => e.textContent);
+    return b.every(x => x === '매수 보류') ? true : '배지: ' + b.join(',');
+  }));
+
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
   const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };

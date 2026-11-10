@@ -1315,11 +1315,11 @@ function renderTouchCounts(){const A=curA;if(!A||!A.ok){$('#tcTable').innerHTML=
 // 신호 체크리스트: 그룹별(매수 신호 · 진입 필터 · 매도·축소 · 손절) 한 줄씩, 충족한 줄만 색으로 강조 · 근거는 '자세히'로 접기
 const CK_OPEN=new Set();
 const CK_G=[['buy','매수 신호','충족하면 매수 비중 ↑'],['filter','진입 필터','모두 통과해야 신규 매수'],['sell','매도·축소 신호','충족하면 비중 ↓'],['risk','손절','충족하면 전량 정리·재진입 대기']];
-const CK_M={on:['✓','충족'],wait:['…','반등 대기'],block:['✕','차단'],off:['–','미충족']};
+const CK_M={on:['✓','충족'],wait:['…','반등 대기'],block:['✕','매수 보류'],off:['–','미충족']};
 function renderChecklist(A){
   const by=g=>A.checks.filter(c=>c.g===g);
   const sumTxt=(g,a)=>{const on=a.filter(c=>c.m==='on').length,w=a.filter(c=>c.m==='wait').length,b=a.filter(c=>c.m==='block').length;
-    return g==='filter'?(b?`${b}개 차단`:'모두 통과'):g==='risk'?(on?'발생':'없음'):`${on}/${a.length} 충족${w?` · 대기 ${w}`:''}`};
+    return g==='filter'?(b?`${b}개 매수 보류`:'모두 통과'):g==='risk'?(on?'발생':'없음'):`${on}/${a.length} 충족${w?` · 대기 ${w}`:''}`};
   const chips=CK_G.map(([g,lb])=>{const a=by(g);if(!a.length)return'';const hot=g==='filter'?a.some(c=>c.m==='block'):a.some(c=>c.m==='on'||c.m==='wait');
     return `<span class="ckchip ${g}${hot?' hot':''}">${lb} <b>${sumTxt(g,a)}</b></span>`}).join('');
   const rows=CK_G.map(([g,lb,hint])=>{const a=by(g);if(!a.length)return'';
