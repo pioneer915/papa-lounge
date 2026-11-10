@@ -104,6 +104,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     for (const id of ids) { const ol = document.querySelector('#' + id + ' ol.pnote'); if (!ol) return id + ' 번호 목록 없음'; }
     if (document.querySelectorAll('#tcNote li').length !== 2) return '터치 통계 설명이 2줄이 아님';
     if (document.querySelectorAll('#btNote li').length !== 2) return '백테스트 설명이 2줄이 아님';
+    if (document.querySelectorAll('#spNote li').length !== 3) return '신호 성과 설명이 3줄이 아님';
     const n = document.querySelectorAll('ol.pnote').length; if (n < 7) return `번호 목록 ${n}개 (7개 이상이어야 함)`;
     const b = document.querySelector('ol.pnote b'); return getComputedStyle(b).color === 'rgb(57, 255, 136)' ? true : '핵심 단어 색 ' + getComputedStyle(b).color;
   }));
