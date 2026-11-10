@@ -8,7 +8,7 @@
 
 ## 구조
 - `app/index.html` — 앱 전체(화면·전략 엔진·차트·계산기). 단일 파일.
-- `coin/index.html` — 코인 앱 GNI PAPA COIN INVESTMENT(단일 파일, 서버 없음). 설치 `install-coin.bat`. 아티팩트(예시 데이터): https://claude.ai/artifact/PS7xuPyrwM25yyVbXqushN
+- `coin/index.html` — 코인 앱 GNI PAPA COIN INVESTMENT(단일 파일). `coin/server.ps1` — 코인 앱 로컬 서버(PowerShell 5.1, UTF-8 BOM 유지, localhost:48785). 설치 `install-coin.bat`(zip 풀고 재실행). 아티팩트(예시 데이터): https://claude.ai/artifact/PS7xuPyrwM25yyVbXqushN
 - `app/server.ps1` — 윈도 로컬 시세 중계 서버(PowerShell 5.1, UTF-8 BOM 유지), `install.bat` / `uninstall.bat` / `app/make-shortcut.ps1` — 설치.
 - `GNI_PAPA_TRADING_LOUNGE_개발내역.md` — 개발 기록(번호 매긴 표).
 - `dev/check.js` — 자동 점검(개발용, 앱 동작과 무관).

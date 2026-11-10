@@ -80,6 +80,7 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
 .totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .totals div{display:grid} .totals span{font-size:12px;color:var(--muted)} .totals b{font-family:var(--f-mono);font-size:16px;font-weight:600}
 #cvBt{height:170px} .tablewrap{overflow-x:auto} #btTrades td,#btTrades th{white-space:nowrap} #btTrades .num{font-family:var(--f-mono)}
+.panel{grid-template-columns:minmax(0,1fr)} #exSel{max-width:100%;text-overflow:ellipsis}
 .disclaim{font-size:12px;color:var(--muted);text-align:center;max-width:80ch;margin:0 auto}
 @media (max-width:980px){.grid-main{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){#cvMain{height:300px} header.top{grid-template-columns:1fr} .ticker-strip{justify-content:flex-start} .qprice{font-size:26px}}
@@ -109,7 +110,7 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
         </div>
         <form class="row" id="coinForm"><input id="coinIn" autocomplete="off" placeholder="다른 코인 (예: XRP)" aria-label="코인 기호" style="width:150px"><button type="submit">조회</button></form>
       </div>
-      <div class="row"><select id="exSel" aria-label="거래소"><option value="auto">거래소 자동 (업비트→빗썸→OKX→코인베이스)</option><option value="upbit">업비트 (원화)</option><option value="bithumb">빗썸 (원화)</option><option value="okx">OKX (달러·USDT)</option><option value="coinbase">코인베이스 (달러)</option></select><button type="button" class="ghost" id="btnRefresh">새로고침</button></div>
+      <div class="row" style="min-width:0;max-width:100%"><select id="exSel" aria-label="거래소"><option value="auto">거래소 자동 (업비트→빗썸→코인원→OKX→코인베이스)</option><option value="upbit">업비트 (원화)</option><option value="bithumb">빗썸 (원화)</option><option value="coinone">코인원 (원화 · 바탕화면 앱)</option><option value="okx">OKX (달러·USDT)</option><option value="coinbase">코인베이스 (달러)</option></select><button type="button" class="ghost" id="btnRefresh">새로고침</button></div>
     </div>
     <small class="muted">추천 대상은 BTC·ETH입니다. 월봉이 4년(48개월)이 안 되는 코인은 월봉 띠를 쓰지 않고 주봉 띠만 씁니다.</small>
   </section>
@@ -177,6 +178,16 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
 </div>
 
 <script>
+// 바탕화면 앱(로컬 서버): 브라우저 저장소가 비어 있으면(InPrivate 창 등) 설치 폴더의 state.json에서 설정을 불러온 뒤 다시 시작
+(()=>{try{
+  const desk=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if(!desk||sessionStorage.getItem('gnicoin_restored'))return;for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).startsWith('gnicoin.'))return;
+  window.__hold=true;sessionStorage.setItem('gnicoin_restored','1');
+  fetch('/api/state').then(r=>r.ok?r.json():null).then(st=>{if(st&&st.ls)for(const[k,v]of Object.entries(st.ls))if(k.startsWith('gnicoin.'))localStorage.setItem(k,v)})
+    .catch(()=>{}).finally(()=>{if(Object.keys(localStorage).some(k=>k.startsWith('gnicoin.')))location.reload();else window.__hold=false});
+}catch(e){}})();
+</script>
+<script>
 /* ===== 설정: 코인용 추천 경계값 (2026-11-10 대표님 결정 · 지니 권장안) ===== */
 const CFG={
   rsi:{D:[25,50,80],W:[35,50,85],M:[35,50,85]},            // 과매도 / 중심 / 과열
@@ -196,6 +207,8 @@ const TOUCH=0.01; // 선차트가 띠에서 1% 이내면 '터치'
 const TFN={M:'월봉',W:'주봉',D:'일봉'};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// 바탕화면 앱 = 로컬 서버(server.ps1)가 연 http://localhost 창 → 모든 시세를 서버가 대신 받아 옴(/api/fetch)
+const DESK=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);let SRV='';
 const store={get(k,d){try{const v=localStorage.getItem('gnicoin.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('gnicoin.'+k,JSON.stringify(v))}catch(e){}}};
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -235,9 +248,9 @@ function trendBand(c,win){const L=c.length,n=Math.min(win,L),off=L-n;if(n<12)ret
 function ind(b,tf){const c=b.map(x=>x.c);return{b,c,macd:macd(c),rsi:rsi(c),cci:cci(b,CFG.cci.p),ps:psar(b,...CFG.psar[tf]),ma200:tf==='W'?sma(c,CFG.stopWeeks):null,band:trendBand(c,CFG.band[tf])}}
 
 /* ===== 데이터: 업비트 공개 시세 (원화) · 실패하면 예시 데이터 ===== */
-async function fetchJSON(url,ms=8000){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);let r;
+async function fetchJSON(url,ms=8000){if(DESK){url='/api/fetch?u='+encodeURIComponent(url);ms=Math.max(ms,20000)}const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);let r;
   try{r=await fetch(url,{signal:ac.signal})}catch(e){clearTimeout(t);throw new Error(e.name==='AbortError'?'시간 초과':'접속 실패 (차단·네트워크·CORS)')}
-  try{if(!r.ok)throw new Error('HTTP '+r.status+(r.status===404||r.status===400?' (코인 없음?)':''));return await r.json()}finally{clearTimeout(t)}}
+  try{if(!r.ok)throw new Error(DESK&&r.status===502?'접속 실패 (로컬 서버가 거래소에 닿지 못함)':DESK&&r.status===403?'로컬 서버가 허용하지 않은 주소':'HTTP '+r.status+(r.status===404||r.status===400?' (코인 없음?)':''));return await r.json()}finally{clearTimeout(t)}}
 const ymdU=ms=>new Date(ms).toISOString().slice(0,10);
 function tidy(a){const m=new Map();for(const b of a)if(b&&b.d)m.set(b.d,b);return[...m.values()].sort((x,y)=>x.d<y.d?-1:1)}
 // 업비트·빗썸(v1)은 같은 형식. 이전 데이터 조회 시각(to): 업비트 UTC+Z · 빗썸 KST(Z 없음)
@@ -257,13 +270,20 @@ async function coinbaseLoad(market){const id=market.replace(/^KRW-/,'')+'-USD';l
   for(let p=0;p<7;p++){const start=end-299*864e5,a=await fetchJSON(`https://api.exchange.coinbase.com/products/${id}/candles?granularity=86400&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`);
     if(!Array.isArray(a))throw new Error('코인베이스 응답 이상');if(!a.length)break;out=out.concat(a);end=start-864e5;await sleep(200)}
   const D=tidy(out.map(r=>({d:ymdU(r[0]*1000),o:+r[3],h:+r[2],l:+r[1],c:+r[4],v:+r[5]})));return{D,W:aggregate(D,mondayOf),M:aggregate(D,x=>x.slice(0,7)+'-01')}}
+// 코인원: 원화 · 최신순, timestamp=가장 오래된 시각-1 로 이전 데이터 · 날짜는 한국 시간
+async function coinoneLoad(market){const sym=market.replace(/^KRW-/,'');
+  const get=async(iv,pages)=>{let out=[],ts='';for(let p=0;p<pages;p++){const j=await fetchJSON(`https://api.coinone.co.kr/public/v2/chart/KRW/${sym}?interval=${iv}&size=500${ts?'&timestamp='+ts:''}`);
+      if(j.result!=='success')throw new Error('코인원 '+(j.error_code||'오류'));const a=j.chart||[];if(!a.length)break;out=out.concat(a);ts=+last(a).timestamp-1;if(j.is_last||a.length<500)break;await sleep(150)}
+    return tidy(out.map(r=>({d:ymdU(+r.timestamp+9*36e5),o:+r.open,h:+r.high,l:+r.low,c:+r.close,v:+r.target_volume})))};
+  return{D:await get('1d',4),W:await get('1w',1),M:await get('1mon',1)}}
 const EX={
   upbit:{nm:'업비트',cur:'KRW',load:m=>upbitLike('https://api.upbit.com/v1',m,x=>x.candle_date_time_utc+'Z'),quick:m=>fetchJSON(`https://api.upbit.com/v1/candles/days?market=${m}&count=2`,5000).then(a=>[+a[0].trade_price,+a[1].trade_price])},
   bithumb:{nm:'빗썸',cur:'KRW',load:m=>upbitLike('https://api.bithumb.com/v1',m,x=>x.candle_date_time_kst),quick:m=>fetchJSON(`https://api.bithumb.com/v1/candles/days?market=${m}&count=2`,5000).then(a=>[+a[0].trade_price,+a[1].trade_price])},
+  coinone:{nm:'코인원',cur:'KRW',desk:true,load:coinoneLoad,quick:m=>fetchJSON(`https://api.coinone.co.kr/public/v2/chart/KRW/${m.replace(/^KRW-/,'')}?interval=1d&size=2`,5000).then(j=>[+j.chart[0].close,+j.chart[1].close])},
   okx:{nm:'OKX',cur:'USD',load:okxLoad,quick:m=>fetchJSON(`https://www.okx.com/api/v5/market/candles?instId=${m.replace(/^KRW-/,'')}-USDT&bar=1Dutc&limit=2`,5000).then(j=>[+j.data[0][4],+j.data[1][4]])},
   coinbase:{nm:'코인베이스',cur:'USD',load:coinbaseLoad,quick:m=>fetchJSON(`https://api.exchange.coinbase.com/products/${m.replace(/^KRW-/,'')}-USD/candles?granularity=86400`,5000).then(a=>[+a[0][4],+a[1][4]])}
 };
-const AUTO=['upbit','bithumb','okx','coinbase']; // 원화 거래소 먼저, 실패하면 달러 거래소
+const AUTO=Object.keys(EX).filter(k=>DESK||!EX[k].desk); // 원화 거래소 먼저(업비트→빗썸→코인원), 실패하면 달러 거래소 · 코인원은 바탕화면 앱에서만
 function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function gauss(R){let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function sampleDaily(market){const R=mulberry32([...market].reduce((s,ch)=>s*31+ch.charCodeAt(0)|0,7));const base={'KRW-BTC':4.5e6,'KRW-ETH':3.2e5}[market]||600;
@@ -275,7 +295,7 @@ function aggregate(bars,keyFn){const out=[];let cur=null;for(const b of bars){co
 function sampleData(market){const D=sampleDaily(market),n=D.length;return{D,W:aggregate(D,mondayOf),M:aggregate(D,s=>s.slice(0,7)+'-01'),price:D[n-1].c,chg:D[n-1].c/D[n-2].c-1,live:false,src:'예시 데이터',cur:'KRW',ex:null}}
 async function usdtKrw(){for(const[b,nm]of[['https://api.upbit.com/v1','업비트'],['https://api.bithumb.com/v1','빗썸']]){try{const a=await fetchJSON(`${b}/candles/days?market=KRW-USDT&count=1`,5000),v=+a[0].trade_price;if(v>0)return{v,src:nm}}catch(e){}}return null}
 async function loadMarket(market,ex){const diag=[];
-  for(const k of ex==='auto'?AUTO:[ex]){
+  for(const k of ex==='auto'?AUTO:[ex]){if(!EX[k]||(EX[k].desk&&!DESK)){diag.push({k,ok:false,msg:'바탕화면 앱에서만 사용'});continue}
     try{const r=await EX[k].load(market),bad=[r.D.length<60&&'일',r.W.length<30&&'주',r.M.length<3&&'월'].filter(Boolean);
       if(bad.length)throw new Error(`데이터 부족 (일 ${r.D.length}·주 ${r.W.length}·월 ${r.M.length}봉)`);
       if(![...r.D,...r.W,...r.M].every(b=>b.c>0&&b.h>=b.l&&isFinite(b.c)))throw new Error('가격 값 이상');
@@ -419,8 +439,9 @@ function renderStrategy(){
 }
 function renderDiag(R){
   const by=Object.fromEntries((R.diag||[]).map(d=>[d.k,d]));
-  const rows=Object.keys(EX).map(k=>{const d=by[k];return`<tr><td>${EX[k].nm} <small class="muted">${EX[k].cur==='KRW'?'원화':'달러'}</small></td><td class="${d?(d.ok?'ok':'ng'):'muted'}">${d?(d.ok?'✓ 사용 중 · ':'✗ ')+d.msg:'— 시도 안 함'}</td></tr>`});
-  rows.push('<tr><td>코인원 <small class="muted">원화</small></td><td class="muted">사용 안 함 · 거래소가 브라우저 직접 조회(CORS)를 막음</td></tr>');
+  const rows=[`<tr><td>실행 방식</td><td class="${DESK?'ok':'muted'}">${DESK?`바탕화면 앱 · 로컬 서버${SRV?' v'+SRV:''} 중계`:'브라우저 직접 조회 (바탕화면 앱 아님 · 설치: install-coin.bat)'}</td></tr>`];
+  for(const k of Object.keys(EX)){const d=by[k];rows.push(EX[k].desk&&!DESK?`<tr><td>${EX[k].nm} <small class="muted">원화</small></td><td class="muted">바탕화면 앱에서만 사용 · 거래소가 브라우저 직접 조회(CORS)를 막음</td></tr>`
+    :`<tr><td>${EX[k].nm} <small class="muted">${EX[k].cur==='KRW'?'원화':'달러'}</small></td><td class="${d?(d.ok?'ok':'ng'):'muted'}">${d?(d.ok?'✓ 사용 중 · ':'✗ ')+d.msg:'— 시도 안 함'}</td></tr>`)}
   $('#dgTable tbody').innerHTML=rows.join('');$('#dgSum').textContent=R.live?`${R.src}에서 받음`:'모두 실패 → 예시 데이터';
 }
 function renderBoundary(){
@@ -517,7 +538,13 @@ setInterval(async()=>{const R=coinCache[cur+'|'+exSel];if(!R?.live)return;try{co
 let COL=new Set(store.get('col',[]));
 function applyCol(){$$('[data-collapse]').forEach(b=>{const k=b.dataset.collapse,on=COL.has(k);b.textContent=on?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!on));$$(`[data-body="${k}"]`).forEach(e=>e.hidden=on)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL.has(k)?COL.delete(k):COL.add(k);store.set('col',[...COL]);applyCol();if(k==='bk'&&!COL.has(k)&&coinCache[cur+'|'+exSel]?.bt)drawBt(coinCache[cur+'|'+exSel].bt)});
-applyCol();renderBoundary();refresh();
+applyCol();renderBoundary();if(!window.__hold)refresh();
+if(DESK){
+  const lsAll=()=>{const ls={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('gnicoin.'))ls[k]=localStorage.getItem(k)}}catch(e){}return ls};
+  let lastPushed='';const push=(keep)=>{const ls=lastPushed=JSON.stringify(lsAll());fetch('/api/state',{method:'POST',keepalive:!!keep,headers:{'X-GNI':'1','Content-Type':'application/json'},body:JSON.stringify({ls:JSON.parse(ls),savedAt:new Date().toISOString()})}).catch(()=>{lastPushed=''})};
+  setInterval(()=>{if(JSON.stringify(lsAll())!==lastPushed)push()},15000);addEventListener('pagehide',()=>push(true));
+  const ping=()=>fetch('/api/ping').then(r=>r.text()).then(t=>{const v=(t.split('|')[1]||'');if(v!==SRV){SRV=v;const R=coinCache[cur+'|'+exSel];if(R)renderDiag(R)}}).catch(()=>{});ping();setInterval(ping,30000);
+}
 </script>
 </body>
 </html>

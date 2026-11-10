@@ -316,6 +316,50 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const w = await cp.evaluate(() => document.documentElement.scrollWidth); return w <= 390 ? true : `가로 ${w}px`;
   });
   await check('코인 · 점검 중 스크립트 오류 없음', () => cerr.length ? cerr.join(' | ') : true);
+
+  // ===== 코인 바탕화면 앱 모드: coin/server.ps1과 같은 규칙으로 응답하는 시험용 서버 =====
+  // (/ → index.html · /api/ping · /api/state GET/POST(X-GNI 헤더) · /api/fetch?u= 중계 — 업비트·빗썸은 실패, 코인원만 응답)
+  const http = require('http'), DAY = 864e5, today0 = Math.floor(Date.now() / DAY) * DAY;
+  const coinHtml = fs.readFileSync(cfile, 'utf8');
+  let state = { ls: { 'gnicoin.coin': '"KRW-XRP"', 'gnicoin.col': '["fg"]' } }, relayed = [];
+  const coinone = u => { if (u.searchParams.get('timestamp')) return { result: 'success', is_last: true, chart: [] };
+    const iv = u.searchParams.get('interval'), step = iv === '1d' ? 1 : iv === '1w' ? 7 : 30, n = Math.min(+u.searchParams.get('size') || 200, iv === '1mon' ? 80 : 500);
+    return { result: 'success', is_last: false, chart: Array.from({ length: n }, (_, k) => { const t = today0 - k * step * DAY - 9 * 36e5, c = 900 + 300 * Math.sin(k / 30) + k; return { timestamp: t, open: String(c * .99), high: String(c * 1.03), low: String(c * .97), close: String(c), target_volume: '1' }; }) }; };
+  const srv = http.createServer((q, r) => {
+    const u = new URL(q.url, 'http://localhost'), send = (code, body, type = 'application/json; charset=utf-8') => { r.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); r.end(body); };
+    if (u.pathname === '/' || u.pathname === '/index.html') return send(200, coinHtml, 'text/html; charset=utf-8');
+    if (u.pathname === '/api/ping') return send(200, 'GNI-COIN|1', 'text/plain');
+    if (u.pathname === '/api/state' && q.method === 'GET') return state ? send(200, JSON.stringify(state)) : send(404, '{"error":"no state"}');
+    if (u.pathname === '/api/state') { let b = ''; q.on('data', d => b += d); q.on('end', () => { if (q.headers['x-gni'] !== '1') return send(403, '{"error":"forbidden"}'); state = JSON.parse(b); send(200, '{"ok":true}'); }); return; }
+    if (u.pathname === '/api/fetch') { const t = new URL(u.searchParams.get('u')); relayed.push(t.host);
+      if (t.host === 'api.coinone.co.kr') return send(200, JSON.stringify(coinone(t)));
+      return send(502, 'upstream unreachable', 'text/plain'); }
+    send(404, 'not found', 'text/plain');
+  });
+  await new Promise(res => srv.listen(0, '127.0.0.1', res));
+  const port = srv.address().port, dctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } }), dp = await dctx.newPage(), derr = [], direct = [];
+  dp.on('pageerror', e => derr.push(e.message));
+  await dp.route('**/*', r => { const h = new URL(r.request().url()).hostname; if (h === 'localhost' || h === '127.0.0.1') return r.continue(); if (!/^fonts\.(googleapis|gstatic)\.com$/.test(h)) direct.push(h); return r.abort(); });
+  await dp.goto(`http://localhost:${port}/`);
+  await dp.waitForFunction(() => /공개 시세|예시 데이터/.test(document.querySelector('#srcState')?.textContent || ''), null, { timeout: 60000 }).catch(() => {});
+  await check('코인 바탕화면 앱 · 저장된 설정(state.json) 복원', async () => {
+    const nm = await dp.$eval('#qName', e => e.textContent), fgHidden = await dp.$eval('[data-body="fg"]', e => e.hidden);
+    return nm === '리플' && fgHidden ? true : `코인 "${nm}" · 공포·탐욕 접힘 ${fgHidden}`;
+  });
+  await check('코인 바탕화면 앱 · 모든 시세를 로컬 서버로 중계 · 코인원 사용', async () => {
+    const st = await dp.$eval('#srcState', e => e.textContent), dg = await dp.$eval('#dgTable', e => e.textContent);
+    if (direct.length) return '서버를 거치지 않은 외부 요청: ' + [...new Set(direct)].join(', ');
+    if (!relayed.includes('api.upbit.com') || !relayed.includes('api.coinone.co.kr')) return '중계 요청: ' + [...new Set(relayed)].join(', ');
+    if (st !== '공개 시세 · 코인원') return `표시 "${st}" · ${derr.join(' | ')}`;
+    return /실행 방식바탕화면 앱 · 로컬 서버 v1 중계/.test(dg) && /업비트.*✗ 접속 실패 \(로컬 서버가 거래소에 닿지 못함\)/.test(dg) && /코인원.*✓ 사용 중/.test(dg) ? true : '진단 표: ' + dg.slice(0, 200);
+  });
+  await check('코인 바탕화면 앱 · 설정을 서버(state.json)에 저장', async () => {
+    await dp.click('#coinTabs [data-m="KRW-BTC"]'); await dp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
+    await dp.evaluate(() => dispatchEvent(new Event('pagehide'))); await dp.waitForTimeout(500);
+    return state?.ls?.['gnicoin.coin'] === '"KRW-BTC"' && state.savedAt ? true : '저장된 값: ' + JSON.stringify(state).slice(0, 120);
+  });
+  await check('코인 바탕화면 앱 · 스크립트 오류 없음', () => derr.length ? derr.join(' | ') : true);
+  srv.close();
   await browser.close();
   fs.rmSync(path.dirname(cfile), { recursive: true, force: true });
 
