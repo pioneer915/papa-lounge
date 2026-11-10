@@ -1,0 +1,156 @@
+// GNI PAPA TRADING LOUNGE · 자동 점검 (가벼운 버전)
+// 사용법: node dev/check.js            (app/index.html 점검)
+//        node dev/check.js -v         (통과 항목도 모두 표시)
+// 외부 네트워크는 모두 차단하고 예시 데이터로만 점검합니다 → 매번 같은 결과.
+// 통과하면 한 줄, 실패하면 실패 항목만 자세히 출력. 실패가 있으면 종료 코드 1.
+const path = require('path'), fs = require('fs'), os = require('os');
+const { chromium } = require('playwright');
+const APP = process.env.GNI_APP || path.resolve(__dirname, '../app/index.html');
+const VERBOSE = process.argv.includes('-v');
+
+// 점검용 사본: 내부 함수(analyze 등)를 꺼내 쓰는 고리만 추가 (원본은 건드리지 않음)
+function makeTestCopy() {
+  let s = fs.readFileSync(APP, 'utf8');
+  const hooks = [
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars};'],
+    ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
+  ];
+  for (const [a, b] of hooks) {
+    if (!s.includes(a)) throw new Error('점검 고리를 걸 위치를 못 찾음 (코드가 바뀜): ' + a);
+    s = s.replace(a, b);
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gni-check-'));
+  const f = path.join(dir, 'index.html');
+  fs.writeFileSync(f, s);
+  return f;
+}
+
+const results = [];
+async function check(name, fn) {
+  try { const r = await fn(); if (r === true || r === undefined) results.push([name, true]); else results.push([name, false, String(r)]); }
+  catch (e) { results.push([name, false, e.message.split('\n')[0]]); }
+}
+const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${got}"`;
+
+(async () => {
+  const file = makeTestCopy();
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await page.goto('file://' + file);
+  await page.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0, null, { timeout: 20000 });
+  await page.waitForTimeout(800);
+
+  // 1. 화면 오류
+  await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
+
+  // 2. 전략 신호
+  await check('전략 신호 · 판정 문구와 근거 카드', async () => {
+    const v = await page.$eval('#verdict', e => e.textContent.trim());
+    const n = await page.$$eval('#checks .check', a => a.length);
+    return v && n >= 3 ? true : `문구 "${v}" · 카드 ${n}개`;
+  });
+
+  // 3. 차트 (월·주·일 모두 그려지는지)
+  await check('차트 · 월봉/주봉/일봉 그리기', async () => {
+    for (const tf of ['M', 'W', 'D']) {
+      await page.click(`#tfTabs [data-tf="${tf}"]`); await page.waitForTimeout(150);
+      const ink = await page.$eval('#cvMain', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < x.length; i += 400) if (x[i]) k++; return k; });
+      if (ink < 50) return `${tf} 차트가 비어 있음`;
+    }
+    return errs.length ? errs.join(' | ') : true;
+  });
+
+  // 4. 백테스트
+  await check('전략 백테스트 · 결과 표시', async () => {
+    const t = await page.$eval('#btStats', e => e.textContent.trim());
+    return t.length > 10 ? true : `결과가 비어 있음 "${t}"`;
+  });
+
+  // 5. 추세전환 터치·이탈 통계
+  await check('추세전환 터치·이탈 통계 · 표와 요약', async () => {
+    const rows = await page.$$eval('#tcTable tbody tr', a => a.length);
+    const sum = await page.$eval('#tcSum', e => e.textContent);
+    return rows >= 1 && /상방 \d+회 · 하방 \d+회/.test(sum) ? true : `행 ${rows}개 · 요약 "${sum}"`;
+  });
+
+  // 6. 주요 신호 문구 (하한 이탈: 목표 미달 / 목표 채움)
+  await check('신호 문구 · 추세전환 하한 이탈 (목표 미달·채움)', () => page.evaluate(() => {
+    const base = __t.bars(), bars = base.map(x => ({ ...x })), n = bars.length;
+    for (let k = 0; k < 40; k++) { const i = n - 40 + k, f = (1 - .3 * k / 40) * (1 + .02 * Math.sin(k / 2.5)); for (const key of ['o', 'h', 'l', 'c']) bars[i][key] *= f; }
+    window.__forceRec = undefined; const A = __t.analyze(bars);
+    if (!A.ok || !A.bt.today.trLow) return '하한 이탈 상황을 만들지 못함';
+    if (A.rec < A.bt.today.trT && !/반등 확인 후 매수|매수 완료|강력매수/.test(A.verdict)) return '목표 미달 문구 이상: ' + A.verdict;
+    window.__forceRec = 100; const B = __t.analyze(bars); window.__forceRec = undefined;
+    return /이미 목표 \d+% 보유 → 추가 매수 없음 · 보유 유지/.test(B.verdict) ? true : '목표 채움 문구 이상: ' + B.verdict;
+  }));
+
+  // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
+  await page.click('#calcFab');
+  const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };
+  await check('계산기 · 계산 결과', async () => {
+    const cases = [[['C', '1', '2', '+', '3', '*', '4', '='], '24'], [['C', '0', '.', '1', '+', '0', '.', '2', '='], '0.3'],
+      [['C', '2', '0', '0', '+', '1', '0', '%', '='], '220'], [['C', '3', '000', '*', '2', '00', '='], '600,000'], [['C', '5', '/', '0', '='], '0으로 나눌 수 없어요']];
+    for (const [k, want] of cases) { const r = eq(await calc(k), want); if (r !== true) return k.join('') + ' → ' + r; }
+    return true;
+  });
+
+  // 8. 계산기 · 환율 변환 (예시 환율 1,400)
+  await check('계산기 · 원화↔달러 환율 변환', async () => {
+    const a = await calc(['C', '1', '000', '000', 'X']); if (a !== '714.29') return '₩1,000,000 → ' + a;
+    const unit = await page.$eval('#calcUnit', e => e.textContent); if (!unit.includes('$')) return '통화 표시가 달러로 안 바뀜: ' + unit;
+    await calc(['C']); await page.click('#calcUnit'); const b = await calc(['1', '000', 'X']);
+    return eq(b, '1,400,000');
+  });
+
+  // 9. 계산기 창 · 끌어서 이동 · 크기 조절 · 저장
+  await check('계산기 창 · 이동·크기 조절·위치 저장', async () => {
+    const box = () => page.$eval('#calcPanel', e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; });
+    const h = await (await page.$('#calcHead h2')).boundingBox();
+    await page.mouse.move(h.x + 10, h.y + 5); await page.mouse.down(); await page.mouse.move(200, 150, { steps: 4 }); await page.mouse.up();
+    const z = await (await page.$('#calcRz')).boundingBox();
+    await page.mouse.move(z.x + 9, z.y + 9); await page.mouse.down(); await page.mouse.move(z.x + 120, z.y + 9, { steps: 4 }); await page.mouse.up();
+    const [x, y, w] = await box(); if (w <= 300) return `크기가 안 커짐 (너비 ${w})`;
+    await page.reload(); await page.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0);
+    const [x2, y2, w2] = await box(); if (Math.abs(x2 - x) > 2 || Math.abs(y2 - y) > 2 || Math.abs(w2 - w) > 2) return `저장 안 됨 (${x},${y},${w} → ${x2},${y2},${w2})`;
+    await (await page.$('#calcRz')).dblclick(); const [, , w3] = await box(); return eq(w3, 300);
+  });
+
+  // 10. 패널 간략히·순서 이동
+  await check('패널 · 간략히 / ▲▼ 순서 이동', async () => {
+    const body = '[data-body="tc"]';
+    await page.click('[data-collapse="tc"]'); const hid = await page.$eval(body, e => e.hidden);
+    await page.click('[data-collapse="tc"]'); const shown = await page.$eval(body, e => !e.hidden);
+    if (!hid || !shown) return '간략히/펼치기 안 됨';
+    const order = () => page.$$eval('section[data-sec]', a => a.map(e => e.dataset.sec).join(','));
+    const before = await order(); await page.click('section[data-sec="st"] .mv-up'); const after = await order();
+    await page.click('section[data-sec="st"] .mv-dn'); const back = await order();
+    return before !== after && back === before ? true : '순서 이동 이상';
+  });
+
+  // 11. 디자인 규칙 · 번짐 없음, 제목 네온 그린
+  await check('디자인 · 번짐(그림자) 없음 · 제목 네온 그린', () => page.evaluate(() => {
+    const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
+    if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '.' + e.className)).join(', ');
+    const c = getComputedStyle(document.querySelector('h2')).color; return c === 'rgb(57, 255, 136)' ? true : '제목 색 ' + c;
+  }));
+
+  // 12. 휴대폰 화면 · 가로 넘침 없음
+  await check('휴대폰 너비(390px) · 가로 넘침 없음', async () => {
+    await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(400);
+    const w = await page.evaluate(() => document.documentElement.scrollWidth); return w <= 390 ? true : `가로 ${w}px`;
+  });
+
+  await check('점검 중 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
+  await browser.close();
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
+
+  const fail = results.filter(r => !r[1]);
+  if (VERBOSE) for (const [n, ok, why] of results) console.log(`${ok ? '✓' : '✗'} ${n}${why ? ' — ' + why : ''}`);
+  else for (const [n, , why] of fail) console.log(`✗ ${n} — ${why}`);
+  console.log(`${fail.length ? '실패' : '통과'} ${results.length - fail.length}/${results.length}`);
+  process.exit(fail.length ? 1 : 0);
+})().catch(e => { console.error('점검 실행 실패:', e.message); process.exit(2); });
