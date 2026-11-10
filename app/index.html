@@ -577,6 +577,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* ---------- symbols ---------- */
 const KR={'삼성전자':'005930','SK하이닉스':'000660','LG에너지솔루션':'373220','삼성바이오로직스':'207940','현대차':'005380','NAVER':'035420','네이버':'035420','카카오':'035720','기아':'000270','셀트리온':'068270','KODEX 200':'069500','KODEX 레버리지':'122630'};
 const KRNAME={};for(const[k,v]of Object.entries(KR))if(!KRNAME[v])KRNAME[v]=k;
+// 네이버 종목 검색으로 찾은 국내 종목 이름 (저장 · 다음부터 바로 찾음)
+try{for(const[k,v]of Object.entries(JSON.parse(localStorage.getItem('gni_krLearned')||'{}'))){if(!KR[k])KR[k]=v;if(!KRNAME[v])KRNAME[v]=k}}catch(e){}
 const US={QLD:'ProShares Ultra QQQ',TQQQ:'ProShares UltraPro QQQ',QQQ:'Invesco QQQ Trust',SPY:'SPDR S&P 500 ETF',SOXL:'Direxion Semiconductor Bull 3X',SCHD:'Schwab US Dividend Equity ETF',
 NVDA:'NVIDIA',MSFT:'Microsoft',AAPL:'Apple',GOOGL:'Alphabet',AMZN:'Amazon.com',META:'Meta Platforms',AVGO:'Broadcom',TSLA:'Tesla','BRK-B':'Berkshire Hathaway',JPM:'JPMorgan Chase',WMT:'Walmart',LLY:'Eli Lilly',ORCL:'Oracle',V:'Visa',MA:'Mastercard',NFLX:'Netflix',XOM:'Exxon Mobil',COST:'Costco',JNJ:'Johnson & Johnson',HD:'Home Depot',PLTR:'Palantir',ABBV:'AbbVie',BAC:'Bank of America',PG:'Procter & Gamble',AMD:'Advanced Micro Devices',UNH:'UnitedHealth',KO:'Coca-Cola',GE:'GE Aerospace',CVX:'Chevron',CSCO:'Cisco',
 WFC:'Wells Fargo',IBM:'IBM',CRM:'Salesforce',MS:'Morgan Stanley',PM:'Philip Morris',ABT:'Abbott Laboratories',GS:'Goldman Sachs',LIN:'Linde',MU:'Micron Technology',AXP:'American Express',MCD:"McDonald's",DIS:'Walt Disney',RTX:'RTX',T:'AT&T',MRK:'Merck',CAT:'Caterpillar',INTU:'Intuit',PEP:'PepsiCo',UBER:'Uber Technologies',NOW:'ServiceNow',TMO:'Thermo Fisher Scientific',VZ:'Verizon',BKNG:'Booking Holdings',BX:'Blackstone',C:'Citigroup',SCHW:'Charles Schwab',QCOM:'Qualcomm',ANET:'Arista Networks',BA:'Boeing',ISRG:'Intuitive Surgical',TXN:'Texas Instruments',GEV:'GE Vernova',AMGN:'Amgen',BLK:'BlackRock',SPGI:'S&P Global',ADBE:'Adobe',LRCX:'Lam Research',NEE:'NextEra Energy',AMAT:'Applied Materials',APP:'AppLovin',PGR:'Progressive',SYK:'Stryker',ACN:'Accenture',TJX:'TJX Companies',KLAC:'KLA',ETN:'Eaton',DHR:'Danaher',PFE:'Pfizer',GILD:'Gilead Sciences',HON:'Honeywell',LOW:"Lowe's",BSX:'Boston Scientific',COF:'Capital One',UNP:'Union Pacific',INTC:'Intel',PANW:'Palo Alto Networks',CRWD:'CrowdStrike',DE:'Deere & Company',ADP:'Automatic Data Processing',MDT:'Medtronic',CMCSA:'Comcast',COP:'ConocoPhillips',LMT:'Lockheed Martin',KKR:'KKR & Co.',ADI:'Analog Devices',VRTX:'Vertex Pharmaceuticals',SBUX:'Starbucks',MO:'Altria',CME:'CME Group',ICE:'Intercontinental Exchange'};
@@ -1001,9 +1003,25 @@ function drawGauge(score){
 }
 
 /* ---------- query ---------- */
+// 국내 종목 이름 검색 (네이버 증권 자동완성) · 바탕화면 앱에서 동작
+async function naverFind(q){
+  let j;try{j=JSON.parse(await fetchRaw(`https://ac.stock.naver.com/ac?q=${encodeURIComponent(q)}&target=stock`,5000))}catch(e){return null}
+  const out=[];for(const it of (j&&j.items)||[]){
+    if(Array.isArray(it)){for(const r of it){const n=r&&r[0]&&(r[0][0]||r[0]),c=r&&r[1]&&(r[1][0]||r[1]);if(typeof c==='string'&&/^\d[0-9A-Z]{5}$/.test(c))out.push({code:c,name:String(n)})}}
+    else if(it&&/^\d[0-9A-Z]{5}$/.test(it.code||'')&&(!it.nationCode||it.nationCode==='KOR'))out.push({code:it.code,name:String(it.name||it.code)})}
+  return out}
+function learnKR(name,code){KR[name]=code;if(!KRNAME[code])KRNAME[code]=name;const m=store.get('krLearned',{});m[name]=code;store.set('krLearned',m)}
+async function resolveFull(q){
+  const info=resolve(q);if(!info||info.known||!hasKo(q))return info;
+  const t=String(q).trim(),key=t.replace(/\s+/g,'').toLowerCase(),list=await naverFind(t);
+  const ex=list&&list.find(x=>x.name.replace(/\s+/g,'').toLowerCase()===key);
+  if(ex){learnKR(ex.name,ex.code);return{sym:ex.code,market:'KR',name:ex.name,known:true}}
+  if(info.sym&&US[info.sym])return info; // 한/영 자판 실수로 친 미국 티커
+  if(list&&list.length){const f=list[0];learnKR(f.name,f.code);return{sym:f.code,market:'KR',name:f.name,known:true,from:t}}
+  return info}
 function qMsg(t,bad){const m=$('#qMsg');if(!t){m.hidden=true;return}m.textContent=t;m.className='qmsg'+(bad?' bad':'');m.hidden=false}
 async function query(q){
-  const info=resolve(q);if(!info)return;
+  const info=await resolveFull(q);if(!info)return;
   if(info.none){qMsg(`'${String(q).trim()}' — 종목이 없어 검색이 안 됨`,true);return}
   $('#btnQuery').disabled=true;$('#btnQuery').textContent='조회 중…';
   try{

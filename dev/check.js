@@ -161,6 +161,23 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return now === 'QLD' && !m3[0] && m3[1].includes('QLD') ? true : `빙 조회: 종목 ${now} · 안내 "${m3[1]}"`;
   });
 
+  // 6-5. 국내 종목 이름 검색 (네이버 자동완성 응답을 가짜로 넣어 점검)
+  await check('종목 검색 · 국내 종목 이름(네이버 검색)', async () => {
+    const DB = { '한미반도체': [['042700', '한미반도체']], '빙': [['005180', '빙그레']], '에코': [['086520', '에코프로'], ['247540', '에코프로비엠']] };
+    await page.route('https://ac.stock.naver.com/**', r => { const q = new URL(r.request().url()).searchParams.get('q');
+      const items = q === '포스코홀딩스' ? [[[['POSCO홀딩스'], ['005490']]]] : (DB[q] || []).map(([code, name]) => ({ code, name, nationCode: 'KOR', typeCode: 'KOSPI' }));
+      r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ query: q, items }) }); });
+    const go = async q => { await page.fill('#q', q); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled); await page.waitForTimeout(100);
+      return page.evaluate(() => [__t.cur(), document.querySelector('#qMsg').hidden ? '' : document.querySelector('#qMsg').textContent]); };
+    let r = await go('한미반도체'); if (r[0] !== '042700') return '한미반도체 → ' + r.join(' / ');
+    r = await go('빙'); if (r[0] !== 'QLD') return '빙(QLD 자판 실수)이 빙그레로 감: ' + r.join(' / ');
+    r = await go('에코'); if (r[0] !== '086520' || !r[1].includes('에코프로')) return '에코(일부 이름) → ' + r.join(' / ');
+    r = await go('포스코홀딩스'); if (r[0] !== '005490') return '예전 응답 형식 → ' + r.join(' / ');
+    r = await go('없는회사이름'); if (!r[1].includes('종목이 없어 검색이 안 됨')) return '검색 결과 없음 안내 → ' + r.join(' / ');
+    await page.unroute('https://ac.stock.naver.com/**');
+    const k = await page.evaluate(() => __t.resolve('한미반도체')); return k && k.sym === '042700' && k.known ? true : '한 번 찾은 이름이 저장 안 됨';
+  });
+
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
   const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };
