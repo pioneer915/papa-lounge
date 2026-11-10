@@ -41,5 +41,6 @@ GNI PAPA TRADING LOUNGE - 바탕화면 앱 설치 안내
 [GNI PAPA COIN INVESTMENT - 코인 앱]
 - install-coin.bat 을 더블클릭하면 바탕화면에 "GNI PAPA COIN INVESTMENT" 아이콘이 생깁니다.
   (설치 위치: %LOCALAPPDATA%\GNIPapaCoin · 별도 서버 없이 업비트 원화 시세와 코인 공포·탐욕을 직접 조회)
-- 상단 "데이터"가 "예시 데이터"이면 시세를 받지 못한 것입니다. 인터넷 연결과 코인 기호를 확인하세요.
+- 시세는 업비트 → 빗썸(원화) → OKX → 코인베이스(달러) 순서로 자동으로 받습니다. 화면의 거래소 선택에서 하나로 고정할 수도 있습니다.
+- 상단 "데이터"가 "예시 데이터"이면 모든 거래소에서 시세를 받지 못한 것입니다. 화면의 '거래소 연결 진단' 표를 캡처해 지니에게 전달하세요.
 - 삭제: uninstall-coin.bat

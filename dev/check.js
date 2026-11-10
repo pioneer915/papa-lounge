@@ -30,7 +30,7 @@ function makeCoinCopy() {
   let s = fs.readFileSync(path.resolve(__dirname, '../coin/index.html'), 'utf8');
   const a = 'const coinCache={};';
   if (!s.includes(a)) throw new Error('코인 점검 고리를 걸 위치를 못 찾음: ' + a);
-  s = s.replace(a, a + 'window.__c={analyze:(r,f)=>analyze(r,f),data:()=>coinCache[cur]};');
+  s = s.replace(a, a + 'window.__c={analyze:(r,f)=>analyze(r,f),data:()=>coinCache[cur+\'|\'+exSel]};');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gni-coin-'));
   const f = path.join(dir, 'index.html'); fs.writeFileSync(f, s); return f;
 }
@@ -206,6 +206,48 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const c = __c.analyze({ ...base, W: base.W.slice(-150) }, { score: 90, live: false });
     if (c.T.trLow) return true; return /과열\(.*공포·탐욕 90.*\) → 신규 매수 중지/.test(c.verdict) ? true : '과열 문구 이상: ' + c.verdict;
   }));
+  await check('코인 · 선차트 · 추세전환 상·하방 터치·이탈 네온 그린', async () => {
+    const green = () => cp.$eval('#cvMain', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < x.length; i += 4) if (x[i] < 110 && x[i + 1] > 200 && x[i + 2] > 90 && x[i + 2] < 180 && x[i + 3] > 200) k++; return k; });
+    await cp.click('#tfTabs [data-tf="W"]'); await cp.click('#ctTabs [data-ct="line"]');
+    if (await cp.$eval('#btnTrend', e => e.getAttribute('aria-pressed')) !== 'true') await cp.click('#btnTrend');
+    const on = await green(); await cp.click('#btnTrend'); const off = await green(); await cp.click('#btnTrend');
+    const touches = await cp.evaluate(() => { const A = __c.analyze(__c.data(), { score: 50 }), W = A.I.W, B = W.band; let k = 0; for (let i = B.off; i < W.c.length; i++) if (W.c[i] >= B.up[i] * .99 || W.c[i] <= B.dn[i] * 1.01) k++; return k; });
+    await cp.click('#ctTabs [data-ct="candle"]');
+    if (!touches) return '예시 데이터에 터치 구간이 없음';
+    return on > 30 && off < 5 ? true : `초록 픽셀 켜짐 ${on} · 꺼짐 ${off} (터치 ${touches}봉)`;
+  });
+  await check('코인 · 거래소 연결 진단 표 (모두 실패 → 예시)', async () => {
+    const t = await cp.$eval('#dgTable', e => e.textContent);
+    return ['업비트', '빗썸', 'OKX', '코인베이스', '코인원'].every(k => t.includes(k)) && /✗/.test(t) && /CORS/.test(t) ? true : '진단 표 내용: ' + t.slice(0, 120);
+  });
+  await check('코인 · 대체 거래소 응답 해석 (빗썸·OKX·코인베이스 · 자동 순서)', async () => {
+    const DAY = 864e5, today = Math.floor(Date.now() / DAY) * DAY, px = t => 50000 * (1 + 0.3 * Math.sin(t / DAY / 40)) + t / DAY / 10;
+    const iso = t => new Date(t).toISOString().slice(0, 19);
+    const upbitLike = url => { const u = new URL(url); if (u.searchParams.get('to')) return []; const unit = u.pathname.split('/').pop(), step = unit === 'days' ? 1 : unit === 'weeks' ? 7 : 30, n = unit === 'months' ? 60 : 200;
+      return Array.from({ length: n }, (_, k) => { const t = today - k * step * DAY, c = px(t); return { market: 'KRW-BTC', candle_date_time_utc: iso(t), candle_date_time_kst: iso(t + 9 * 36e5), opening_price: c * .99, high_price: c * 1.02, low_price: c * .97, trade_price: c, candle_acc_trade_volume: 1 }; }); };
+    const okx = url => { const u = new URL(url); if (u.searchParams.get('after')) return { code: '0', data: [] }; const bar = u.searchParams.get('bar'), step = bar.startsWith('1D') ? 1 : bar.startsWith('1W') ? 7 : 30;
+      return { code: '0', data: Array.from({ length: 100 }, (_, k) => { const t = today - k * step * DAY, c = px(t); return [String(t), String(c * .99), String(c * 1.02), String(c * .97), String(c), '1', '0', '0', k ? '1' : '0']; }) }; };
+    const cb = url => { const u = new URL(url), s = Date.parse(u.searchParams.get('start')), e = Date.parse(u.searchParams.get('end')), out = []; if (s < today - 1500 * DAY) return [];
+      for (let t = Math.floor(e / DAY) * DAY; t >= s; t -= DAY) { const c = px(t); out.push([t / 1000, c * .97, c * 1.02, c * .99, c, 1]); } return out; };
+    const mock = (pat, fn) => cp.route(pat, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fn(r.request().url())) }));
+    await cp.setViewportSize({ width: 1400, height: 1000 });
+    await mock('https://api.bithumb.com/**', upbitLike); await mock('https://www.okx.com/**', okx); await mock('https://api.exchange.coinbase.com/**', cb);
+    const want = { bithumb: ['빗썸', '₩'], okx: ['OKX', '$'], coinbase: ['코인베이스', '$'] };
+    for (const [ex, [nm, sym]] of Object.entries(want)) {
+      await cp.selectOption('#exSel', ex);
+      await cp.waitForFunction(n => document.querySelector('#srcState').textContent.includes(n), nm, { timeout: 15000 }).catch(() => {});
+      const st = await cp.$eval('#srcState', e => e.textContent), pr = await cp.$eval('#qPrice', e => e.textContent);
+      if (st !== '공개 시세 · ' + nm || !pr.startsWith(sym)) return `${ex}: 표시 "${st}" · 가격 "${pr}" · ${cerr.join(' | ')}`;
+      const nW = await cp.evaluate(() => __c.data().W.length); if (nW < 30) return `${ex}: 주봉 ${nW}개`;
+    }
+    await cp.selectOption('#exSel', 'auto'); // 업비트는 막혀 있으므로 빗썸으로 넘어가야 함
+    await cp.waitForFunction(() => document.querySelector('#srcState').textContent.includes('빗썸'), null, { timeout: 15000 }).catch(() => {});
+    const st = await cp.$eval('#srcState', e => e.textContent), dg = await cp.$eval('#dgTable', e => e.textContent);
+    await cp.unroute('https://api.bithumb.com/**'); await cp.unroute('https://www.okx.com/**'); await cp.unroute('https://api.exchange.coinbase.com/**');
+    if (st !== '공개 시세 · 빗썸' || !/업비트.*✗/.test(dg) || !/빗썸.*✓ 사용 중/.test(dg)) return `자동 순서 이상: "${st}" · ${dg.slice(0, 160)}`;
+    await cp.evaluate(() => localStorage.clear());
+    return cerr.length ? cerr.join(' | ') : true;
+  });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '')).join(', ');
