@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -140,6 +140,26 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const b = [...document.querySelectorAll('#checks .ckrow.block .ckm')].map(e => e.textContent);
     return b.every(x => x === '진입 금지') ? true : '배지: ' + b.join(',');
   }));
+
+  // 6-4. 종목 검색: 한글 이름·한/영 자판 실수 → 영문 티커, 없는 종목은 안내
+  await check('종목 검색 · 한글→영문 티커 변환', () => page.evaluate(() => {
+    const cases = [['빙', 'QLD'], ['므쿠', 'AMZN'], ['ㅜㅍㅇㅁ', 'NVDA'], ['ㅅ님', 'TSLA'], ['엔비디아', 'NVDA'], ['테슬라', 'TSLA'], ['아마존', 'AMZN'], ['qld', 'QLD'], ['삼성전자', '005930'], ['005930', '005930']];
+    for (const [q, want] of cases) { const r = __t.resolve(q); if (!r || r.sym !== want) return `${q} → ${r && r.sym} (기대 ${want})`; }
+    const n = __t.resolve('가나다라마바'); return n.none || !n.known ? true : '없는 한글 이름이 종목으로 처리됨';
+  }));
+  await check('종목 검색 · 없는 종목 안내 · 변환 안내', async () => {
+    const before = await page.evaluate(() => __t.cur());
+    await page.fill('#q', '없는종목입니다'); await page.click('#btnQuery'); await page.waitForTimeout(300);
+    const m1 = await page.$eval('#qMsg', e => [e.hidden, e.textContent, getComputedStyle(e).color]);
+    if (m1[0] || !m1[1].includes('종목이 없어 검색이 안 됨') || m1[2] !== 'rgb(255, 51, 85)') return '없는 종목 안내 이상: ' + m1.join(' / ');
+    if (await page.evaluate(() => __t.cur()) !== before) return '없는 종목인데 화면 종목이 바뀜';
+    await page.fill('#q', 'ZZZZQ'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
+    const m2 = await page.$eval('#qMsg', e => e.textContent); if (!m2.includes('종목이 없어 검색이 안 됨')) return '없는 영문 티커 안내 이상: ' + m2;
+    if (await page.evaluate(() => __t.cur()) !== before) return '없는 영문 티커인데 화면 종목이 바뀜';
+    await page.fill('#q', '빙'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
+    const m3 = await page.$eval('#qMsg', e => [e.hidden, e.textContent]); const now = await page.evaluate(() => __t.cur());
+    return now === 'QLD' && !m3[0] && m3[1].includes('QLD') ? true : `빙 조회: 종목 ${now} · 안내 "${m3[1]}"`;
+  });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
