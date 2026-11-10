@@ -9,7 +9,7 @@
    Neon is drawn crisp: thin bright core + 1px tube edge, glow kept to ≤2px so nothing bleeds. */
 :root{
   --bg:#06080b; --panel:#0c1015; --panel2:#121820; --ink:#e8f1f5; --muted:#8696a3; --line:#1d2731;
-  --neon-buy:#39ff88; --neon-sell:#2fb8ff; --neon-cur:#ffffff; --neon-pink:#ff4fd8; --neon-yellow:#ffe14d; --neon-violet:#a07cff; --neon-orange:#ff9f43; --tr-line:#ff7ad9; --tr-curve:#5b8cff; --tr-trade:#2ee6d6; --tr-hi:#39ff88; --tr-lo:#39ff88; --fx:#f2c94c; --fx-tr:#ffe9a8;
+  --neon-buy:#39ff88; --neon-red:#ff3355; --neon-sell:#2fb8ff; --neon-cur:#ffffff; --neon-pink:#ff4fd8; --neon-yellow:#ffe14d; --neon-violet:#a07cff; --neon-orange:#ff9f43; --tr-line:#ff7ad9; --tr-curve:#5b8cff; --tr-trade:#2ee6d6; --tr-hi:#39ff88; --tr-lo:#39ff88; --fx:#f2c94c; --fx-tr:#ffe9a8;
   --brass:#39ff88; --brass-soft:#0c2418; --up:#ff4d6d; --down:#2fb8ff; --warn:#ffd23f; --ok:#39ff88;
   --c1:#39ff88; --c2:#2fb8ff; --c3:#ffffff; --c4:#ff4fd8; --c5:#ffe14d; --c6:#a07cff;
   --f-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
@@ -154,7 +154,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .ckchip.risk.hot{border-color:var(--up);color:var(--up)} .ckchip.risk.hot b{color:var(--up)}
 .ckgrp{border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .ckhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 10px;background:color-mix(in srgb,var(--line) 35%,transparent);font-size:12.5px;font-weight:700}
-.ckhead small{color:var(--muted);font-weight:400;font-size:11.5px}
+.ckhead small{color:var(--neon-buy);font-weight:600;font-size:11.5px}
 .ckrow{border-top:1px solid var(--line)} .ckhead+.ckrow{border-top:0}
 .ckrow summary{list-style:none;display:grid;grid-template-columns:22px minmax(0,1.1fr) auto minmax(0,1.6fr) auto;align-items:center;gap:8px;padding:7px 10px;cursor:pointer}
 .ckrow summary::-webkit-details-marker{display:none}
@@ -164,15 +164,11 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .ckv{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ckmore{font-size:11px;color:var(--muted);white-space:nowrap} .ckrow[open] .ckmore{color:var(--ink)}
 .ckd{padding:2px 10px 10px 40px;font-size:12px;color:var(--muted);line-height:1.6}
-.ckrow.off{opacity:.62} .ckrow.off .ckt{font-weight:500}
-.ckrow.on.buy,.ckrow.on.filter{background:color-mix(in srgb,var(--neon-buy) 11%,transparent)}
-.ckrow.on.buy .ckic,.ckrow.on.filter .ckic{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a}
-.ckrow.on.buy .ckm,.ckrow.on.filter .ckm{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a}
-.ckrow.on.buy .ckt,.ckrow.on.buy .ckv,.ckrow.on.filter .ckt{color:var(--neon-buy)}
-.ckrow.on.sell{background:color-mix(in srgb,var(--neon-orange) 13%,transparent)}
-.ckrow.on.sell .ckic,.ckrow.on.sell .ckm{background:var(--neon-orange);border-color:var(--neon-orange);color:#1a0d00} .ckrow.on.sell .ckt,.ckrow.on.sell .ckv{color:var(--neon-orange)}
-.ckrow.on.risk,.ckrow.block{background:color-mix(in srgb,var(--up) 12%,transparent)}
-.ckrow.on.risk .ckic,.ckrow.on.risk .ckm,.ckrow.block .ckic,.ckrow.block .ckm{background:var(--up);border-color:var(--up);color:#fff} .ckrow.on.risk .ckt,.ckrow.block .ckt,.ckrow.block .ckv,.ckrow.on.risk .ckv{color:var(--up)}
+.ckrow.on{background:color-mix(in srgb,var(--neon-buy) 11%,transparent)}
+.ckrow.on .ckic,.ckrow.on .ckm{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .ckrow.on .ckt,.ckrow.on .ckv{color:var(--neon-buy)}
+.ckrow.off,.ckrow.block{background:color-mix(in srgb,var(--neon-red) 8%,transparent)}
+.ckrow.off .ckic,.ckrow.off .ckm{border-color:var(--neon-red);color:var(--neon-red)} .ckrow.block .ckic,.ckrow.block .ckm{background:var(--neon-red);border-color:var(--neon-red);color:#fff}
+.ckrow.off .ckt,.ckrow.off .ckv,.ckrow.block .ckt,.ckrow.block .ckv{color:var(--neon-red)}
 .ckrow.wait{background:color-mix(in srgb,var(--warn) 9%,transparent)} .ckrow.wait .ckic,.ckrow.wait .ckm{border-color:var(--warn);color:var(--warn)} .ckrow.wait .ckt{color:var(--warn)}
 @media (max-width:640px){.ckrow summary{grid-template-columns:22px minmax(0,1fr) auto;row-gap:2px}.ckv{grid-column:2/-1;white-space:normal}.ckmore{display:none}.ckd{padding-left:10px}}
 .check{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:4px;border-left-width:4px}

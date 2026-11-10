@@ -157,10 +157,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   });
 
   // 11. 디자인 규칙 · 번짐 없음, 제목 네온 그린
-  await check('디자인 · 번짐(그림자) 없음 · 제목 네온 그린', () => page.evaluate(() => {
+  await check('디자인 · 번짐 없음 · 제목·충족·설명 네온 그린 · 미충족 네온 레드', () => page.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '.' + e.className)).join(', ');
-    const c = getComputedStyle(document.querySelector('h2')).color; return c === 'rgb(57, 255, 136)' ? true : '제목 색 ' + c;
+    const c = getComputedStyle(document.querySelector('h2')).color; if (c !== 'rgb(57, 255, 136)') return '제목 색 ' + c;
+    const col = q => { const e = document.querySelector(q); return e ? getComputedStyle(e).color : 'none'; };
+    const G = 'rgb(57, 255, 136)', Rd = 'rgb(255, 51, 85)';
+    const on = col('#checks .ckrow.on .ckt'), off = col('#checks .ckrow.off .ckt'), hint = col('#checks .ckhead small');
+    return (on === G || on === 'none') && off === Rd && hint === G ? true : `체크리스트 색: 충족 ${on} · 미충족 ${off} · 설명 ${hint}`;
   }));
 
   // 12. 휴대폰 화면 · 가로 넘침 없음
