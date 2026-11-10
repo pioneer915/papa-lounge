@@ -76,6 +76,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:600}
 td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
 .bt td:first-child{width:52%} .bt .bn{display:block;font-weight:600;color:var(--ink)} .bt td b{font-size:11.5px;color:var(--neon-yellow)}
 #dgTable td:first-child{white-space:nowrap;font-weight:600} #dgTable .ok{color:var(--neon-buy)} #dgTable .ng{color:var(--down)}
+.collapse-btn{padding:3px 10px;font-size:12px}
 .disclaim{font-size:12px;color:var(--muted);text-align:center;max-width:80ch;margin:0 auto}
 @media (max-width:980px){.grid-main{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){#cvMain{height:300px} header.top{grid-template-columns:1fr} .ticker-strip{justify-content:flex-start} .qprice{font-size:26px}}
@@ -101,7 +102,7 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
     <div class="row between">
       <div class="row">
         <div class="tabs" id="coinTabs" role="group" aria-label="코인">
-          <button type="button" data-m="KRW-BTC">BTC 비트코인</button><button type="button" data-m="KRW-ETH">ETH 이더리움</button>
+          <button type="button" data-m="KRW-BTC">BTC 비트코인</button><button type="button" data-m="KRW-ETH">ETH 이더리움</button><button type="button" data-m="KRW-XRP">XRP 리플</button>
         </div>
         <form class="row" id="coinForm"><input id="coinIn" autocomplete="off" placeholder="다른 코인 (예: XRP)" aria-label="코인 기호" style="width:150px"><button type="submit">조회</button></form>
       </div>
@@ -149,12 +150,12 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
         <dl class="kv" id="fgHist"></dl>
       </section>
       <section class="panel">
-        <div class="row between"><h2>거래소 연결 진단</h2><small class="muted" id="dgSum"></small></div>
-        <table id="dgTable"><thead><tr><th>거래소</th><th>결과</th></tr></thead><tbody></tbody></table>
+        <div class="row between"><h2>거래소 연결 진단</h2><div class="row"><small class="muted" id="dgSum"></small><button type="button" class="ghost collapse-btn" data-collapse="dg">간략히</button></div></div>
+        <table id="dgTable" data-body="dg"><thead><tr><th>거래소</th><th>결과</th></tr></thead><tbody></tbody></table>
       </section>
       <section class="panel">
-        <h2>지표 기준표</h2>
-        <table class="bt" id="bTable"><thead><tr><th>지표 · 기준</th><th>상황 → 할 일</th></tr></thead><tbody></tbody></table>
+        <div class="row between"><h2>지표 기준표</h2><button type="button" class="ghost collapse-btn" data-collapse="bt">간략히</button></div>
+        <table class="bt" id="bTable" data-body="bt"><thead><tr><th>지표 · 기준</th><th>상황 → 할 일</th></tr></thead><tbody></tbody></table>
       </section>
     </aside>
   </div>
@@ -170,10 +171,12 @@ const CFG={
   psar:{D:[0.01,0.1],W:[0.02,0.2],M:[0.02,0.2]},              // 일봉은 느리게(휩쏘 줄임)
   os:{W:52,M:48,depth:0.6},                                   // MACD 과매도: 주봉 1년·월봉 4년 최저치의 60% 이상 깊음
   band:{W:104,M:48,D:365,sig:2},                              // 추세전환 띠: 주봉 2년·월봉 4년(일봉 1년 참고) · 로그 4차 곡선 ± 2σ
-  fg:{fear:20,greed:80},
+  fg:{fear:20,greed:80,strong:10},                            // 10 이하: 강력매수 가점
   stopWeeks:200                                               // 손절: 200주선 (주봉 종가 기준, 항상 켬)
 };
-const NAMES={'KRW-BTC':'비트코인','KRW-ETH':'이더리움'};
+const NAMES={'KRW-BTC':'비트코인','KRW-ETH':'이더리움','KRW-XRP':'리플'};
+// 코인별 전용 규칙 (2026-11-10 대표님 결정): XRP는 주봉 CCI로 분할매수·강력매수·분할매도·강력매도
+const RULES={'KRW-XRP':{nm:'XRP',wcci:{buy:-100,strongBuy:-180,sell:150,strongSell:280,top:300}}};
 const NVIEW={M:120,W:156,D:365};
 const TOUCH=0.01; // 선차트가 띠에서 1% 이내면 '터치'
 const TFN={M:'월봉',W:'주봉',D:'일봉'};
@@ -271,7 +274,7 @@ async function loadFG(){try{const j=await fetchJSON('https://api.alternative.me/
 
 /* ===== 전략: 상황 → 할 일 =====
    미완성 봉(진행 중인 오늘·이번 주·이번 달)은 지표 계산에서 제외하고, 현재가만 띠·손절선과 비교 */
-function analyze(raw,fg){
+function analyze(raw,fg,opt={}){ // opt.wcci·opt.market: 점검용으로 주봉 CCI 값·코인을 지정
   const I={D:ind(raw.D.slice(0,-1),'D'),W:ind(raw.W.slice(0,-1),'W'),M:ind(raw.M.slice(0,-1),'M')},{D,W,M}=I,px=raw.price;
   const hD=last(D.macd.h),hDp=prev(D.macd.h),gD=hD<0&&hD>hDp&&last(D.macd.m)>prev(D.macd.m);
   const hW=last(W.macd.h),hWp=prev(W.macd.h),wTop=hW>0&&hW<hWp;
@@ -288,13 +291,23 @@ function analyze(raw,fg){
   const bW=W.band,bM=M.c.length>=CFG.band.M?M.band:null;
   const lowW=!!bW&&px<last(bW.dn),lowM=!!bM&&px<last(bM.dn),hiW=!!bW&&px>last(bW.up),hiM=!!bM&&px>last(bM.up),trLow=lowW||lowM;
   let tW={lo:0,hi:0};if(bW)for(let i=bW.off;i<W.c.length;i++){if(W.c[i]<=bW.dn[i]*(1+TOUCH))tW.lo++;if(W.c[i]>=bW.up[i]*(1-TOUCH))tW.hi++}
-  const f=fg?.score,fgFear=f!=null&&f<=CFG.fg.fear,fgGreed=f!=null&&f>=CFG.fg.greed;
+  const f=fg?.score,fgFear=f!=null&&f<=CFG.fg.fear,fgStrong=f!=null&&f<=CFG.fg.strong,fgGreed=f!=null&&f>=CFG.fg.greed;
   const hot=[dR>=dHi&&`일봉 RSI ${fmt(dR)}`,wR>=wHi&&`주봉 RSI ${fmt(wR)}`,fgGreed&&`공포·탐욕 ${f}`,cciSell&&'CCI +200→+100 하락'].filter(Boolean);
   const wts=[fgFear&&'극단적 공포',dR<=dLo&&'일봉 RSI 과매도',wR<=wLo&&'주봉 RSI 과매도',cciBuy&&'CCI -200→-100 복귀',wDeep&&'주봉 MACD 과매도',mDeep&&'월봉 MACD 과매도'].filter(Boolean);
   const tfs=[lowW&&'주',lowM&&'월'].filter(Boolean).join('·');
+  // XRP 주봉 CCI 전용 구간
+  const rule=RULES[opt.market??cur]?.wcci,wC=opt.wcci??last(W.cci),xr=!rule||wC==null?null:wC<=rule.strongBuy?'sb':wC<=rule.buy?'b':wC>=rule.strongSell?'ss':wC>=rule.sell?'s':null;
+  const xTxt={sb:`주봉 CCI ${fmt(wC,0)} (${rule?.strongBuy} 이하)`,b:`주봉 CCI ${fmt(wC,0)} (${rule?.buy}~${rule?.strongBuy})`,s:`주봉 CCI ${fmt(wC,0)} (${rule?.sell}~${rule?.top})`,ss:`주봉 CCI ${fmt(wC,0)} (${rule?.top} 부근)`}[xr];
+  const bonus=[fgStrong&&`공포·탐욕 ${f}(≤${CFG.fg.strong})`,(xr==='sb'||xr==='b')&&'XRP '+xTxt].filter(Boolean);
+  const plus=bonus.length?` + 가점: ${bonus.join('·')}`:'';
   let verdict,tag,tone;
   if(stop){verdict='주봉 종가가 200주선 아래 → 손절 · 신규 매수 중지';tag='손절';tone='sell'}
-  else if(trLow){verdict=gD?`추세전환 하한 이탈(${tfs}) → 강력매수 (일봉 반등 확인 ✓)`:`추세전환 하한 이탈(${tfs}) → 일봉 MACD 반등 확인 후 강력매수`;tag=gD?'강력매수':'매수 대기';tone='buy'}
+  else if(trLow){verdict=(gD?`추세전환 하한 이탈(${tfs}) → 강력매수 (일봉 반등 확인 ✓)`:`추세전환 하한 이탈(${tfs}) → 일봉 MACD 반등 확인 후 강력매수`)+plus;tag=gD?'강력매수':'매수 대기';tone='buy'}
+  else if(fgStrong){verdict=(gD?`극단적 공포(공포·탐욕 ${f} ≤${CFG.fg.strong}) → 강력매수 (일봉 반등 확인 ✓)`:`극단적 공포(공포·탐욕 ${f} ≤${CFG.fg.strong}) → 일봉 MACD 반등 확인 후 강력매수`)+(xr==='sb'||xr==='b'?` + 가점: XRP ${xTxt}`:'');tag=gD?'강력매수':'매수 대기';tone='buy'}
+  else if(xr==='sb'){verdict=`XRP ${xTxt} → 강력매수`;tag='강력매수';tone='buy'}
+  else if(xr==='ss'){verdict=`XRP ${xTxt} → 강력매도`;tag='강력매도';tone='sell'}
+  else if(xr==='s'){verdict=`XRP ${xTxt} → 분할매도`;tag='분할매도';tone='warn'}
+  else if(xr==='b'){verdict=`XRP ${xTxt} → 분할매수`;tag='분할매수';tone='buy'}
   else if(hot.length){verdict=`과열(${hot.join('·')}) → 신규 매수 중지 · 절반 익절 검토`;tag='익절 검토';tone='warn'}
   else if(!psW){verdict='주봉 PSAR 하향 → 신규 진입 중지 · 보유 관망';tag='관망';tone='warn'}
   else if(wTop){verdict='주봉 MACD 0선 위 둔화 → 매수 보류 · 보유 유지';tag='보류';tone='warn'}
@@ -314,9 +327,11 @@ function analyze(raw,fg){
       d:`일봉 ${fmt(dR)} (${dLo}/${dHi}) · 주봉 ${fmt(wR)} (${wLo}/${wHi}) · 200주선 위에서는 40 지지, 아래에서는 60 저항으로 해석`},
     {t:'PSAR (추세 필터)',st:psW?'pass':'fail',v:psW?'주봉 상향 · 진입 허용':'주봉 하향 · 신규 진입 중지',d:`주봉 ${CFG.psar.W.join('/')} ${psW?'상향':'하향'} · 일봉 ${CFG.psar.D.join('/')} ${psD?'상향':'하향'} (참고·손절선)`},
     {t:'CCI 20',st:cciBuy?'strong':cciSell?'warn':'idle',v:cciBuy?'-200 → -100 위 복귀 · 매수 후보':cciSell?'+200 → +100 아래 · 익절 검토':'해당 없음',d:`일봉 ${fmt(cN,0)} · 보통 ±${CFG.cci.mid} · 극단 ±${CFG.cci.ext}`},
-    {t:'코인 공포·탐욕',st:fgFear?'strong':fgGreed?'warn':'idle',v:f==null?'—':`${f} · ${FGL(f)}${fgFear?' → 분할 매수 가중':fgGreed?' → 신규 매수 중지':''}`,d:`≤${CFG.fg.fear} 극단적 공포 · ≥${CFG.fg.greed} 극단적 탐욕${fg&&!fg.live?' · 예시 값':''}`}
+    {t:'코인 공포·탐욕',st:fgFear?'strong':fgGreed?'warn':'idle',v:f==null?'—':`${f} · ${FGL(f)}${fgStrong?' → 강력매수 가점':fgFear?' → 분할 매수 가중':fgGreed?' → 신규 매수 중지':''}`,d:`≤${CFG.fg.strong} 강력매수 가점 · ≤${CFG.fg.fear} 극단적 공포 · ≥${CFG.fg.greed} 극단적 탐욕${fg&&!fg.live?' · 예시 값':''}`}
   ];
-  return{I,verdict,tag,tone,cards,T:{stop,trLow,lowW,lowM,hiW,hiM,gD,wTop,psW,psD,hot,wts,wDeep,mDeep,dR,wR,cciBuy,cciSell,ma200,monthBand:!!bM}};
+  if(rule)cards.splice(7,0,{t:'XRP 주봉 CCI (전용 규칙)',st:xr==='sb'?'strong':xr==='b'?'pass':xr==='ss'?'fail':xr==='s'?'warn':'idle',v:xr?{sb:'강력매수',b:'분할매수',s:'분할매도',ss:'강력매도'}[xr]+' 구간':'해당 구간 아님 · 관망',
+    d:`주봉 CCI ${fmt(wC,0)} · ${rule.buy}~${rule.strongBuy} 분할매수 · ${rule.strongBuy} 이하 강력매수 · ${rule.sell}~${rule.top} 분할매도 · ${rule.top} 부근(${rule.strongSell} 이상) 강력매도`});
+  return{I,verdict,tag,tone,cards,T:{xr,wC,fgStrong,stop,trLow,lowW,lowM,hiW,hiM,gD,wTop,psW,psD,hot,wts,wDeep,mDeep,dR,wR,cciBuy,cciSell,ma200,monthBand:!!bM}};
 }
 
 /* ===== 화면 ===== */
@@ -342,7 +357,7 @@ function render(){
   $('#fgMini').textContent=FG?`${FG.score} ${FGL(FG.score)}`:'—';$('#fgMiniSrc').textContent=FG?FG.src:'';
   setPressed('#coinTabs','m',cur);setPressed('#ctTabs','ct',ct);$('#exSel').value=exSel;renderDiag(R);setPressed('#tfTabs','tf',tf);setPressed('#subTabs','sub',sub);$('#btnTrend').setAttribute('aria-pressed',String(trendOn));
   $$('#legend span').forEach(s=>s.classList.toggle('off',HID.has(s.dataset.lg)));
-  renderStrategy();renderFG();drawMain();drawSub();
+  renderStrategy();renderFG();renderBoundary();applyCol();drawMain();drawSub();
 }
 function renderStrategy(){
   $('#verdict').innerHTML=`<span class="pill">${A.tag}</span><span class="big"></span>`;$('#verdict .big').textContent=A.verdict;
@@ -361,9 +376,10 @@ function renderBoundary(){
     ['RSI 14','일봉 25/50/80 · 주봉 35/50/85','과매도 → 반등 확인 후 매수 · 과열 → 절반 익절 검토'],
     ['PSAR','주봉 0.02/0.2 · 일봉 0.01/0.1','주봉 하향 전환 → 신규 진입 중지 (타점 아닌 필터)'],
     ['CCI 20','보통 ±150 · 극단 ±200','-200 → -100 복귀 → 매수 후보 · +200 → +100 하락 → 익절 검토'],
-    ['코인 공포·탐욕','≤20 · 21~40 · 41~59 · 60~79 · ≥80','극단적 공포 → 분할 매수 가중 · 극단적 탐욕 → 신규 매수 중지'],
+    ['코인 공포·탐욕','≤10 · ≤20 · 21~40 · 41~59 · 60~79 · ≥80','10 이하 → 강력매수 가점 · 극단적 공포 → 분할 매수 가중 · 극단적 탐욕 → 신규 매수 중지'],
     ['추세전환 띠','주봉 2년 · 월봉 4년 · 로그 4차 곡선 ±2σ','하한 이탈 → 최우선 강력매수 · 상한은 참고만 · 4년 미만 코인은 주봉만'],
     ['손절','200주선 (주봉 종가)','종가 이탈 → 손절 · 신규 매수 중지 (항상 켬)']];
+  const xr=RULES[cur]?.wcci;if(xr)rows.push([`${RULES[cur].nm} 주봉 CCI (전용)`,`${xr.buy}~${xr.strongBuy} · ${xr.strongBuy} 이하 · ${xr.sell}~${xr.top} · ${xr.top} 부근(≥${xr.strongSell})`,'분할매수 · 강력매수 · 분할매도 · 강력매도']);
   $('#bTable tbody').innerHTML=rows.map(r=>`<tr><td><span class="bn">${r[0]}</span><b>${r[1]}</b></td><td class="muted">${r[2]}</td></tr>`).join('');
 }
 function renderFG(){
@@ -412,12 +428,12 @@ function drawSub(){
   if(sub==='MACD'){const m=I.macd;lo=Infinity;hi=-Infinity;for(let i=off;i<n;i++)for(const v of[m.m[i],m.s[i],m.h[i]])if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}bands=[0];
     if(tf!=='D'){const win=CFG.os[tf],mn=Math.min(...m.h.slice(-win).filter(v=>v!=null));if(mn<0){bands.push(mn*CFG.os.depth);lo=Math.min(lo,mn)}}ser=[[m.m,'#ffffff'],[m.s,css('--neon-yellow')]]}
   else if(sub==='RSI'){lo=0;hi=100;bands=CFG.rsi[tf];ser=[[I.rsi,css('--ink')]]}
-  else{lo=-250;hi=250;for(let i=off;i<n;i++)if(I.cci[i]!=null){lo=Math.min(lo,I.cci[i]);hi=Math.max(hi,I.cci[i])}bands=[-CFG.cci.ext,-CFG.cci.mid,0,CFG.cci.mid,CFG.cci.ext];ser=[[I.cci,css('--ink')]]}
+  else{lo=-250;hi=250;for(let i=off;i<n;i++)if(I.cci[i]!=null){lo=Math.min(lo,I.cci[i]);hi=Math.max(hi,I.cci[i])}const xw=tf==='W'&&RULES[cur]?.wcci;bands=xw?[xw.strongBuy,xw.buy,0,xw.sell,xw.top]:[-CFG.cci.ext,-CFG.cci.mid,0,CFG.cci.mid,CFG.cci.ext];if(xw){lo=Math.min(lo,xw.strongBuy-20);hi=Math.max(hi,xw.top+20)}ser=[[I.cci,css('--ink')]]}
   const Y=v=>6+(h-12)*(1-(v-lo)/((hi-lo)||1));x.font='10.5px IBM Plex Mono,monospace';x.textBaseline='middle';
   for(const b of bands){const y=Y(b);x.strokeStyle=css('--muted');x.globalAlpha=.55;x.setLineDash([3,4]);x.beginPath();x.moveTo(PADL,y);x.lineTo(w-PADR,y);x.stroke();x.setLineDash([]);x.globalAlpha=1;x.fillStyle=css('--muted');x.fillText(sub==='MACD'&&b!==0?`과매도 ${CFG.os.depth*100}%`:fmt(b,0),w-PADR+4,y)}
   if(sub==='MACD'){const cw=Math.max(1,pw/N*.6);for(let i=off;i<n;i++){const v=I.macd.h[i];if(v==null)continue;x.fillStyle=css(v>=0?'--up':'--down');x.fillRect(X(i)-cw/2,Math.min(Y(0),Y(v)),cw,Math.max(1,Math.abs(Y(v)-Y(0))))}}
   for(const[s,col]of ser){x.strokeStyle=col;x.lineWidth=1.5;x.beginPath();let st=false;for(let i=off;i<n;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
-  x.fillStyle=css('--muted');x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?`RSI 14 · ${CFG.rsi[tf][0]}/${CFG.rsi[tf][2]}`:`CCI 20 · ±${CFG.cci.mid}/±${CFG.cci.ext}`,PADL+4,2);
+  x.fillStyle=css('--muted');x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?`RSI 14 · ${CFG.rsi[tf][0]}/${CFG.rsi[tf][2]}`:tf==='W'&&RULES[cur]?.wcci?`CCI 20 · ${RULES[cur].nm} 전용 ${RULES[cur].wcci.buy}~${RULES[cur].wcci.strongBuy} 매수 · ${RULES[cur].wcci.sell}~${RULES[cur].wcci.top} 매도`:`CCI 20 · ±${CFG.cci.mid}/±${CFG.cci.ext}`,PADL+4,2);
   if(hover!=null&&hover>=off&&hover<n){x.strokeStyle=css('--neon-cur');x.globalAlpha=.6;x.setLineDash([3,3]);x.beginPath();x.moveTo(X(hover),0);x.lineTo(X(hover),h);x.stroke();x.setLineDash([]);x.globalAlpha=1}
 }
 function onHover(e){if(!A)return;const r=$('#cvMain').getBoundingClientRect(),{I,n,off,N}=viewOf(),k=Math.floor((e.clientX-r.left-PADL)/((r.width-PADL-PADR)/N));
@@ -439,7 +455,11 @@ $('#cvMain').addEventListener('mousemove',onHover);$('#cvMain').addEventListener
 let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(A){drawMain();drawSub()}},120)});
 // 실제 시세일 때만 1분마다 현재가 갱신
 setInterval(async()=>{const R=coinCache[cur+'|'+exSel];if(!R?.live)return;try{const[c,pc]=await EX[R.ex].quick(cur);if(c>0&&pc>0){R.price=c;R.chg=c/pc-1;render()}}catch(e){}},60000);
-renderBoundary();refresh();
+// 패널 간략히/펼치기 (저장)
+let COL=new Set(store.get('col',[]));
+function applyCol(){$$('[data-collapse]').forEach(b=>{const k=b.dataset.collapse,on=COL.has(k);b.textContent=on?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!on));$$(`[data-body="${k}"]`).forEach(e=>e.hidden=on)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL.has(k)?COL.delete(k):COL.add(k);store.set('col',[...COL]);applyCol()});
+applyCol();renderBoundary();refresh();
 </script>
 </body>
 </html>

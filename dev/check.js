@@ -30,7 +30,7 @@ function makeCoinCopy() {
   let s = fs.readFileSync(path.resolve(__dirname, '../coin/index.html'), 'utf8');
   const a = 'const coinCache={};';
   if (!s.includes(a)) throw new Error('코인 점검 고리를 걸 위치를 못 찾음: ' + a);
-  s = s.replace(a, a + 'window.__c={analyze:(r,f)=>analyze(r,f),data:()=>coinCache[cur+\'|\'+exSel]};');
+  s = s.replace(a, a + 'window.__c={analyze:(r,f,o)=>analyze(r,f,o),data:()=>coinCache[cur+\'|\'+exSel]};');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gni-coin-'));
   const f = path.join(dir, 'index.html'); fs.writeFileSync(f, s); return f;
 }
@@ -247,6 +247,41 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (st !== '공개 시세 · 빗썸' || !/업비트.*✗/.test(dg) || !/빗썸.*✓ 사용 중/.test(dg)) return `자동 순서 이상: "${st}" · ${dg.slice(0, 160)}`;
     await cp.evaluate(() => localStorage.clear());
     return cerr.length ? cerr.join(' | ') : true;
+  });
+  await check('코인 · 간략히 버튼 (거래소 연결 진단 · 지표 기준표)', async () => {
+    for (const k of ['dg', 'bt']) {
+      await cp.click(`[data-collapse="${k}"]`); const h = await cp.$eval(`[data-body="${k}"]`, e => e.hidden), t = await cp.$eval(`[data-collapse="${k}"]`, e => e.textContent);
+      await cp.click(`[data-collapse="${k}"]`); const v = await cp.$eval(`[data-body="${k}"]`, e => !e.hidden), t2 = await cp.$eval(`[data-collapse="${k}"]`, e => e.textContent);
+      if (!h || !v || t !== '펼치기' || t2 !== '간략히') return `${k}: 접기 ${h} · 펼치기 ${v} · 글자 ${t}/${t2}`;
+    }
+    return true;
+  });
+  // 하한 이탈·손절이 없는 상황 만들기: 200주선이 없도록 주봉을 자르고, 현재가를 주봉 곡선추세 위에 둠
+  const calm = () => cp.evaluate(() => { const R = __c.data(), W = R.W.slice(-150), A0 = __c.analyze({ ...R, W }, { score: 50 }, { market: 'KRW-BTC' }), B = A0.I.W.band; return { price: B.curve[B.curve.length - 1] }; });
+  await check('코인 · 공포·탐욕 10 이하 → 강력매수 가점', async () => {
+    const { price } = await calm();
+    return cp.evaluate(price => {
+      const R = __c.data(), raw = { ...R, W: R.W.slice(-150), price };
+      const a = __c.analyze(raw, { score: 8 }, { market: 'KRW-BTC' }); if (a.T.trLow || a.T.stop) return '평온한 상황을 못 만듦';
+      if (!a.T.fgStrong || !/극단적 공포\(공포·탐욕 8 ≤10\) → .*강력매수/.test(a.verdict)) return '문구 이상: ' + a.verdict;
+      const b = __c.analyze(raw, { score: 11 }, { market: 'KRW-BTC' }); if (/≤10/.test(b.verdict)) return '11인데 가점: ' + b.verdict;
+      const c = __c.analyze({ ...raw, price: 1 }, { score: 8 }, { market: 'KRW-BTC' }); return /추세전환 하한 이탈.*\+ 가점: 공포·탐욕 8\(≤10\)/.test(c.verdict) ? true : '하한 이탈 가점 문구 이상: ' + c.verdict;
+    }, price);
+  });
+  await check('코인 · XRP 주봉 CCI 구간 (분할매수·강력매수·분할매도·강력매도)', async () => {
+    const { price } = await calm();
+    const r = await cp.evaluate(price => {
+      const R = __c.data(), raw = { ...R, W: R.W.slice(-150), price }, v = (w, m = 'KRW-XRP') => __c.analyze(raw, { score: 50 }, { market: m, wcci: w });
+      const want = [[-120, /XRP 주봉 CCI -120 \(-100~-180\) → 분할매수/], [-180, /XRP 주봉 CCI -180 \(-180 이하\) → 강력매수/], [-250, /→ 강력매수/], [150, /XRP 주봉 CCI 150 \(150~300\) → 분할매도/], [279, /→ 분할매도/], [280, /XRP 주봉 CCI 280 \(300 부근\) → 강력매도/], [320, /→ 강력매도/]];
+      for (const [w, re] of want) { const a = v(w); if (!re.test(a.verdict)) return `CCI ${w}: ${a.verdict}`; if (a.cards.length !== 9) return `XRP 카드 ${a.cards.length}개`; }
+      for (const w of [-99, 0, 149]) { const a = v(w); if (/XRP/.test(a.verdict)) return `CCI ${w}인데 XRP 규칙 적용: ${a.verdict}`; }
+      const btc = v(-190, 'KRW-BTC'); return /XRP/.test(btc.verdict) || btc.cards.length !== 8 ? 'BTC에 XRP 규칙 적용됨' : true;
+    }, price);
+    if (r !== true) return r;
+    await cp.click('#coinTabs [data-m="KRW-XRP"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '리플');
+    const rows = await cp.$$eval('#bTable tbody tr', a => a.length), cards = await cp.$$eval('#checks .check', a => a.length);
+    await cp.click('#coinTabs [data-m="KRW-BTC"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
+    return rows === 8 && cards === 9 ? true : `XRP 화면: 기준표 ${rows}줄 · 카드 ${cards}개`;
   });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
