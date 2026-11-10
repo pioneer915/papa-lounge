@@ -1,5 +1,5 @@
 // GNI PAPA TRADING LOUNGE · 자동 점검 (가벼운 버전)
-// 사용법: node dev/check.js            (app/index.html 점검)
+// 사용법: node dev/check.js            (app/index.html + coin/index.html 점검)
 //        node dev/check.js -v         (통과 항목도 모두 표시)
 // 외부 네트워크는 모두 차단하고 예시 데이터로만 점검합니다 → 매번 같은 결과.
 // 통과하면 한 줄, 실패하면 실패 항목만 자세히 출력. 실패가 있으면 종료 코드 1.
@@ -23,6 +23,16 @@ function makeTestCopy() {
   const f = path.join(dir, 'index.html');
   fs.writeFileSync(f, s);
   return f;
+}
+
+// 코인 앱 점검용 사본: analyze와 현재 데이터를 꺼내 쓰는 고리
+function makeCoinCopy() {
+  let s = fs.readFileSync(path.resolve(__dirname, '../coin/index.html'), 'utf8');
+  const a = 'const coinCache={};';
+  if (!s.includes(a)) throw new Error('코인 점검 고리를 걸 위치를 못 찾음: ' + a);
+  s = s.replace(a, a + 'window.__c={analyze:(r,f)=>analyze(r,f),data:()=>coinCache[cur]};');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gni-coin-'));
+  const f = path.join(dir, 'index.html'); fs.writeFileSync(f, s); return f;
 }
 
 const results = [];
@@ -145,8 +155,69 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   });
 
   await check('점검 중 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
-  await browser.close();
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
+
+  // ===== GNI PAPA COIN INVESTMENT (coin/index.html) =====
+  const cfile = makeCoinCopy();
+  const cctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+  const cp = await cctx.newPage(); const cerr = [];
+  cp.on('pageerror', e => cerr.push(e.message));
+  await cp.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await cp.goto('file://' + cfile);
+  await cp.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0, null, { timeout: 30000 });
+
+  await check('코인 · 화면 로드 · 예시 데이터 표시', async () => {
+    if (cerr.length) return cerr.join(' | ');
+    const s = await cp.$eval('#srcState', e => e.textContent); const n = await cp.$eval('#notice', e => !e.hidden);
+    return s === '예시 데이터' && n ? true : `데이터 표시 "${s}" · 안내 ${n}`;
+  });
+  await check('코인 · 전략 신호 · 지표 카드 8개', async () => {
+    const v = await cp.$eval('#verdict .big', e => e.textContent); const k = await cp.$$eval('#checks .check', a => a.length);
+    return v.includes('→') && k === 8 ? true : `문구 "${v}" · 카드 ${k}개`;
+  });
+  await check('코인 · 월봉/주봉/일봉 × MACD/RSI/CCI 그리기', async () => {
+    const ink = id => cp.$eval(id, c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < x.length; i += 400) if (x[i]) k++; return k; });
+    for (const tf of ['M', 'W', 'D']) for (const s of ['MACD', 'RSI', 'CCI']) {
+      await cp.click(`#tfTabs [data-tf="${tf}"]`); await cp.click(`#subTabs [data-sub="${s}"]`);
+      if (await ink('#cvMain') < 50) return `${tf} 본 차트가 비어 있음`; if (await ink('#cvSub') < 20) return `${tf} ${s} 보조 차트가 비어 있음`;
+    }
+    await cp.click('#tfTabs [data-tf="W"]'); await cp.click('#subTabs [data-sub="MACD"]');
+    return cerr.length ? cerr.join(' | ') : true;
+  });
+  await check('코인 · BTC↔ETH 전환 · 다른 코인 조회', async () => {
+    await cp.click('#coinTabs [data-m="KRW-ETH"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '이더리움');
+    await cp.fill('#coinIn', 'xrp'); await cp.press('#coinIn', 'Enter'); await cp.waitForFunction(() => document.querySelector('#qSym').textContent.startsWith('KRW-XRP'));
+    await cp.click('#coinTabs [data-m="KRW-BTC"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
+    return true;
+  });
+  await check('코인 · 기준표 7줄 · 경계값 반영', async () => {
+    const t = await cp.$eval('#bTable', e => e.textContent); const r = await cp.$$eval('#bTable tbody tr', a => a.length);
+    return r === 7 && /25\/50\/80/.test(t) && /35\/50\/85/.test(t) && /±150/.test(t) && /200주선/.test(t) ? true : `행 ${r}개 · 내용 확인 필요`;
+  });
+  await check('코인 · 신호 문구 (200주선 손절 · 하한 이탈 · 과열)', () => cp.evaluate(() => {
+    const R = __c.data(), base = { ...R, D: R.D.map(x => ({ ...x })), W: R.W.map(x => ({ ...x })), M: R.M.map(x => ({ ...x })) };
+    const fg = { score: 50, live: false };
+    // 1) 주봉 종가를 200주선 아래로 → 손절
+    const W = base.W.map(x => ({ ...x })); const n = W.length; W[n - 2].c = W[n - 2].l = 1;
+    const a = __c.analyze({ ...base, W }, fg); if (!a.T.stop || !/200주선 아래 → 손절/.test(a.verdict)) return '손절 문구 이상: ' + a.verdict;
+    // 2) 현재가를 하한 아래로 (손절선은 비활성화하려 200주 미만으로 자름) → 하한 이탈
+    const b = __c.analyze({ ...base, W: base.W.slice(-150), price: 1 }, fg); if (!b.T.trLow || !/추세전환 하한 이탈\(.*\) → /.test(b.verdict)) return '하한 이탈 문구 이상: ' + b.verdict;
+    // 3) 극단적 탐욕 → 과열 (하한·손절 아닌 상황에서)
+    const c = __c.analyze({ ...base, W: base.W.slice(-150) }, { score: 90, live: false });
+    if (c.T.trLow) return true; return /과열\(.*공포·탐욕 90.*\) → 신규 매수 중지/.test(c.verdict) ? true : '과열 문구 이상: ' + c.verdict;
+  }));
+  await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
+    const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
+    if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '')).join(', ');
+    const c = getComputedStyle(document.querySelector('h2')).color; return c === 'rgb(57, 255, 136)' ? true : '제목 색 ' + c;
+  }));
+  await check('코인 · 휴대폰 너비(390px) · 가로 넘침 없음', async () => {
+    await cp.setViewportSize({ width: 390, height: 800 }); await cp.waitForTimeout(300);
+    const w = await cp.evaluate(() => document.documentElement.scrollWidth); return w <= 390 ? true : `가로 ${w}px`;
+  });
+  await check('코인 · 점검 중 스크립트 오류 없음', () => cerr.length ? cerr.join(' | ') : true);
+  await browser.close();
+  fs.rmSync(path.dirname(cfile), { recursive: true, force: true });
 
   const fail = results.filter(r => !r[1]);
   if (VERBOSE) for (const [n, ok, why] of results) console.log(`${ok ? '✓' : '✗'} ${n}${why ? ' — ' + why : ''}`);

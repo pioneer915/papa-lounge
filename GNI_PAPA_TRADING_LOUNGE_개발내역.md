@@ -10,6 +10,7 @@ GNI PAPA TRADING LOUNGE는 종목을 입력해 무료 공개 시세를 조회하
 - 설치 위치: `%LOCALAPPDATA%\GNIPapaTradingLounge`
 - 바탕화면 실행 아이콘: `GNI PAPA TRADING LOUNGE.lnk`
 - 웹 미리보기: https://claude.ai/artifact/CEdzgCeCkfkD81szT1rZ1g (예시 데이터 전용, 실제 시세 연동 불가)
+- 코인 앱 웹 미리보기: https://claude.ai/artifact/PS7xuPyrwM25yyVbXqushN (GNI PAPA COIN INVESTMENT · 예시 데이터 전용)
 - 화면 제목: **GNI PAPA TRADING LOUNGE**
 
 ## 파일 구성
@@ -22,6 +23,8 @@ GNI PAPA TRADING LOUNGE는 종목을 입력해 무료 공개 시세를 조회하
 | `app/index.html` | 앱 화면 전체 (차트, 전략, 포트폴리오, 스캐너, 백테스트, 진단) |
 | `app/server.ps1` | 로컬 시세 중계 서버 v8 (텔레그램 리포트 포함) (PowerShell, localhost 전용) |
 | `app/make-shortcut.ps1` | 바탕화면 바로가기 생성 |
+| `coin/index.html` | **GNI PAPA COIN INVESTMENT** 코인 앱 전체 (업비트 원화 시세·코인 공포탐욕 직접 조회, 서버 불필요) |
+| `coin/make-coin-shortcut.ps1` · `install-coin.bat` · `uninstall-coin.bat` | 코인 앱 설치(`%LOCALAPPDATA%\GNIPapaCoin`)·바탕화면 아이콘·삭제 |
 
 ## 실행 구조와 시세 연동
 
@@ -261,6 +264,7 @@ GNI PAPA TRADING LOUNGE는 종목을 입력해 무료 공개 시세를 조회하
 | 67 | 추세전환 하한 이탈인데 이미 목표 비중을 채운 경우 문구 변경 → 「추세전환 하한 이탈 · 이미 목표 N% 보유 → 추가 매수 없음 · 보유 유지」(배지 '보유'), 근거 카드에도 「목표 N% 채움 (추가 매수 없음)」 표시 |
 | 68 | 자동 점검 스크립트 추가 (dev/check.js · 개발용, 앱 동작과 무관) — 외부 네트워크 차단·예시 데이터로 13개 항목 점검: 화면 오류, 전략 신호, 월·주·일 차트, 백테스트, 터치 통계, 하한 이탈 문구(목표 미달·채움), 계산기 계산·환율 변환·창 이동/크기/저장, 패널 간략히·순서 이동, 번짐 없음·제목 색, 휴대폰 넘침. 통과 시 한 줄 출력, 실패 시 해당 항목만 출력. 일부러 고장 낸 사본으로 실패를 잡는지 확인 |
 | 69 | GitHub 비공개 저장소(pioneer915/papa-lounge) 보관 시작 · 작업 규칙 파일 CLAUDE.md 추가 (호칭·한국어·결정 확인·수정 후 점검/기록/zip/push 순서·디자인/전략 원칙) |
+| 70 | **GNI PAPA COIN INVESTMENT** 새 앱 추가 (`coin/index.html`, 라운지 디자인·지표 계산식 재사용) — 업비트 원화 시세(BTC·ETH 기본, 다른 코인 입력 가능)·코인 공포탐욕(alternative.me), 못 받으면 예시 데이터. 코인용 경계값: MACD 12·26·9(과매도 주봉 1년·월봉 4년 최저의 60%), RSI 일봉 25/50/80·주봉 35/50/85, PSAR 주봉 0.02/0.2·일봉 0.01/0.1, CCI ±150/±200, 공포탐욕 ≤20/≥80, 추세전환 띠 주봉 2년·월봉 4년 로그 4차 곡선 ±2σ(월봉 48개월 미만 코인은 주봉만), 손절 200주선(주봉 종가·항상 켬). 전략 신호(상황 → 할 일)·지표 카드 8개·지표 기준표·공포탐욕 게이지·월/주/일 차트·보조지표(MACD/RSI/CCI). 자동 점검에 코인 9개 항목 추가(통과 22/22) |
 
 ## 업데이트·문제 해결 방법
 
@@ -271,6 +275,8 @@ GNI PAPA TRADING LOUNGE는 종목을 입력해 무료 공개 시세를 조회하
 
 ## 남은 과제
 
+- 코인 앱의 실제 Windows 실행과 업비트·alternative.me 실제 시세 수신 확인 (개발 환경에서는 두 사이트 접속이 막혀 예시 데이터로만 확인).
+- 코인 경계값을 실제 시세 백테스트로 검증·조정 (코인 앱에는 아직 백테스트 없음).
 - 텔레그램 예약 발송의 실제 Windows 동작 확인(작업 스케줄러 등록, 화면 없는 브라우저 실행).
 
 - 바탕화면 앱(서버 v8)의 실제 Windows 실행과 실제 시세 수신 확인. 개발 환경에서는 Windows·외부 시세 사이트 접속이 불가해 흉내 낸 테스트 서버로만 확인했습니다.

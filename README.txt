@@ -37,3 +37,9 @@ GNI PAPA TRADING LOUNGE - 바탕화면 앱 설치 안내
   자료는 자동으로 옮겨지지 않으니 새 앱에서 한 번 다시 입력해 주세요.
 - 무료 공개 데이터는 지연되거나 제공처 사정으로 막힐 수 있습니다. 실제 거래 전 증권사에서 가격을 확인하세요.
 - 참고용 도구이며 투자 조언이 아닙니다.
+
+[GNI PAPA COIN INVESTMENT - 코인 앱]
+- install-coin.bat 을 더블클릭하면 바탕화면에 "GNI PAPA COIN INVESTMENT" 아이콘이 생깁니다.
+  (설치 위치: %LOCALAPPDATA%\GNIPapaCoin · 별도 서버 없이 업비트 원화 시세와 코인 공포·탐욕을 직접 조회)
+- 상단 "데이터"가 "예시 데이터"이면 시세를 받지 못한 것입니다. 인터넷 연결과 코인 기호를 확인하세요.
+- 삭제: uninstall-coin.bat
