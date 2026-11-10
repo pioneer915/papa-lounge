@@ -1295,31 +1295,35 @@ function pillLabel(A){const v=A.verdict;
 // 추세전환 상방·하방 터치·이탈을 연도별·봉 단위별로 세기 (각 봉마다 그 시점까지의 데이터로 띠 계산, 연속 구간은 한 번)
 function touchCounts(A){if(A._tc)return A._tc;
   // 차트에 그려진 추세전환 띠(trendCalc · 표시 구간 일 250·주 156·월 120봉)와 선차트(종가)를 그대로 비교 — 초록 구간과 같은 기준
-  const res={},years=new Set();
+  // 횟수가 0인 해도 빠지지 않게: 봉 단위별 표시 구간(cov)의 모든 해를 표에 넣고, 구간 밖은 '—'
+  const res={},cov={};
   for(const tf2 of ['D','W','M']){const I=A[tf2],b=I.b,c=I.c,cnt={},off=b.length-Math.min(NVIEW[tf2],b.length),tr=trendCalc(I,off);let upEp=null,dnEp=null;
-    const close=(ep,key)=>{if(!ep)return;const y=ep.y;cnt[y]=cnt[y]||{ut:[0,0],ub:[0,0],dt:[0,0],db:[0,0]};const k=key+(ep.brk?'b':'t');cnt[y][k][0]++;cnt[y][k][1]+=ep.n;years.add(y)};
+    if(tr&&b.length)cov[tf2]={from:+b[off].d.slice(0,4),to:+b[b.length-1].d.slice(0,4),partial:b[off].d.slice(5,7)!=='01'};
+    const close=(ep,key)=>{if(!ep)return;const y=ep.y;cnt[y]=cnt[y]||{ut:[0,0],ub:[0,0],dt:[0,0],db:[0,0]};const k=key+(ep.brk?'b':'t');cnt[y][k][0]++;cnt[y][k][1]+=ep.n};
     if(tr)for(let j=off;j<b.length;j++){const u=tr.up[j],d=tr.dn[j];if(u==null)continue;
       const y=b[j].d.slice(0,4),uS=c[j]>u?2:c[j]>=u*.99?1:0,dS=c[j]<d?2:c[j]<=d*1.01?1:0;
       if(uS){if(!upEp)upEp={y,n:0,brk:false};upEp.n++;if(uS===2)upEp.brk=true}else{close(upEp,'u');upEp=null}
       if(dS){if(!dnEp)dnEp={y,n:0,brk:false};dnEp.n++;if(dS===2)dnEp.brk=true}else{close(dnEp,'d');dnEp=null}}
     close(upEp,'u');close(dnEp,'d');res[tf2]=cnt}
-  return A._tc={res,years:[...years].sort().reverse()}}
+  const cs=Object.values(cov),years=[];if(cs.length){const lo=Math.min(...cs.map(v=>v.from)),hi=Math.max(...cs.map(v=>v.to));for(let y=hi;y>=lo;y--)years.push(String(y))}
+  return A._tc={res,cov,years}}
 function renderTouchCounts(){const A=curA;if(!A||!A.ok){$('#tcTable').innerHTML='';$('#tcSum').textContent='';return}
-  const{res,years}=touchCounts(A),cell=(v,cl)=>v&&v[0]?`<span class="${cl}">${v[0]}</span> <small>(${v[1]}봉)</small>`:'<span class="z">0</span>',L={D:'일봉',W:'주봉',M:'월봉'};
+  const{res,years,cov}=touchCounts(A),cell=(v,cl)=>v&&v[0]?`<span class="${cl}">${v[0]}</span> <small>(${v[1]}봉)</small>`:'<span class="z">0</span>',L={D:'일봉',W:'주봉',M:'월봉'};
+  const inC=(t,y)=>cov[t]&&+y>=cov[t].from&&+y<=cov[t].to,na='<span class="z" title="이 봉 단위의 표시 구간 밖">—</span>',part=(t,y)=>cov[t]&&cov[t].partial&&+y===cov[t].from;
   const head=`<thead><tr><th rowspan="2">연도</th>${['D','W','M'].map(t=>`<th colspan="4" class="tcg">${L[t]}</th>`).join('')}</tr><tr>${['D','W','M'].map(()=>'<th class="tcg">상방 터치</th><th>상방 이탈</th><th>하방 터치</th><th>하방 이탈</th>').join('')}</tr></thead>`;
-  const body=years.map(y=>`<tr><td class="num">${y}</td>${['D','W','M'].map(t=>{const r=(res[t]||{})[y]||{};return `<td class="tcg">${cell(r.ut,'u')}</td><td>${cell(r.ub,'u')}</td><td>${cell(r.dt,'d')}</td><td>${cell(r.db,'d')}</td>`}).join('')}</tr>`).join('');
+  const body=years.map(y=>`<tr><td class="num">${y}</td>${['D','W','M'].map(t=>{if(!inC(t,y))return `<td class="tcg">${na}</td><td>${na}</td><td>${na}</td><td>${na}</td>`;const r=(res[t]||{})[y]||{},pt=part(t,y)?' title="이 해는 표시 구간에 일부 기간만 포함"':'';return `<td class="tcg"${pt}>${cell(r.ut,'u')}</td><td${pt}>${cell(r.ub,'u')}</td><td${pt}>${cell(r.dt,'d')}</td><td${pt}>${cell(r.db,'d')}</td>`}).join('')}</tr>`).join('');
   $('#tcTable').innerHTML=head+`<tbody>${body||'<tr><td colspan="13" class="muted">이력이 부족합니다.</td></tr>'}</tbody>`;
   const y0=years[0],sum=k=>['D','W','M'].reduce((a,t)=>a+(((res[t]||{})[y0]||{})[k]||[0])[0],0);
   $('#tcSum').textContent=y0?`${y0}년 상방 ${sum('ut')+sum('ub')}회 · 하방 ${sum('dt')+sum('db')}회`:'';
-  $('#tcNote').textContent=`차트에 그려진 추세전환 띠(일봉 최근 250봉·주봉 156봉·월봉 120봉)와 선차트(종가)를 비교합니다 · 선차트 초록 구간과 같은 기준 · 터치 = 종가가 상한(하한) 1% 이내, 이탈 = 종가가 상한 위(하한 아래) · 연속된 봉은 한 번으로 세고 괄호에 봉 수 · 구간이 시작된 해에 집계 · 띠는 새 데이터가 들어오면 다시 그려지므로 횟수도 바뀔 수 있음 · 수정주가 기준${cache[cur.sym]&&!cache[cur.sym].live?' · 지금은 예시 데이터':''}`}
+  $('#tcNote').textContent=`발생이 없는 해도 0으로 표시 · '—'는 그 봉 단위의 표시 구간 밖(일봉 약 1년·주봉 약 3년·월봉 10년), 구간이 시작되는 해는 일부 기간만 포함 · 차트에 그려진 추세전환 띠(일봉 최근 250봉·주봉 156봉·월봉 120봉)와 선차트(종가)를 비교합니다 · 선차트 초록 구간과 같은 기준 · 터치 = 종가가 상한(하한) 1% 이내, 이탈 = 종가가 상한 위(하한 아래) · 연속된 봉은 한 번으로 세고 괄호에 봉 수 · 구간이 시작된 해에 집계 · 띠는 새 데이터가 들어오면 다시 그려지므로 횟수도 바뀔 수 있음 · 수정주가 기준${cache[cur.sym]&&!cache[cur.sym].live?' · 지금은 예시 데이터':''}`}
 // 신호 체크리스트: 그룹별(매수 신호 · 진입 필터 · 매도·축소 · 손절) 한 줄씩, 충족한 줄만 색으로 강조 · 근거는 '자세히'로 접기
 const CK_OPEN=new Set();
 const CK_G=[['buy','매수 신호','충족하면 매수 비중 ↑'],['filter','진입 필터','모두 통과해야 신규 매수'],['sell','매도·축소 신호','충족하면 비중 ↓'],['risk','손절','충족하면 전량 정리·재진입 대기']];
-const CK_M={on:['✓','충족'],wait:['…','반등 대기'],block:['✕','매수 보류'],off:['–','미충족']};
+const CK_M={on:['✓','충족'],wait:['…','반등 대기'],block:['✕','진입 금지'],off:['–','미충족']};
 function renderChecklist(A){
   const by=g=>A.checks.filter(c=>c.g===g);
   const sumTxt=(g,a)=>{const on=a.filter(c=>c.m==='on').length,w=a.filter(c=>c.m==='wait').length,b=a.filter(c=>c.m==='block').length;
-    return g==='filter'?(b?`${b}개 매수 보류`:'모두 통과'):g==='risk'?(on?'발생':'없음'):`${on}/${a.length} 충족${w?` · 대기 ${w}`:''}`};
+    return g==='filter'?(b?`${b}개 진입 금지`:'모두 통과'):g==='risk'?(on?'발생':'없음'):`${on}/${a.length} 충족${w?` · 대기 ${w}`:''}`};
   const chips=CK_G.map(([g,lb])=>{const a=by(g);if(!a.length)return'';const hot=g==='filter'?a.some(c=>c.m==='block'):a.some(c=>c.m==='on'||c.m==='wait');
     return `<span class="ckchip ${g}${hot?' hot':''}">${lb} <b>${sumTxt(g,a)}</b></span>`}).join('');
   const rows=CK_G.map(([g,lb,hint])=>{const a=by(g);if(!a.length)return'';

@@ -88,6 +88,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return rows >= 1 && /상방 \d+회 · 하방 \d+회/.test(sum) ? true : `행 ${rows}개 · 요약 "${sum}"`;
   });
 
+  // 5-2. 터치·이탈 통계: 발생이 없는 해도 빠지지 않고 연속으로 표시
+  await check('추세전환 터치·이탈 통계 · 연도 빠짐 없음', async () => {
+    const ys = await page.$$eval('#tcTable tbody tr td:first-child', a => a.map(e => +e.textContent));
+    for (let i = 1; i < ys.length; i++) if (ys[i] !== ys[i - 1] - 1) return '연도 빠짐: ' + ys.join(',');
+    const tf = await page.evaluate(() => [...document.querySelectorAll('#tfTabs [data-tf]')].length);
+    return ys.length >= 10 ? true : `연도 ${ys.length}개 (${ys.join(',')})`;
+  });
+
   // 6. 주요 신호 문구 (하한 이탈: 목표 미달 / 목표 채움)
   await check('신호 문구 · 추세전환 하한 이탈 (목표 미달·채움)', () => page.evaluate(() => {
     const base = __t.bars(), bars = base.map(x => ({ ...x })), n = bars.length;
@@ -113,11 +121,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   }));
 
-  // 6-3. 진입 필터 용어: '차단' 대신 '매수 보류'
-  await check('체크리스트 · 진입 필터 용어(매수 보류)', () => page.evaluate(() => {
+  // 6-3. 진입 필터 용어: '차단' 대신 '진입 금지'
+  await check('체크리스트 · 진입 필터 용어(진입 금지)', () => page.evaluate(() => {
     const t = document.querySelector('#checks').textContent; if (t.includes('차단')) return "'차단' 문구가 남아 있음";
     const b = [...document.querySelectorAll('#checks .ckrow.block .ckm')].map(e => e.textContent);
-    return b.every(x => x === '매수 보류') ? true : '배지: ' + b.join(',');
+    return b.every(x => x === '진입 금지') ? true : '배지: ' + b.join(',');
   }));
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
