@@ -337,6 +337,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const on = await pix(); await cp.click('#legend [data-lg="hl"]'); const off = await pix(); await cp.click('#legend [data-lg="hl"]');
     return on > off + 20 ? true : `차트 최고가 표시 ${on}/${off}`;
   });
+  await check('코인 · RSI·CCI 기준선(50·0) 위 빨강 · 아래 파랑', async () => {
+    for (const sb of ['RSI', 'CCI']) {
+      await cp.click(`#subTabs [data-sub="${sb}"]`);
+      const r = await cp.$eval('#cvSub', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let up = 0, dn = 0; for (let i = 0; i < x.length; i += 4) { if (x[i + 3] < 200) continue; if (x[i] === 255 && x[i + 1] === 77 && x[i + 2] === 109) up++; if (x[i] === 47 && x[i + 1] === 184 && x[i + 2] === 255) dn++; } return [up, dn]; });
+      if (r[0] < 30 || r[1] < 30) return `${sb}: 빨강 ${r[0]} · 파랑 ${r[1]}`;
+    }
+    await cp.click('#subTabs [data-sub="MACD"]'); return true;
+  });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '')).join(', ');

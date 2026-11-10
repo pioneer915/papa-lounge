@@ -529,6 +529,11 @@ function drawSub(){
     const t=I.band,cw=Math.max(1,pw/N*.7);for(let i=Math.max(off,t.off);i<n;i++){const v=t.curve[i];if(v==null)continue;const upT=i>t.off?v>=t.curve[i-1]:t.curve[i+1]>=v;x.fillStyle=css(upT?'--up':'--down');x.fillRect(X(i)-cw/2,Y(v),cw,Math.max(1,h-6-Y(v)))}
     x.fillStyle=css('--muted');x.fillText(wonS(hi),w-PADR+4,10);x.fillText(wonS(lo),w-PADR+4,h-10)}
   if(sub==='MACD'){const cw=Math.max(1,pw/N*.6);for(let i=off;i<n;i++){const v=I.macd.h[i];if(v==null)continue;x.fillStyle=css(v>=0?'--up':'--down');x.fillRect(X(i)-cw/2,Math.min(Y(0),Y(v)),cw,Math.max(1,Math.abs(Y(v)-Y(0))))}}
+  if(sub==='RSI'||sub==='CCI'){ // RSI는 50, CCI는 0을 기준으로 위(빨강)·아래(파랑) 색을 나눠 표시 (라운지와 같은 방식, 번짐 없음)
+    const sr=ser[0][0],ym=Y(sub==='RSI'?50:0),pts=[];for(let i=off;i<n;i++)if(sr[i]!=null)pts.push([X(i),Y(sr[i])]);
+    if(pts.length>1){const path=new Path2D();pts.forEach(([a,b],k)=>k?path.lineTo(a,b):path.moveTo(a,b));const area=new Path2D(path);area.lineTo(pts[pts.length-1][0],ym);area.lineTo(pts[0][0],ym);area.closePath();
+      for(const[top,bot,col]of[[0,ym,css('--up')],[ym,h,css('--down')]]){x.save();x.beginPath();x.rect(0,top,w,bot-top);x.clip();x.globalAlpha=.18;x.fillStyle=col;x.fill(area);x.globalAlpha=1;x.strokeStyle=col;x.lineWidth=1.7;x.lineJoin='round';x.stroke(path);x.restore()}}
+    ser=[]}
   for(const[s,col]of ser){x.strokeStyle=col;x.lineWidth=1.5;x.beginPath();let st=false;for(let i=off;i<n;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
   x.fillStyle=css('--muted');x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='TREND'?`곡선추세 (상승 빨강 · 하락 파랑 · 색이 바뀌는 곳 = 추세 전환) · ${TFN[tf]} ${tf==='W'?'2년':tf==='M'?'4년':'1년'}`:sub==='RSI'?`RSI 14 · ${CFG.rsi[tf][0]}/${CFG.rsi[tf][2]}`:tf==='W'&&RULES[cur]?.wcci?`CCI 20 · ${RULES[cur].nm} 전용 ${RULES[cur].wcci.buy}~${RULES[cur].wcci.strongBuy} 매수 · ${RULES[cur].wcci.sell}~${RULES[cur].wcci.top} 매도`:`CCI 20 · ±${CFG.cci.mid}/±${CFG.cci.ext}`,PADL+4,2);
   if(hover!=null&&hover>=off&&hover<n){x.strokeStyle=css('--neon-cur');x.globalAlpha=.6;x.setLineDash([3,3]);x.beginPath();x.moveTo(X(hover),0);x.lineTo(X(hover),h);x.stroke();x.setLineDash([]);x.globalAlpha=1}
