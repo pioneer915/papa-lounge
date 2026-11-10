@@ -17,7 +17,7 @@
 1. 수정 후 `node dev/check.js` 실행 → **통과해야** 다음 단계. 결과를 "통과 N/N"으로 사용자에게 알린다. 새 기능은 점검 항목도 추가한다.
 2. 개발내역 MD 표에 다음 번호로 한 줄 추가한다.
 3. 화면이 바뀌면 claude.ai 아티팩트(예시 데이터 전용)를 갱신한다: https://claude.ai/artifact/CEdzgCeCkfkD81szT1rZ1g
-4. 저장소 전체를 zip으로 묶어 사용자에게 보낸다 (데스크톱 적용: zip 풀고 install.bat 재실행).
+4. 저장소 전체를 zip(`GNI-PAPA-<개발내역 번호>-<날짜>.zip`)으로 묶어 `dist/` 폴더(깃 제외)에 두고 사용자에게 보낸다. 답변에서 zip 안내는 맨 위 📦 줄로 눈에 띄게 적는다 (데스크톱 적용: zip 풀고 install.bat 재실행).
 5. 커밋 후 GitHub `main`에 push 한다. 커밋 작성자는 "GNI PAPA", 이메일은 남기지 않는다(noreply).
 
 ## 디자인·전략 원칙 (사용자 결정 사항)
