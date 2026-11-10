@@ -893,7 +893,11 @@ function analyze(bars){
   else if(rec>0){verdict=`보유 유지 (${R})${rec<100?' → 바닥 반등 때 추가':''}`;tone='ok'}
   else{verdict='관망 → 바닥 반등 대기';tone='na'}
   const bt2=(b,lbl)=>b?`${lbl} 상한 ${fmtPx(b.up,cur?cur.market:'US')} · 하한 ${fmtPx(b.lo,cur?cur.market:'US')}`:`${lbl} 이력 부족`;
+  const L5=T.lt.lines.find(x=>x.k==='D500')||{v:null},mk=cur?cur.market:'US',dv5=L5.v!=null?`${L5.dev>=0?'+':''}${fmtN(L5.dev,1)}%`:'';
   const checks=[
+    {t:'500일선 터치·이탈 (최우선)',g:'buy',m:L5.v==null||!L5.lvl?'off':confirm?'on':'wait',st:L5.lvl?(confirm?'strong':'warn'):'idle',
+      v:L5.v==null?'이력 부족 (일봉 500개 필요)':L5.lvl?`${D.c[D.c.length-1]<L5.v?'이탈':'터치'} ${dv5}${L5.lvl>1?` · ${L5.lvl}차`:''} · ${confirm?'반등 확인 ✓':'일봉 반등 대기'}`:`500일선 위 ${dv5} · 해당 없음`,
+      d:L5.v==null?'확정 일봉 500개가 쌓이면 표시합니다':`500일선 ${fmtPx(L5.v,mk)} · 현재가 ${fmtPx(D.c[D.c.length-1],mk)} · 오늘 저가 ${fmtPx(D.b[D.b.length-1].l,mk)} · 터치 = 저가가 500일선 +1% 이내, 이탈 = 종가가 500일선 아래 · −5% 2차(+5%) · −10% 3차(+10%) · 매수 비중은 아래 '장기 이평선' 줄의 500일선 ${L5.w}%에 합산(별도 추가 매수 아님) · 500일선 −${RULE.stop500}% 아래 + 월봉 하락 위험이면 손절이 우선${D.c[D.c.length-1]<L5.v*(1-RULE.stop500/100)?' · <b style="color:var(--up)">지금 손절 기준선 아래</b>':''}`},
     {t:'추세전환 하한 이탈 (최우선)',g:'buy',m:T.trLow?(confirm||rec>=T.trT?'on':'wait'):'off',st:T.trLow?(confirm?'strong':'warn'):'idle',v:T.trLow?`하한 이탈(${[T.lowW?'주':'',T.lowM?'월':''].filter(Boolean).join('·')}) · 강력매수 ${rec>=T.trT?`· 목표 ${T.trT}% 채움 (추가 매수 없음)`:confirm?'· 반등 확인 ✓':'· 일봉 반등 대기'}`:(T.hiW||T.hiM)?`상한 초과(${[T.hiW?'주':'',T.hiM?'월':''].filter(Boolean).join('·')}) · 참고 (매매 미사용)`:'띠 안 · 해당 없음',
       d:`현재가 ${fmtPx(D.c[D.c.length-1],cur?cur.market:'US')} · ${bt2(T.bW,'주봉(3년)')} · ${bt2(T.bM,'월봉(10년)')} · 매일 그날까지의 데이터로 다시 계산 · 하한 이탈 시 주 60%·월 80%·둘 다 100% (일봉 반등 확인 후 주당 +50%p), 이 동안 축소·익절 없음 · 상한 초과는 참고 표시만 · 500일선 손절은 항상 작동`,wide:true},
     {t:'월봉 MACD',g:'filter',m:gM&&mState!=='fail'?'on':'block',st:mState==='fail'?'fail':gM?'pass':'warn',v:mState==='fail'?'하락 위험':gM?'상승 · 진입 허용':'하락 · 신규 진입 보류',d:`이번 달 히스토그램 ${fmtN(T.hM,2)} (${sgn(T.hM)} ${dir(T.hM,T.mPrev)}) · 종가 ${T.mAbove?'>':'<'} 10개월 이평`},

@@ -58,10 +58,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
 
   // 2. 전략 신호
-  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 9줄)', async () => {
+  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 10줄 · 매수 첫 줄 500일선)', async () => {
     const v = await page.$eval('#verdict', e => e.textContent.trim());
     const n = await page.$$eval('#checks .ckrow', a => a.length), g = await page.$$eval('#checks .ckgrp', a => a.length), c = await page.$$eval('#checks .ckchip', a => a.length);
-    return v && n === 9 && g === 4 && c === 4 ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개`;
+    const first = await page.$eval('#checks .ckgrp.buy .ckrow .ckt', e => e.textContent);
+    return v && n === 10 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
   });
 
   // 3. 차트 (월·주·일 모두 그려지는지)
@@ -96,6 +97,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (A.rec < A.bt.today.trT && !/반등 확인 후 매수|매수 완료|강력매수/.test(A.verdict)) return '목표 미달 문구 이상: ' + A.verdict;
     window.__forceRec = 100; const B = __t.analyze(bars); window.__forceRec = undefined;
     return /이미 목표 \d+% 보유 → 추가 매수 없음 · 보유 유지/.test(B.verdict) ? true : '목표 채움 문구 이상: ' + B.verdict;
+  }));
+
+  // 6-2. 500일선 터치·이탈 줄 (체크리스트 매수 첫 줄)
+  await check('신호 문구 · 500일선 터치·이탈 표시', () => page.evaluate(() => {
+    const base = __t.bars(), n = base.length;
+    const row = (bars) => __t.analyze(bars).checks.find(c => c.t.startsWith('500일선'));
+    const ma = (bars) => { let s = 0; for (let i = n - 500; i < n; i++) s += bars[i].c; return s / 500; };
+    const shape = (closeK, lowK) => { const b = base.map(x => ({ ...x })); for (let it = 0; it < 3; it++) { const v = ma(b); b[n - 1].c = v * closeK; b[n - 1].l = Math.min(b[n - 1].c, v * lowK); b[n - 1].h = Math.max(b[n - 1].h, b[n - 1].c); b[n - 1].o = b[n - 1].c; } return b; };
+    const far = row(shape(1.3, 1.25)), touch = row(shape(1.02, 1.005)), brk = row(shape(.93, .92));
+    if (!far || !touch || !brk) return '500일선 줄이 없음';
+    if (far.m !== 'off' || !/500일선 위/.test(far.v)) return '멀리 위인데: ' + far.m + ' ' + far.v;
+    if (touch.m === 'off' || !/^터치/.test(touch.v)) return '터치인데: ' + touch.m + ' ' + touch.v;
+    if (brk.m === 'off' || !/^이탈 -7\.\d% · 2차/.test(brk.v)) return '이탈인데: ' + brk.m + ' ' + brk.v;
+    return true;
   }));
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
