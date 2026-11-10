@@ -158,9 +158,9 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
 
     <aside class="side">
       <section class="panel">
-        <div class="row between"><h2>코인 공포·탐욕</h2><small class="muted" id="fgSrc"></small></div>
-        <div class="gauge"><svg id="fgGauge" viewBox="0 0 220 140" width="220" height="140" role="img" aria-label="공포 탐욕 게이지"></svg><b id="fgLabel"></b></div>
-        <dl class="kv" id="fgHist"></dl>
+        <div class="row between"><h2>코인 공포·탐욕</h2><div class="row"><small class="muted" id="fgSrc"></small><button type="button" class="ghost collapse-btn" data-collapse="fg">간략히</button></div></div>
+        <div class="gauge" data-body="fg"><svg id="fgGauge" viewBox="0 0 220 140" width="220" height="140" role="img" aria-label="공포 탐욕 게이지"></svg><b id="fgLabel"></b></div>
+        <dl class="kv" id="fgHist" data-body="fg"></dl>
       </section>
       <section class="panel">
         <div class="row between"><h2>거래소 연결 진단</h2><div class="row"><small class="muted" id="dgSum"></small><button type="button" class="ghost collapse-btn" data-collapse="dg">간략히</button></div></div>

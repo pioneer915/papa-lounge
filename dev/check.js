@@ -251,8 +251,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await cp.evaluate(() => localStorage.clear());
     return cerr.length ? cerr.join(' | ') : true;
   });
-  await check('코인 · 간략히 버튼 (거래소 연결 진단 · 지표 기준표)', async () => {
-    for (const k of ['dg', 'bt']) {
+  await check('코인 · 간략히 버튼 (공포·탐욕 · 거래소 연결 진단 · 지표 기준표)', async () => {
+    for (const k of ['fg', 'dg', 'bt']) {
       await cp.click(`[data-collapse="${k}"]`); const h = await cp.$eval(`[data-body="${k}"]`, e => e.hidden), t = await cp.$eval(`[data-collapse="${k}"]`, e => e.textContent);
       await cp.click(`[data-collapse="${k}"]`); const v = await cp.$eval(`[data-body="${k}"]`, e => !e.hidden), t2 = await cp.$eval(`[data-collapse="${k}"]`, e => e.textContent);
       if (!h || !v || t !== '펼치기' || t2 !== '간략히') return `${k}: 접기 ${h} · 펼치기 ${v} · 글자 ${t}/${t2}`;
