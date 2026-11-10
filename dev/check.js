@@ -85,6 +85,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('추세전환 터치·이탈 통계 · 표와 요약', async () => {
     const rows = await page.$$eval('#tcTable tbody tr', a => a.length);
     const sum = await page.$eval('#tcSum', e => e.textContent);
+    const cu = await page.$eval('#tcTable span.u', e => getComputedStyle(e).color).catch(() => 'none'), cd = await page.$eval('#tcTable span.d', e => getComputedStyle(e).color).catch(() => 'none');
+    if (cu !== 'rgb(57, 255, 136)' || cd !== 'rgb(255, 51, 85)') return `숫자 색: 상방 ${cu} · 하방 ${cd}`;
     return rows >= 1 && /상방 \d+회 · 하방 \d+회/.test(sum) ? true : `행 ${rows}개 · 요약 "${sum}"`;
   });
 
