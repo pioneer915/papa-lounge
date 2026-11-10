@@ -337,6 +337,18 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     send(404, 'not found', 'text/plain');
   });
   await new Promise(res => srv.listen(0, '127.0.0.1', res));
+  // 첫 실행: state.json이 없으면(404) 기다리지 않고 바로 시작해야 함 (설치 직후 '확인 중'에서 멈추던 문제)
+  await check('코인 바탕화면 앱 · 첫 실행(저장된 설정 없음)에서 바로 시작', async () => {
+    const keep = state; state = null;
+    const c0 = await browser.newContext(), p0 = await c0.newPage(), e0 = [];
+    p0.on('pageerror', e => e0.push(e.message));
+    await p0.route('**/*', r => /^(localhost|127\.0\.0\.1)$/.test(new URL(r.request().url()).hostname) ? r.continue() : r.abort());
+    await p0.goto(`http://localhost:${srv.address().port}/`);
+    const ok = await p0.waitForFunction(() => /공개 시세|예시 데이터/.test(document.querySelector('#srcState').textContent), null, { timeout: 30000 }).then(() => true).catch(() => false);
+    const st = await p0.$eval('#srcState', e => e.textContent), v = await p0.$eval('#verdict', e => e.textContent.trim());
+    await c0.close(); state = keep;
+    return ok && st === '공개 시세 · 코인원' && v ? true : `표시 "${st}" · 판정 "${v.slice(0, 40)}" · ${e0.join(' | ')}`;
+  });
   const port = srv.address().port, dctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } }), dp = await dctx.newPage(), derr = [], direct = [];
   dp.on('pageerror', e => derr.push(e.message));
   await dp.route('**/*', r => { const h = new URL(r.request().url()).hostname; if (h === 'localhost' || h === '127.0.0.1') return r.continue(); if (!/^fonts\.(googleapis|gstatic)\.com$/.test(h)) direct.push(h); return r.abort(); });

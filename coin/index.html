@@ -184,7 +184,7 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
   if(!desk||sessionStorage.getItem('gnicoin_restored'))return;for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).startsWith('gnicoin.'))return;
   window.__hold=true;sessionStorage.setItem('gnicoin_restored','1');
   fetch('/api/state').then(r=>r.ok?r.json():null).then(st=>{if(st&&st.ls)for(const[k,v]of Object.entries(st.ls))if(k.startsWith('gnicoin.'))localStorage.setItem(k,v)})
-    .catch(()=>{}).finally(()=>{if(Object.keys(localStorage).some(k=>k.startsWith('gnicoin.')))location.reload();else window.__hold=false});
+    .catch(()=>{}).finally(()=>{if(Object.keys(localStorage).some(k=>k.startsWith('gnicoin.')))location.reload();else{window.__hold=false;if(window.__resume)window.__resume()}}); // 저장된 설정이 없으면(첫 실행) 그대로 시작
 }catch(e){}})();
 </script>
 <script>
@@ -538,7 +538,7 @@ setInterval(async()=>{const R=coinCache[cur+'|'+exSel];if(!R?.live)return;try{co
 let COL=new Set(store.get('col',[]));
 function applyCol(){$$('[data-collapse]').forEach(b=>{const k=b.dataset.collapse,on=COL.has(k);b.textContent=on?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!on));$$(`[data-body="${k}"]`).forEach(e=>e.hidden=on)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL.has(k)?COL.delete(k):COL.add(k);store.set('col',[...COL]);applyCol();if(k==='bk'&&!COL.has(k)&&coinCache[cur+'|'+exSel]?.bt)drawBt(coinCache[cur+'|'+exSel].bt)});
-applyCol();renderBoundary();if(!window.__hold)refresh();
+applyCol();renderBoundary();if(window.__hold)window.__resume=()=>refresh();else refresh(); // 설정 복원을 기다리는 중이면, 끝난 뒤 시작
 if(DESK){
   const lsAll=()=>{const ls={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('gnicoin.'))ls[k]=localStorage.getItem(k)}}catch(e){}return ls};
   let lastPushed='';const push=(keep)=>{const ls=lastPushed=JSON.stringify(lsAll());fetch('/api/state',{method:'POST',keepalive:!!keep,headers:{'X-GNI':'1','Content-Type':'application/json'},body:JSON.stringify({ls:JSON.parse(ls),savedAt:new Date().toISOString()})}).catch(()=>{lastPushed=''})};
