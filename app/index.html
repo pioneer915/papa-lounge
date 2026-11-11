@@ -100,6 +100,11 @@ header.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
 .tabs button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
 .chartbox{position:relative;width:100%;user-select:none;touch-action:pan-y}
 .chartbox canvas{display:block;width:100%}
+/* 차트를 끌거나 두 번 누를 때 브라우저 선택 표시(엷은 파란 상자)가 생기지 않게 */
+.chartbox,.chartbox *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
+.chartbox::selection,.chartbox *::selection,canvas::selection{background:transparent;color:inherit}
+.chartbox:focus,.chartbox canvas:focus{outline:none}
+button{-webkit-user-select:none;user-select:none}
 #cvMain{height:400px}
 #cvSub{height:120px;border-top:1px dashed var(--line)}
 svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
@@ -1332,6 +1337,8 @@ $('#cvMain').addEventListener('click',e=>{if(!geo)return;const r=e.currentTarget
   const i=Math.floor((mx-L)/pw*N)+off;if(i<off||i>=I.b.length||my<T||my>T+ph)return;const v=hi-(my-T)/ph*(hi-lo);
   if(meas.length>=2)meas=[];meas.push({d:I.b[i].d,v});drawMeasure()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&meas.length){meas=[];drawMeasure()}});
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.chartbox')&&!e.target.closest('input,textarea,button')){e.preventDefault();const s=getSelection();if(s&&!s.isCollapsed)s.removeAllRanges()}});
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const r=s.getRangeAt(0);if(document.querySelector('.chartbox')&&[...document.querySelectorAll('.chartbox')].some(b=>b.contains(r.startContainer)||b.contains(r.endContainer)))s.removeAllRanges()});
 function hideHover(){document.querySelectorAll('.clabel.tipcov').forEach(l=>l.classList.remove('tipcov'));$('#tip').hidden=true;$('#vlMain').hidden=true;$('#vlSub').hidden=true}
 for(const[id,fromSub]of[['#cvMain',false],['#cvSub',true]]){
   $(id).addEventListener('pointermove',e=>hoverAt(e.clientX,e.clientY,fromSub));

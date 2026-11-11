@@ -195,6 +195,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const left = await page.$$eval('.clabel.tipcov', a => a.length); return left ? '마우스를 치운 뒤에도 숨은 라벨 남음' : true;
   });
 
+  // 6-7. 차트를 끌거나 두 번 눌러도 선택 표시(엷은 파란 상자)가 생기지 않음
+  await check('차트 · 끌기·두 번 클릭 시 선택 표시 없음', async () => {
+    const st = await page.evaluate(() => ['#cvMain', '#cvSub'].map(q => getComputedStyle(document.querySelector(q)).userSelect));
+    if (st.some(v => v !== 'none')) return '캔버스 선택 가능: ' + st.join(',');
+    for (const id of ['#cvSub', '#cvMain']) {
+      const el = await page.$(id); await el.scrollIntoViewIfNeeded(); await page.mouse.click(5, 5); const bb = await el.boundingBox();
+      await page.mouse.move(bb.x + bb.width * .3, bb.y + bb.height * .5); await page.mouse.down(); await page.mouse.move(bb.x + bb.width * .7, bb.y - 80, { steps: 5 }); await page.mouse.up();
+      await page.mouse.dblclick(bb.x + bb.width * .5, bb.y + bb.height * .5);
+      const sel = await page.evaluate(() => { const s = getSelection(); return s && !s.isCollapsed ? s.toString().slice(0, 20) : ''; });
+      if (sel) return `${id}에서 선택됨: "${sel}"`;
+    }
+    await page.keyboard.press('Escape'); return true;
+  });
+
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
   const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };
