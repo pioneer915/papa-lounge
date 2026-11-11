@@ -88,7 +88,8 @@ header.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
 
 /* quote */
 .quote{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end}
-.qname{font-size:20px;font-weight:700}
+.qname{font-size:20px;font-weight:700;color:var(--neon-buy)}
+#fx{color:var(--neon-buy)}
 .qsym{font-family:var(--f-mono);color:var(--muted);font-size:13px}
 .qprice{font-family:var(--f-mono);font-size:32px;font-weight:600;line-height:1}
 .qchg{font-family:var(--f-mono);font-size:14px}
@@ -267,7 +268,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
     <div class="qmsg" id="qMsg" hidden></div>
     <form class="search" id="searchForm">
       <input id="q" autocomplete="off" placeholder="종목명 또는 티커 (예: QLD, AMZN, 삼성전자, 005930)" aria-label="종목 입력">
-      <button class="primary" type="submit" id="btnQuery">무료 시세 조회</button>
+      <button class="primary" type="submit" id="btnQuery">시세 조회</button>
     </form>
     <div class="row" style="gap:8px;align-items:center">
       <small class="muted" id="chipsTitle" style="white-space:nowrap">추천 종목</small>
@@ -1039,7 +1040,7 @@ async function query(q){
     const n=$('#notice');n.hidden=!sample;
     if(sample&&PROXY&&!diagAuto){diagAuto=true;setTimeout(()=>$('#btnDiag').click(),300)} // 바탕화면 앱에서 시세 실패 시 진단 자동 실행
     n.textContent=PROXY?`'${info.sym}' 시세를 네이버·Nasdaq·Yahoo·Stooq 어디에서도 받지 못해 예시 시세로 표시합니다. 가격·신호는 실제와 다릅니다. 티커를 확인하거나, 아래 '연결 진단'의 진단 실행으로 원인을 확인하세요.`:'지금은 웹 미리보기 화면이라 외부 시세 서버에 접속할 수 없어 예시 시세로 보여줍니다. 가격·신호는 실제와 다릅니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요. (장이 쉬는 날에도 바탕화면 앱에서는 마지막 거래일 종가가 표시됩니다)';
-  }finally{$('#btnQuery').disabled=false;$('#btnQuery').textContent='무료 시세 조회'}
+  }finally{$('#btnQuery').disabled=false;$('#btnQuery').textContent='시세 조회'}
 }
 
 function renderQuote(){
