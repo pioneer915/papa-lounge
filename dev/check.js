@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -258,6 +258,19 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const off = await page.evaluate(() => __t.fc()); await page.click('#chartLegend [data-lg="fc"]'); await page.waitForTimeout(120);
     const on = await page.evaluate(() => __t.fc());
     return off.len === 0 && off.N === off.Nv && on.len > 0 ? true : `범례 켜기/끄기 이상: 끔 ${JSON.stringify(off)} · 켬 ${JSON.stringify(on)}`;
+  });
+
+  // 6-11. 예상 경로 백테스트: 계산 정확성(꾸준히 오르는 가짜 주가) · 표 3줄 · 설명
+  await check('예상 경로 백테스트', async () => {
+    const r = await page.evaluate(() => { const b = []; for (let i = 0; i < 400; i++) { const c = 100 * Math.exp(i * .002) * (1 + .01 * Math.sin(i * 1.7)); b.push({ d: '2020-01-01', c }); }
+      const I = { b, c: b.map(x => x.c) }; const up = __t.fcBT(I, 120, 24);
+      const b2 = b.slice(0, 100); const short = __t.fcBT({ b: b2, c: b2.map(x => x.c) }, 120, 24); return { up, short }; });
+    if (!r.up.ok || r.up.dir < 95 || r.up.err > 3 || r.up.inb < 90 || r.up.cnt < 40) return '꾸준히 오르는 주가인데 결과 이상: ' + JSON.stringify(r.up);
+    if (r.short.ok) return '이력이 부족한데 결과가 나옴';
+    const rows = await page.$$eval('#fbTable tbody tr', a => a.map(e => e.textContent));
+    if (rows.length !== 3) return `표 ${rows.length}줄`;
+    if (!/방향 적중/.test(await page.$eval('#fbSum', e => e.textContent)) && rows.every(x => !x.includes('이력 부족'))) return '요약 없음';
+    return (await page.$$eval('#fbNote li', a => a.length)) === 3 ? true : '설명 줄 수 이상';
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기

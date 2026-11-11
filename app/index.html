@@ -144,7 +144,8 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .tctable th,.tctable td{text-align:center;padding:5px 6px}
 .tctable th:first-child,.tctable td:first-child{text-align:left}
 .tctable .tcg{border-left:1px solid var(--line)}
-.tctable .u{color:var(--neon-buy);font-weight:700} .tctable .d{color:var(--neon-red);font-weight:700} .tctable .z{color:var(--muted);opacity:.6}
+.tctable .u{color:var(--neon-buy);font-weight:700} .tctable .d{color:var(--neon-red);font-weight:700} .fbtable td.num{font-weight:600} .fbtable .muted{color:var(--muted)}
+.tctable .z{color:var(--muted);opacity:.6}
 .tctable small{color:var(--muted);font-size:10.5px}
 .collapse-btn{padding:3px 10px;font-size:12px}
 .hlbar{display:grid;grid-template-columns:1fr;gap:4px;font-size:12.5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:6px}
@@ -381,6 +382,14 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <div class="totals" id="spStats"></div>
           <div class="tablewrap"><table id="spTable"></table></div>
           <div id="spNote"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-sec="fb">
+        <div class="row between"><h2>예상 경로 백테스트</h2><div class="row"><small id="fbSum"></small><button type="button" class="ghost collapse-btn" data-collapse="fb">간략히</button></div></div>
+        <div data-body="fb" style="display:grid;gap:8px">
+          <div class="tablewrap"><table id="fbTable" class="tctable fbtable"></table></div>
+          <div id="fbNote"></div>
         </div>
       </section>
     </div>
@@ -1468,6 +1477,23 @@ function renderChecklist(A){
       return `<details class="ckrow ${c.m} ${g}" data-k="${esc(c.t)}"${CK_OPEN.has(c.t)?' open':''}><summary><span class="ckic" aria-hidden="true">${ic}</span><span class="ckt">${c.t}</span><span class="ckm">${ml}</span><span class="ckv">${c.v}</span><span class="ckmore">자세히</span></summary><div class="ckd">${c.d}</div></details>`}).join('')+'</div>'}).join('');
   $('#checks').innerHTML=`<div class="ckchips">${chips}</div>${rows}`}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ckrow'))return;d.open?CK_OPEN.add(d.dataset.k):CK_OPEN.delete(d.dataset.k)},true);
+// 예상 경로 백테스트: 과거 각 시점에서 그때까지의 화면 구간(일 250·주 156·월 120봉)만으로 예상 경로를 그리고 실제와 비교 (미래 정보 없음)
+function fcBacktest(I,N,F){const n=I.b.length;if(n<N+F+5)return{ok:false,need:N+F,have:n};
+  const step=Math.max(1,Math.round(F/4)),res=[];
+  for(let t=N-1;t+F<n;t+=step){const tr=trendCalc({b:I.b.slice(t-N+1,t+1)},0),fc=forecastPath(tr,F);if(!fc)continue;
+    const c0=I.c[t],aE=I.c[t+F],fE=fc.mid[F-1];let inb=0;for(let j=1;j<=F;j++){const a=I.c[t+j];if(a>=fc.dn[j-1]&&a<=fc.up[j-1])inb++}
+    const err=Math.abs(fE/aE-1),nv=Math.abs(c0/aE-1);res.push({dir:Math.sign(fE-c0)===Math.sign(aE-c0),inb:inb/F,err,beat:err<nv,d:I.b[t].d})}
+  if(!res.length)return{ok:false,need:N+F,have:n};
+  const med=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2},pct=f=>res.filter(f).length/res.length*100;
+  return{ok:true,cnt:res.length,dir:pct(r=>r.dir),inb:res.reduce((a,r)=>a+r.inb,0)/res.length*100,err:med(res.map(r=>r.err))*100,beat:pct(r=>r.beat),from:res[0].d,to:res[res.length-1].d,N,F}}
+function renderFcBacktest(){const A=curA;if(!A||!A.ok){$('#fbTable').innerHTML='';$('#fbSum').textContent='';$('#fbNote').innerHTML='';return}
+  if(!A._fb)A._fb=['D','W','M'].map(t=>{const F=Math.max(3,Math.round(NVIEW[t]*.2));return[t,fcBacktest(A[t],NVIEW[t],F),F]});
+  const L={D:'일봉',W:'주봉',M:'월봉'},U={D:'일',W:'주',M:'개월'},g=(v,good,bad)=>`<span class="${v>=good?'u':v<bad?'d':''}">${v.toFixed(0)}%</span>`;
+  $('#fbTable').innerHTML=`<thead><tr><th>봉</th><th>예상 기간</th><th>검증 횟수</th><th>방향 적중률</th><th>범위 안</th><th>끝값 오차(중간값)</th><th>현재가 유지보다 나음</th></tr></thead><tbody>`+
+    A._fb.map(([t,r,F])=>r.ok?`<tr><td>${L[t]}</td><td class="num">${F}${U[t]}</td><td class="num">${r.cnt}회 <small>${r.from.slice(0,7)}~${r.to.slice(0,7)}</small></td><td class="num">${g(r.dir,55,50)}</td><td class="num">${g(r.inb,80,60)}</td><td class="num">±${r.err.toFixed(1)}%</td><td class="num">${g(r.beat,55,50)}</td></tr>`
+      :`<tr><td>${L[t]}</td><td class="num">${F}${U[t]}</td><td colspan="5" class="muted">이력 부족 (${r.need}봉 필요 · 지금 ${r.have}봉)</td></tr>`).join('')+'</tbody>';
+  const d=A._fb.find(([,r])=>r.ok);$('#fbSum').textContent=d?`${L[d[0]]} 방향 적중 ${d[1].dir.toFixed(0)}% · 범위 안 ${d[1].inb.toFixed(0)}%`:'';
+  $('#fbNote').innerHTML=`<ol class="pnote"><li><b>검증 방법</b> = 과거 각 시점에서 그때까지 데이터로만 예상 경로를 그려 실제 주가와 비교</li><li><b>방향 적중률</b> = 오르내림을 맞힌 비율 (50% = 동전 던지기) · <b>범위 안</b> = 실제 주가가 ±2σ 점선 안에 있던 비율</li><li><b>현재가 유지보다 나음</b> = "그대로 있다"고 본 것보다 끝값 오차가 작았던 비율 (50% 넘어야 쓸모 있음)</li></ol>`}
 function renderStrategy(){
   const A=curA;
   if(!A.ok){$('#verdict').innerHTML=`<span class="pill na"><span class="dot"></span>판정 불가</span><span>${esc(A.reason)} · 신호를 추측하지 않습니다.</span>`;$('#checks').innerHTML='';$('#stageTxt').textContent='';[...$('#stages').children].forEach(d=>d.classList.remove('on','part','today'));return}
@@ -1480,7 +1506,7 @@ function renderStrategy(){
   $('#stageTxt').textContent=`권장 비중 ${A.rec}%${todayBuy?' · 오늘 매수':''}${A.stage?` · 이번 바닥 사이클 ${A.stage}차까지 진입`:''}`;
   renderChecklist(A);
   $('#stratBasis').textContent=`확정 봉 기준 · 월 ${A.M.b.at(-1).d.slice(0,7)} · 주 ${A.W.b.at(-1).d} · 일 ${A.D.b.at(-1).d}`;
-  renderBacktest();renderTouchCounts();
+  renderBacktest();renderTouchCounts();renderFcBacktest();
 }
 let btPeriod=store.get('btPeriod',0);
 function btFor(A,yrsBack,fresh){
@@ -1768,7 +1794,7 @@ $('#btnDiag').addEventListener('click',async()=>{
 // 영역 순서: left(차트 아래) → side(오른쪽 사이드) → main(아래쪽)
 const AREAS=['left','side','main'];
 const AREA_EL={left:()=>document.querySelector('.grid-main > div'),side:()=>document.querySelector('aside.side'),main:()=>document.querySelector('.wrap')};
-const AREA_DEF={left:['tc','st','bt'],side:['fg','tgt','sim','memo'],main:['pf','sc','wl','tg','dg','nw']};
+const AREA_DEF={left:['tc','st','bt','fb'],side:['fg','tgt','sim','memo'],main:['pf','sc','wl','tg','dg','nw']};
 let layout=(()=>{const all=Object.values(AREA_DEF).flat();let L=store.get('secLayout',null);
   if(!L){L={left:store.get('secOrderLeft',AREA_DEF.left),side:store.get('secOrderSide',AREA_DEF.side),main:store.get('secOrder',AREA_DEF.main)}} // 이전 순서 이어받기
   const seen=new Set();for(const a2 of AREAS){L[a2]=(L[a2]||[]).filter(k=>all.includes(k)&&!seen.has(k)&&seen.add(k))}
@@ -1795,7 +1821,7 @@ const COL=store.get('collapse',{});
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','dg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc'].forEach(applyCollapse);
+['bt','tg','dg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};
