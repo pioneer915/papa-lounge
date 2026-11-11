@@ -108,6 +108,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .clabel .rz{position:absolute;right:1px;bottom:1px;width:11px;height:11px;cursor:nwse-resize;touch-action:none;
   background:linear-gradient(135deg,transparent 0 45%,currentColor 45% 55%,transparent 55% 68%,currentColor 68% 78%,transparent 78%);opacity:.85}
 .clabel .rz:hover{opacity:1}
+.clabel.tipcov{visibility:hidden}
 .clabel.hl{color:#cfd8e3}
 .mlabel{position:absolute;z-index:4;background:#03060a;border:1.5px solid var(--neon-cur);border-radius:6px;padding:5px 26px 5px 9px;font-family:var(--f-mono);font-size:12px;line-height:1.5;white-space:nowrap;pointer-events:auto}
 .mclose{position:absolute;top:2px;right:2px;border:0;background:transparent;color:var(--muted);padding:0 6px;font-size:15px;line-height:1.2}
@@ -1304,6 +1305,8 @@ function hoverAt(clientX,clientY,fromSub){
   tip.innerHTML=`<b>${b.d}</b><br>시 ${fmtPx(b.o,m)} 고 ${fmtPx(b.h,m)}<br>저 ${fmtPx(b.l,m)} 종 ${fmtPx(b.c,m)}<br>PSAR ${fmtPx(I.ps.v[i],m)} · RSI ${fmtN(I.rsi[i],1)}`+(sg?`<br><span style="color:var(${sg.type==='buy'?'--neon-buy':'--neon-sell'})">● ${sg.d} ${esc(sg.act||'')} · 비중 ${Math.round(sg.from*100)}% → ${Math.round(sg.to*100)}%</span>`:'')+`<br>MACD 히스토그램 ${fmtN(I.macd.h[i],2)}`+(geoFX&&geoFX.fv[i]!=null?`<br><span style="color:var(--fx)">USD/KRW ${fmtN(geoFX.fv[i],1)}${geoFXT&&geoFXT.curve[i]!=null?` · 추세 ${fmtN(geoFXT.curve[i],1)} (상한 ${fmtN(geoFXT.up[i],1)} · 하한 ${fmtN(geoFXT.dn[i],1)})`:''}</span>`:'');
   tip.hidden=false;const tw=tip.offsetWidth;let tx=mx+14;if(tx+tw>r.width)tx=mx-tw-14;tip.style.left=Math.max(0,tx)+'px';
   tip.style.top=(fromSub?Math.max(0,r.height-tip.offsetHeight-8):Math.max(0,clientY-r.top-60))+'px';
+  // 마우스 정보창과 겹치는 차트 라벨(최근 매도·매수·현재가 등)은 잠시 숨김 → 겹침 없음
+  const tr=tip.getBoundingClientRect();document.querySelectorAll('.clabel').forEach(l=>{const q=l.getBoundingClientRect();l.classList.toggle('tipcov',!(q.right<tr.left-4||q.left>tr.right+4||q.bottom<tr.top-4||q.top>tr.bottom+4))})
 }
 // 두 지점 측정: 차트를 두 번 클릭하면 두 점의 차이·%·기간 표시 (세 번째 클릭 = 새 측정, Esc/× = 지우기)
 let meas=[];
@@ -1329,7 +1332,7 @@ $('#cvMain').addEventListener('click',e=>{if(!geo)return;const r=e.currentTarget
   const i=Math.floor((mx-L)/pw*N)+off;if(i<off||i>=I.b.length||my<T||my>T+ph)return;const v=hi-(my-T)/ph*(hi-lo);
   if(meas.length>=2)meas=[];meas.push({d:I.b[i].d,v});drawMeasure()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&meas.length){meas=[];drawMeasure()}});
-function hideHover(){$('#tip').hidden=true;$('#vlMain').hidden=true;$('#vlSub').hidden=true}
+function hideHover(){document.querySelectorAll('.clabel.tipcov').forEach(l=>l.classList.remove('tipcov'));$('#tip').hidden=true;$('#vlMain').hidden=true;$('#vlSub').hidden=true}
 for(const[id,fromSub]of[['#cvMain',false],['#cvSub',true]]){
   $(id).addEventListener('pointermove',e=>hoverAt(e.clientX,e.clientY,fromSub));
   $(id).addEventListener('pointerleave',hideHover);

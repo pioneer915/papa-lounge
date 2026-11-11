@@ -180,6 +180,21 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const k = await page.evaluate(() => __t.resolve('한미반도체')); return k && k.sym === '042700' && k.known ? true : '한 번 찾은 이름이 저장 안 됨';
   });
 
+  // 6-6. 차트 마우스 정보창과 라벨이 겹치지 않음
+  await check('차트 · 마우스 정보창과 라벨 겹침 없음', async () => {
+    await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(200);
+    const c = await page.$('#cvMain'); await c.scrollIntoViewIfNeeded(); const bb = await c.boundingBox();
+    for (const fx of [.2, .4, .6, .75, .9]) for (const fy of [.2, .4, .6, .8]) {
+      await page.mouse.move(bb.x + bb.width * fx, bb.y + bb.height * fy); await page.waitForTimeout(30);
+      const bad = await page.evaluate(() => { const t = document.querySelector('#tip'); if (t.hidden) return null; const a = t.getBoundingClientRect();
+        return [...document.querySelectorAll('.clabel')].filter(l => getComputedStyle(l).visibility !== 'hidden' && !l.hidden).map(l => [l, l.getBoundingClientRect()])
+          .filter(([, q]) => !(q.right < a.left || q.left > a.right || q.bottom < a.top || q.top > a.bottom)).map(([l]) => l.textContent.slice(0, 20)); });
+      if (bad && bad.length) return `겹침: ${bad.join(', ')} (위치 ${fx},${fy})`;
+    }
+    await page.mouse.move(5, 5); await page.waitForTimeout(50);
+    const left = await page.$$eval('.clabel.tipcov', a => a.length); return left ? '마우스를 치운 뒤에도 숨은 라벨 남음' : true;
+  });
+
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
   const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };
