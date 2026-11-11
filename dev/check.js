@@ -235,8 +235,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const n = await page.evaluate(() => __t.sigs()); if (!n) return '예시 데이터에 매수·매도 표시가 없어 확인 불가';
     for (const sb of ['MACD', 'RSI', 'CCI', 'TREND']) {
       await page.click(`#subTabs [data-sub="${sb}"]`); await page.waitForTimeout(100);
-      const r = await page.$$eval('#subMarks .smk', a => [a.length, a.filter(e => e.classList.contains('buy')).length, a.filter(e => e.classList.contains('sell')).length, a[0] ? getComputedStyle(a[0]).animationName : '']);
-      if (r[0] !== n || r[3] !== 'gniBlink') return `${sb}: 표시 ${r[0]}개(차트 ${n}개) · 애니메이션 ${r[3]}`;
+      const r = await page.$$eval('#subMarks .smk', a => [a.length, a.filter(e => e.classList.contains('buy')).length, a.filter(e => e.classList.contains('sell')).length, a[0] ? getComputedStyle(a[0]).animationName : '', a[0] ? getComputedStyle(a[0]).animationDuration : '']);
+      if (r[0] !== n || r[3] !== 'gniBlink' || r[4] !== '2.2s') return `${sb}: 표시 ${r[0]}개(차트 ${n}개) · 애니메이션 ${r[3]} ${r[4]}`;
     }
     await page.click('#subTabs [data-sub="MACD"]'); return true;
   });
