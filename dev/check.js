@@ -292,7 +292,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('범례 · 묶음 정리 · 예상 경로 백테스트 용어', () => page.evaluate(() => {
     const g = [...document.querySelectorAll('#chartLegend .lgg > em')].map(e => e.textContent).join(',');
     if (g !== '봉,신호,가격,선,추세,예상·환율') return '묶음: ' + g;
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 18) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 16) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('제자리 예상보다 정확') || document.body.textContent.includes('현재가 유지보다')) return '용어 이상';
     return true;
   }));
