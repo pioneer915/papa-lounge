@@ -9,7 +9,7 @@
    Neon is drawn crisp: thin bright core + 1px tube edge, glow kept to ≤2px so nothing bleeds. */
 :root{
   --bg:#06080b; --panel:#0c1015; --panel2:#121820; --ink:#e8f1f5; --muted:#8696a3; --line:#1d2731;
-  --neon-buy:#39ff88; --neon-red:#ff3355; --neon-sell:#2fb8ff; --neon-cur:#ffffff; --neon-pink:#ff4fd8; --neon-yellow:#ffe14d; --neon-violet:#a07cff; --neon-orange:#ff9f43; --tr-line:#ff7ad9; --tr-curve:#5b8cff; --tr-trade:#2ee6d6; --tr-hi:#39ff88; --tr-lo:#39ff88; --fx:#f2c94c; --fx-tr:#ffe9a8;
+  --neon-buy:#39ff88; --neon-red:#ff3355; --neon-sell:#2fb8ff; --neon-cur:#ffffff; --neon-pink:#ff4fd8; --neon-yellow:#ffe14d; --neon-violet:#a07cff; --neon-orange:#ff9f43; --tr-line:#ff7ad9; --tr-curve:#5b8cff; --tr-trade:#2ee6d6; --tr-hi:#39ff88; --tr-lo:#39ff88; --fx:#f2c94c; --fc:#7ee8ff; --fx-tr:#ffe9a8;
   --brass:#39ff88; --brass-soft:#0c2418; --up:#ff4d6d; --down:#2fb8ff; --warn:#ffd23f; --ok:#39ff88;
   --c1:#39ff88; --c2:#2fb8ff; --c3:#ffffff; --c4:#ff4fd8; --c5:#ffe14d; --c6:#a07cff;
   --f-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
@@ -325,7 +325,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <small class="muted" id="pxNote"></small>
           </div>
           <div class="legend" id="chartLegend" title="항목을 누르면 차트에서 숨기거나 다시 보입니다">
-            <span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma20"><i style="background:var(--muted)"></i>MA20</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span><span data-lg="trt" class="trlg" hidden title="매매 판단에 쓰는 상·하한 (주봉·월봉 화면, 그날까지의 데이터로 계산)"><i style="background:var(--tr-trade)"></i>매매용 상·하한</span>
+            <span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma20"><i style="background:var(--muted)"></i>MA20</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span><span data-lg="fc" title="지금 시스템의 곡선추세를 이어 그린 향후 예상 경로 (참고선 · 실제 예측 아님)"><i style="background:var(--fc)"></i>예상경로</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span><span data-lg="trt" class="trlg" hidden title="매매 판단에 쓰는 상·하한 (주봉·월봉 화면, 그날까지의 데이터로 계산)"><i style="background:var(--tr-trade)"></i>매매용 상·하한</span>
           </div>
         </div>
         <div class="chartbox" id="chartBox">
@@ -1135,7 +1135,13 @@ function trendCalc(I,off){
   let ss=0;for(let k=0;k<n;k++)ss+=(ys[k]-polyVal(c4,xs[k]))**2;const sd=Math.sqrt(ss/n),band=Math.exp(2*sd);
   const line=Array(I.b.length).fill(null),curve=Array(I.b.length).fill(null),up=Array(I.b.length).fill(null),dn=Array(I.b.length).fill(null);
   for(let k=0;k<n;k++){const i=off+k;line[i]=Math.exp(polyVal(c1,xs[k]));curve[i]=Math.exp(polyVal(c4,xs[k]));up[i]=curve[i]*band;dn[i]=curve[i]/band}
-  return{line,curve,up,dn,band}}
+  return{line,curve,up,dn,band,c4,c1,n,sd}}
+// 향후 예상 경로 (참고선): 곡선추세(로그 4차)를 이어 그리되, 기울기가 직선추세 기울기로 점점 완만해지게 (대표님 결정 2026-11-11)
+// F봉 앞까지 · 위·아래 범위는 곡선추세와 같은 ±2σ. 실제 주가 예측이 아님
+function forecastPath(tr,F){if(!tr||!tr.c4||!tr.c1||F<1)return null;
+  const dx=2/(tr.n-1||1),s0=tr.c4.reduce((a,v,k)=>a+k*v,0),s1=tr.c1[1],tau=Math.max(1,F/3);let y=polyVal(tr.c4,1);const mid=[],up=[],dn=[];
+  for(let j=1;j<=F;j++){y+=(s1+(s0-s1)*Math.exp(-j/tau))*dx;const m=Math.exp(y);mid.push(m);up.push(m*tr.band);dn.push(m/tr.band)}
+  return{mid,up,dn,start:Math.exp(polyVal(tr.c4,1))}}
 // 범례를 눌러 숨긴 차트 항목 (저장됨)
 // USD/KRW 환율 차트 (범례 '환율', 처음엔 꺼짐) · 과거 환율: Frankfurter, 못 받으면 예시 환율
 let fxShow=store.get('fxShow',false),fxHist=null,fxHistSrc='';
@@ -1188,11 +1194,13 @@ function renderChart(){
   const MAP={D:[200,500,'200일선','500일선'],W:[40,100,'40주선 (≈200일)','100주선 (≈500일)'],M:[10,24,'10개월선 (≈200일)','24개월선 (≈500일)'],N:[200,500,'200봉선','500봉선']}[tf];
   const mv={m200:sma(I.c,MAP[0]),m500:sma(I.c,MAP[1])};
   const tr=trendOn&&!fxShow?trendCalc(I,I.b.length-Math.min(NVIEW[tf],I.b.length)):null; // 환율을 켜면 주가 추세선은 숨김 (겹침 방지)$('#lgMa1').textContent=MAP[2];$('#lgMa2').textContent=MAP[3];
+  const FC=!HID.has('fc'),F=FC?Math.max(3,Math.round(N*.2)):0,NT=N+F,fcTr=FC?trendCalc(I,off):null,fc=forecastPath(fcTr,F);
   let lo=Infinity,hi=-Infinity;for(let i=off;i<I.b.length;i++){lo=Math.min(lo,I.b[i].l,I.ps.v[i]??Infinity,mv.m200[i]??Infinity,mv.m500[i]??Infinity);hi=Math.max(hi,I.b[i].h,I.ps.v[i]??-Infinity,mv.m200[i]??-Infinity,mv.m500[i]??-Infinity)}
   {const np=priceOf(cur.sym);if(np!=null){lo=Math.min(lo,np);hi=Math.max(hi,np)}}
   if(tr)for(let i=0;i<I.b.length;i++){if(tr.up[i]!=null&&!HID.has('trc')){hi=Math.max(hi,tr.up[i]);lo=Math.min(lo,tr.dn[i])}}
+  if(fc)for(const v of fc.mid){lo=Math.min(lo,v);hi=Math.max(hi,v)}
   const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
-  const X=i=>L+(i-off+.5)*pw/N,Y=v=>T+(hi-v)/(hi-lo)*ph;
+  const X=i=>L+(i-off+.5)*pw/NT,Y=v=>T+(hi-v)/(hi-lo)*ph;
   x.clearRect(0,0,w,h);x.font='11px IBM Plex Mono, monospace';
   // grid + price axis
   x.strokeStyle=C.line;x.fillStyle=C.muted;x.lineWidth=1;x.textBaseline='middle';
@@ -1214,7 +1222,7 @@ function renderChart(){
   // MA20
   if(!HID.has('ma20')){x.strokeStyle=C.muted;x.lineWidth=1.2;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){const v=I.ma20[i];if(v==null)continue;st?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v));st=true}x.stroke()}
   // candles or close-price line
-  const cw=Math.max(1,pw/N*.62);
+  const cw=Math.max(1,pw/NT*.62);
   if(ctype==='line'){if(!HID.has('line')){
     const lc=css('--neon-violet');x.beginPath();for(let i=off;i<I.b.length;i++){const xx=X(i),yy=Y(I.b[i].c);i===off?x.moveTo(xx,yy):x.lineTo(xx,yy)}
     const path=new Path2D();for(let i=off;i<I.b.length;i++){const xx=X(i),yy=Y(I.b[i].c);i===off?path.moveTo(xx,yy):path.lineTo(xx,yy)}
@@ -1267,7 +1275,15 @@ function renderChart(){
     const D=cache[cur.sym].bars,y1=D.slice(-252);let h52=y1[0],l52=y1[0];for(const b of y1){if(b.h>h52.h)h52=b;if(b.l<l52.l)l52=b}
     const row=(k,hb,hd,lb2,ld)=>`<div><span class="k">${k}</span><span>최고 ${fmtPx(hb,cur.market)} <small class="muted">${hd}</small> 대비 <b class="${cls(np-hb)}">${(np/hb*100-100).toFixed(1)}%</b></span><span>· 최저 ${fmtPx(lb2,cur.market)} <small class="muted">${ld}</small> 대비 <b class="${cls(np-lb2)}">+${(np/lb2*100-100).toFixed(1)}%</b></span></div>`;
     const dd=d=>tf==='M'?d.slice(0,7):tf==='W'?d+' 주':d;$('#qHL').innerHTML=row(`차트 ${tfl} ${cnt}개`,hv,dd(I.b[hiI].d),lv,dd(I.b[loI].d))+(pxMode==='raw'?'':row('52주',h52.h,h52.d,l52.l,l52.d))+(geoFX?`<div><span class="k" style="color:var(--fx)">USD/KRW</span><span>최고 <b>${fmtN(geoFX.fmax,1)}</b> <small class="muted">${dd(I.b[geoFX.fhI].d)}</small> · 최저 <b>${fmtN(geoFX.fmin,1)}</b> <small class="muted">${dd(I.b[geoFX.flI].d)}</small> · 현재 <b>${fmtN(geoFX.now,1)}</b> (최고 대비 ${pct(geoFX.now/geoFX.fmax*100-100).replace('+0.00','0.00')} · 최저 대비 ${pct(geoFX.now/geoFX.fmin*100-100)})</span><small class="muted">${esc(fxHistSrc)}</small></div>`:'')}
-  geo={I,off,N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,off)};hideHover();
+  if(fc){ // 예상 경로 점선 + 범위 + 끝 값 표시
+    const last=I.b.length-1,fcol=css('--fc'),xs=j=>X(last+j);x.save();x.beginPath();x.rect(L,T,pw,ph);x.clip();
+    x.strokeStyle=C.line;x.setLineDash([2,4]);x.lineWidth=1;x.beginPath();x.moveTo(X(last)+.5,T);x.lineTo(X(last)+.5,T+ph);x.stroke();
+    const path=(arr,first,wd,dash,al)=>{x.globalAlpha=al;x.strokeStyle=fcol;x.lineWidth=wd;x.setLineDash(dash);x.beginPath();x.moveTo(X(last),Y(first));arr.forEach((v,k)=>x.lineTo(xs(k+1),Y(v)));x.stroke();x.globalAlpha=1};
+    path(fc.up,fc.start*fcTr.band,1,[3,4],.55);path(fc.dn,fc.start/fcTr.band,1,[3,4],.55);path(fc.mid,fc.start,2,[7,5],1);x.setLineDash([]);x.restore();
+    const ev=fc.mid[fc.mid.length-1],np=priceOf(cur.sym)||I.c[last],pc=(ev/np-1)*100,txt=`예상 ${fmtPx(ev,cur.market)} (${pc>=0?'+':''}${pc.toFixed(1)}%)`;
+    x.font='11px IBM Plex Mono, monospace';const tw=x.measureText(txt).width+10,ex=Math.min(L+pw-tw-2,xs(F)-tw),ey=Math.max(T+10,Math.min(T+ph-10,Y(ev)-14));
+    x.fillStyle='#03060a';x.fillRect(ex,ey-9,tw,18);x.strokeStyle=fcol;x.lineWidth=1;x.strokeRect(ex+.5,ey-8.5,tw-1,17);x.fillStyle=fcol;x.textBaseline='middle';x.fillText(txt,ex+5,ey)}
+  geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,off),fc,F};hideHover();
   renderSub();positionLabels();drawMeasure();
 }
 function renderSub(){

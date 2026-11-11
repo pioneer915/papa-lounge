@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -244,6 +244,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(80); if (await page.$$eval('#subMarks .smk', a => a.length)) return '꺼둔 뒤 다른 지표에서 다시 나타남';
     await page.click('#btnSubMk'); await page.waitForTimeout(80); if ((await page.$$eval('#subMarks .smk', a => a.length)) !== n) return '다시 켜도 안 나타남';
     await page.click('#subTabs [data-sub="MACD"]'); return true;
+  });
+
+  // 6-10. 향후 예상 경로 (곡선추세 연장 + 완만화, 보이는 기간의 20%, 범례로 켜고 끄기)
+  await check('차트 · 향후 예상 경로 점선', async () => {
+    for (const t of ['D', 'W', 'M']) {
+      await page.click(`#tfTabs [data-tf="${t}"]`); await page.waitForTimeout(120);
+      const f = await page.evaluate(() => __t.fc());
+      if (f.len !== Math.max(3, Math.round(f.Nv * .2)) || f.N !== f.Nv + f.F || !f.ok) return `${t}: ${JSON.stringify(f)}`;
+      if (f.ratio < .3 || f.ratio > 3) return `${t}: 예상 끝값이 비현실적 (시작 대비 ${f.ratio.toFixed(2)}배)`;
+    }
+    await page.click('#chartLegend [data-lg="fc"]'); await page.waitForTimeout(120);
+    const off = await page.evaluate(() => __t.fc()); await page.click('#chartLegend [data-lg="fc"]'); await page.waitForTimeout(120);
+    const on = await page.evaluate(() => __t.fc());
+    return off.len === 0 && off.N === off.Nv && on.len > 0 ? true : `범례 켜기/끄기 이상: 끔 ${JSON.stringify(off)} · 켬 ${JSON.stringify(on)}`;
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
