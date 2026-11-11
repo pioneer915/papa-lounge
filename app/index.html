@@ -1651,7 +1651,7 @@ renderGroups();renderWl();
 /* ---------- connection diagnostics ---------- */
 var diagAuto=false;
 const REPORT=PROXY&&location.hash==='#report';if(REPORT)diagAuto=true;
-function diagModeText(){return PROXY?'바탕화면 앱 모드입니다. 로컬 서버(server.ps1)를 통해 무료 시세를 받아옵니다.':'웹 미리보기(또는 파일 직접 열기) 모드입니다. 이 모드는 브라우저 보안 때문에 외부 시세 서버에 접속할 수 없어 항상 예시 데이터로 표시됩니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요.'}
+function diagModeText(){return PROXY?'바탕화면 앱 모드입니다.':'웹 미리보기(또는 파일 직접 열기) 모드입니다. 이 모드는 브라우저 보안 때문에 외부 시세 서버에 접속할 수 없어 항상 예시 데이터로 표시됩니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요.'}
 $('#diagMode').textContent=diagModeText();
 async function probe(url){const t0=performance.now();const u=PROXY?'/api/fetch?u='+encodeURIComponent(url):url;const c=new AbortController();const tm=setTimeout(()=>c.abort(),20000);
   try{const r=await fetch(u,{signal:c.signal});const txt=await r.text();return{ok:r.ok,status:r.status,ms:Math.round(performance.now()-t0),len:txt.length,txt:txt.slice(0,3000)}}
