@@ -273,6 +273,29 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return (await page.$$eval('#fbNote li', a => a.length)) === 3 ? true : '설명 줄 수 이상';
   });
 
+  // 6-12. 확대·축소(+/−) · 화면 캡처 · 범례 묶음 · 용어
+  await check('차트 · 확대·축소 버튼', async () => {
+    await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(100);
+    const nv = () => page.evaluate(() => __t.fc().Nv), lbl = () => page.$eval('#zoomLbl', e => e.textContent);
+    const n0 = await nv(); await page.click('#zoomTabs [data-z="in"]'); await page.waitForTimeout(80); const n1 = await nv(), l1 = await lbl();
+    await page.click('#zoomTabs [data-z="out"]'); await page.click('#zoomTabs [data-z="out"]'); await page.waitForTimeout(80); const n2 = await nv(), l2 = await lbl();
+    await page.click('#zoomLbl'); await page.waitForTimeout(80); const n3 = await nv(), l3 = await lbl();
+    return n1 < n0 && parseInt(l1) > 100 && n2 > n0 && parseInt(l2) < 100 && n3 === n0 && l3 === '100%' ? true : `봉 수 ${n0}→확대 ${n1}(${l1})→축소 ${n2}(${l2})→기본 ${n3}(${l3})`;
+  });
+  await check('차트 · 화면 캡처(PNG 저장)', async () => {
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#btnCap')]);
+    const f = await dl.path(); const b = fs.readFileSync(f); const name = dl.suggestedFilename();
+    const png = b.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
+    return png && b.length > 20000 && /^GNI_[A-Z0-9-]+_W_\d{8}-\d{4}\.png$/.test(name) ? true : `파일 ${name} · ${b.length}바이트 · PNG ${png}`;
+  });
+  await check('범례 · 묶음 정리 · 예상 경로 백테스트 용어', () => page.evaluate(() => {
+    const g = [...document.querySelectorAll('#chartLegend .lgg > em')].map(e => e.textContent).join(',');
+    if (g !== '봉,신호,가격,선,추세,예상·환율') return '묶음: ' + g;
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 18) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('제자리 예상보다 정확') || document.body.textContent.includes('현재가 유지보다')) return '용어 이상';
+    return true;
+  }));
+
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
   const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };

@@ -114,6 +114,13 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
   background:linear-gradient(135deg,transparent 0 45%,currentColor 45% 55%,transparent 55% 68%,currentColor 68% 78%,transparent 78%);opacity:.85}
 .clabel .rz:hover{opacity:1}
 .clabel.tipcov{visibility:hidden}
+.zoomtabs button{min-width:34px;font-weight:700} .zoomtabs #zoomLbl{font-weight:600;font-size:12px;min-width:52px;font-family:var(--f-mono)}
+.capbtn{padding:5px 12px;color:var(--neon-buy);border-color:var(--neon-buy)}
+/* 범례: 묶음별로 정리 */
+#chartLegend{gap:6px 8px}
+#chartLegend .lgg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px;padding:2px 6px 2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#chartLegend .lgg>em{font-style:normal;font-size:11px;font-weight:700;color:var(--neon-buy);margin-right:4px;white-space:nowrap}
+#chartLegend .lgg span{white-space:nowrap}
 .minmenu{position:fixed;z-index:70;display:grid;grid-template-columns:repeat(4,auto);gap:4px;padding:6px;background:var(--panel);border:1px solid var(--neon-buy);border-radius:8px}
 .minmenu button{padding:5px 10px;font-size:12.5px} .minmenu button[aria-pressed="true"]{background:var(--neon-buy);color:#03140a;border-color:var(--neon-buy)}
 /* 보조 차트(MACD·RSI·CCI·추세전환) 매수·매도 깜빡임 표시 */
@@ -323,10 +330,12 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
             <button type="button" data-px="adj" aria-pressed="true">수정주가</button><button type="button" data-px="raw">원주가</button>
           </div>
           <div class="tabs"><button type="button" id="btnTrend" aria-pressed="false" title="미래에셋증권 추세전환차트 방식(근사): 직선추세 · 곡선추세 · 곡선추세 상한/하한">추세전환</button></div>
+          <div class="tabs zoomtabs" id="zoomTabs" role="group" aria-label="차트 확대·축소"><button type="button" data-z="out" title="축소 (더 긴 기간)" aria-label="축소">−</button><button type="button" data-z="reset" id="zoomLbl" title="눌러서 기본 크기로">100%</button><button type="button" data-z="in" title="확대 (더 짧은 기간)" aria-label="확대">+</button></div>
+          <button type="button" class="capbtn" id="btnCap" title="차트 화면을 그림 파일(PNG)로 저장">📷 캡처</button>
           <small class="muted" id="pxNote"></small>
           </div>
           <div class="legend" id="chartLegend" title="항목을 누르면 차트에서 숨기거나 다시 보입니다">
-            <span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma20"><i style="background:var(--muted)"></i>MA20</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span><span data-lg="fc" title="지금 시스템의 곡선추세를 이어 그린 향후 예상 경로 (참고선 · 실제 예측 아님)"><i style="background:var(--fc)"></i>예상경로</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span><span data-lg="trt" class="trlg" hidden title="매매 판단에 쓰는 상·하한 (주봉·월봉 화면, 그날까지의 데이터로 계산)"><i style="background:var(--tr-trade)"></i>매매용 상·하한</span>
+            <div class="lgg"><em>봉</em><span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span></div><div class="lgg"><em>신호</em><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span></div><div class="lgg"><em>가격</em><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span></div><div class="lgg"><em>선</em><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma20"><i style="background:var(--muted)"></i>MA20</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span></div><div class="lgg" id="lggTr"><em>추세</em><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span><span data-lg="trt" class="trlg" hidden title="매매 판단에 쓰는 상·하한 (주봉·월봉 화면, 그날까지의 데이터로 계산)"><i style="background:var(--tr-trade)"></i>매매용 상·하한</span></div><div class="lgg"><em>예상·환율</em><span data-lg="fc" title="지금 시스템의 곡선추세를 이어 그린 향후 예상 경로 (참고선 · 실제 예측 아님)"><i style="background:var(--fc)"></i>예상경로</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span></div>
           </div>
         </div>
         <div class="chartbox" id="chartBox">
@@ -1193,9 +1202,38 @@ async function setPx(mode){
   if(mode==='raw'&&cur){const r=await loadSplits(cur);if(!r.ok){toast('원주가 계산에 필요한 분할 기록을 받지 못했습니다. 바탕화면 앱에서 다시 시도하세요.');mode='adj'}}
   pxMode=mode;store.set('pxMode',mode);document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px===mode));
   if(cur){$('#pxNote').textContent=pxNoteText();renderChart()}}
+// 확대·축소: 보이는 봉 수 = 기본(일 250·주 156·월 120·분 200) × 배율 (봉 단위별 저장). 추세선·예상 경로 계산 구간은 기본 그대로
+const ZOOMS=[3,2,1.6,1.25,1,.8,.6,.45,.35];let zoomIx=store.get('zoomIx',{});
+const zoomF=()=>ZOOMS[zoomIx[tf]??4];
+function syncZoom(){const k=zoomIx[tf]??4;$('#zoomLbl').textContent=Math.round(100/ZOOMS[k])+'%';document.querySelector('#zoomTabs [data-z="out"]').disabled=k<=0;document.querySelector('#zoomTabs [data-z="in"]').disabled=k>=ZOOMS.length-1}
+function setZoom(d){const k=zoomIx[tf]??4;zoomIx[tf]=d==='reset'?4:Math.max(0,Math.min(ZOOMS.length-1,k+(d==='in'?1:-1)));store.set('zoomIx',zoomIx);syncZoom();if(cur)renderChart()}
+// 화면 캡처: 위 차트 + 라벨 + 보조 차트 + 깜빡임 표시를 그림 한 장(PNG)으로 저장 (외부 프로그램·인터넷 없이)
+async function captureChart(){if(!cur||!geo)return;
+  const m=$('#cvMain'),sb=$('#cvSub'),r=window.devicePixelRatio||1,mr=m.getBoundingClientRect(),sr=sb.getBoundingClientRect(),P=v=>Math.round(v*r);
+  const head=P(46),gap=P(10),foot=P(24),W=m.width,H=head+m.height+gap+sb.height+foot,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle=css('--panel');x.fillRect(0,0,W,H);x.textBaseline='middle';
+  const tfl={M:'월봉',W:'주봉',D:'일봉',N:minN+'분봉'}[tf],t=new Date(),p2=n=>String(n).padStart(2,'0'),stamp=`${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+  x.font=`700 ${P(17)}px ${css('--f-body')}`;x.fillStyle=css('--neon-buy');x.fillText(cur.name,P(8),P(16));const nw=x.measureText(cur.name).width;
+  x.font=`${P(12)}px ${css('--f-mono')}`;x.fillStyle=css('--muted');x.fillText(`${cur.sym} · ${tfl} · ${$('#qPrice').textContent} · ${stamp}`,P(8),P(36));
+  x.drawImage(m,0,head);
+  // 라벨 연결선·측정선 (SVG)
+  try{const sv=$('#ov').cloneNode(true);sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('width',mr.width);sv.setAttribute('height',mr.height);
+    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await img.decode();x.drawImage(img,0,head,W,P(mr.height))}catch(e){}
+  // 차트 라벨(최고·최저·현재가·매수·매도·측정)
+  const box=(el,oy,base)=>{const q=el.getBoundingClientRect(),cs=getComputedStyle(el);if(cs.visibility==='hidden'||el.hidden||!q.width)return;
+    const X0=P(q.left-base.left),Y0=oy+P(q.top-base.top),bw=P(q.width),bh=P(q.height);x.fillStyle='#03060a';x.fillRect(X0,Y0,bw,bh);x.strokeStyle=cs.borderTopColor||cs.color;x.lineWidth=r;x.strokeRect(X0+r/2,Y0+r/2,bw-r,bh-r);
+    x.fillStyle=cs.color;x.font=`${cs.fontWeight} ${P(parseFloat(cs.fontSize))}px ${cs.fontFamily}`;const lines=el.innerText.split('\n').filter(Boolean);lines.forEach((ln,k)=>x.fillText(ln,X0+P(6),Y0+bh*(k+.5)/lines.length))};
+  document.querySelectorAll('#chartBox .clabel,#chartBox .mlabel').forEach(el=>box(el,head,mr));
+  const sy=head+m.height+gap;x.drawImage(sb,0,sy);
+  document.querySelectorAll('#subMarks .smk').forEach(el=>{const q=el.getBoundingClientRect(),cs=getComputedStyle(el),X0=P(q.left-sr.left);x.strokeStyle=cs.color;x.fillStyle=cs.color;x.globalAlpha=.6;x.setLineDash([P(3),P(3)]);x.beginPath();x.moveTo(X0+.5,sy);x.lineTo(X0+.5,sy+sb.height);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+    x.font=`${P(12)}px sans-serif`;x.textAlign='center';x.fillText(el.classList.contains('buy')?'▲':'▼',X0,el.classList.contains('buy')?sy+sb.height-P(7):sy+P(19));x.textAlign='left'});
+  x.font=`${P(11)}px ${css('--f-mono')}`;x.fillStyle=css('--muted');x.fillText('GNI PAPA TRADING LOUNGE · 참고용 화면 (투자 판단의 책임은 본인에게 있음)',P(8),H-foot/2);
+  const name=`GNI_${cur.sym}_${tf==='N'?minN+'m':tf}_${stamp.replace(/[-:]/g,'').replace(' ','-')}.png` /* 파일 이름은 영문(한글이면 일부 브라우저가 'download'로 바꿈) */,blob=await new Promise(res=>c.toBlob(res,'image/png')),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  let clip=false;try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);clip=true}}catch(e){}
+  toast(`캡처 저장: ${name}${clip?' · 클립보드에도 복사됨 (Ctrl+V로 붙여넣기)':''}`);return name}
 function renderChart(){
   if(!cur)return;
-  const I=tfInd(),N=Math.min(NVIEW[tf],I.b.length),off=I.b.length-N;
+  const I=tfInd(),N0=Math.min(NVIEW[tf],I.b.length),N=Math.max(Math.min(20,I.b.length),Math.min(Math.round(NVIEW[tf]*zoomF()),I.b.length)),off=I.b.length-N;
   const{x,w,h}=setupCanvas($('#cvMain'));
   const C={ink:css('--ink'),muted:css('--muted'),line:css('--line'),up:css('--up'),down:css('--down'),brass:css('--neon-yellow'),panel:css('--panel'),buy:css('--neon-buy'),sell:css('--neon-sell'),cur:css('--neon-cur')};
   const L=6,R=70,T=14,B=26,pw=w-L-R,ph=h-T-B;
@@ -1203,10 +1241,10 @@ function renderChart(){
   const MAP={D:[200,500,'200일선','500일선'],W:[40,100,'40주선 (≈200일)','100주선 (≈500일)'],M:[10,24,'10개월선 (≈200일)','24개월선 (≈500일)'],N:[200,500,'200봉선','500봉선']}[tf];
   const mv={m200:sma(I.c,MAP[0]),m500:sma(I.c,MAP[1])};
   const tr=trendOn&&!fxShow?trendCalc(I,I.b.length-Math.min(NVIEW[tf],I.b.length)):null; // 환율을 켜면 주가 추세선은 숨김 (겹침 방지)$('#lgMa1').textContent=MAP[2];$('#lgMa2').textContent=MAP[3];
-  const FC=!HID.has('fc'),F=FC?Math.max(3,Math.round(N*.2)):0,NT=N+F,fcTr=FC?trendCalc(I,off):null,fc=forecastPath(fcTr,F);
+  const FC=!HID.has('fc'),F=FC?Math.max(3,Math.round(N0*.2)):0,NT=N+F,fcTr=FC?trendCalc(I,I.b.length-N0):null,fc=forecastPath(fcTr,F);
   let lo=Infinity,hi=-Infinity;for(let i=off;i<I.b.length;i++){lo=Math.min(lo,I.b[i].l,I.ps.v[i]??Infinity,mv.m200[i]??Infinity,mv.m500[i]??Infinity);hi=Math.max(hi,I.b[i].h,I.ps.v[i]??-Infinity,mv.m200[i]??-Infinity,mv.m500[i]??-Infinity)}
   {const np=priceOf(cur.sym);if(np!=null){lo=Math.min(lo,np);hi=Math.max(hi,np)}}
-  if(tr)for(let i=0;i<I.b.length;i++){if(tr.up[i]!=null&&!HID.has('trc')){hi=Math.max(hi,tr.up[i]);lo=Math.min(lo,tr.dn[i])}}
+  if(tr)for(let i=off;i<I.b.length;i++){if(tr.up[i]!=null&&!HID.has('trc')){hi=Math.max(hi,tr.up[i]);lo=Math.min(lo,tr.dn[i])}}
   if(fc)for(const v of fc.mid){lo=Math.min(lo,v);hi=Math.max(hi,v)}
   const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
   const X=i=>L+(i-off+.5)*pw/NT,Y=v=>T+(hi-v)/(hi-lo)*ph;
@@ -1292,7 +1330,7 @@ function renderChart(){
     const ev=fc.mid[fc.mid.length-1],np=priceOf(cur.sym)||I.c[last],pc=(ev/np-1)*100,txt=`예상 ${fmtPx(ev,cur.market)} (${pc>=0?'+':''}${pc.toFixed(1)}%)`;
     x.font='11px IBM Plex Mono, monospace';const tw=x.measureText(txt).width+10,ex=Math.min(L+pw-tw-2,xs(F)-tw),ey=Math.max(T+10,Math.min(T+ph-10,Y(ev)-14));
     x.fillStyle='#03060a';x.fillRect(ex,ey-9,tw,18);x.strokeStyle=fcol;x.lineWidth=1;x.strokeRect(ex+.5,ey-8.5,tw-1,17);x.fillStyle=fcol;x.textBaseline='middle';x.fillText(txt,ex+5,ey)}
-  geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,off),fc,F};hideHover();
+  geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,I.b.length-N0),fc,F};hideHover();syncZoom();
   renderSub();positionLabels();drawMeasure();
 }
 function renderSub(){
@@ -1489,11 +1527,11 @@ function fcBacktest(I,N,F){const n=I.b.length;if(n<N+F+5)return{ok:false,need:N+
 function renderFcBacktest(){const A=curA;if(!A||!A.ok){$('#fbTable').innerHTML='';$('#fbSum').textContent='';$('#fbNote').innerHTML='';return}
   if(!A._fb)A._fb=['D','W','M'].map(t=>{const F=Math.max(3,Math.round(NVIEW[t]*.2));return[t,fcBacktest(A[t],NVIEW[t],F),F]});
   const L={D:'일봉',W:'주봉',M:'월봉'},U={D:'일',W:'주',M:'개월'},g=(v,good,bad)=>`<span class="${v>=good?'u':v<bad?'d':''}">${v.toFixed(0)}%</span>`;
-  $('#fbTable').innerHTML=`<thead><tr><th>봉</th><th>예상 기간</th><th>검증 횟수</th><th>방향 적중률</th><th>범위 안</th><th>끝값 오차(중간값)</th><th>현재가 유지보다 나음</th></tr></thead><tbody>`+
+  $('#fbTable').innerHTML=`<thead><tr><th>봉</th><th>예상 기간</th><th>검증 횟수</th><th>방향 적중률</th><th>범위 안</th><th>끝값 오차(중간값)</th><th>제자리 예상보다 정확</th></tr></thead><tbody>`+
     A._fb.map(([t,r,F])=>r.ok?`<tr><td>${L[t]}</td><td class="num">${F}${U[t]}</td><td class="num">${r.cnt}회 <small>${r.from.slice(0,7)}~${r.to.slice(0,7)}</small></td><td class="num">${g(r.dir,55,50)}</td><td class="num">${g(r.inb,80,60)}</td><td class="num">±${r.err.toFixed(1)}%</td><td class="num">${g(r.beat,55,50)}</td></tr>`
       :`<tr><td>${L[t]}</td><td class="num">${F}${U[t]}</td><td colspan="5" class="muted">이력 부족 (${r.need}봉 필요 · 지금 ${r.have}봉)</td></tr>`).join('')+'</tbody>';
   const d=A._fb.find(([,r])=>r.ok);$('#fbSum').textContent=d?`${L[d[0]]} 방향 적중 ${d[1].dir.toFixed(0)}% · 범위 안 ${d[1].inb.toFixed(0)}%`:'';
-  $('#fbNote').innerHTML=`<ol class="pnote"><li><b>검증 방법</b> = 과거 각 시점에서 그때까지 데이터로만 예상 경로를 그려 실제 주가와 비교</li><li><b>방향 적중률</b> = 오르내림을 맞힌 비율 (50% = 동전 던지기) · <b>범위 안</b> = 실제 주가가 ±2σ 점선 안에 있던 비율</li><li><b>현재가 유지보다 나음</b> = "그대로 있다"고 본 것보다 끝값 오차가 작았던 비율 (50% 넘어야 쓸모 있음)</li></ol>`}
+  $('#fbNote').innerHTML=`<ol class="pnote"><li><b>검증 방법</b> = 과거 각 시점에서 그때까지 데이터로만 예상 경로를 그려 실제 주가와 비교</li><li><b>방향 적중률</b> = 오르내림을 맞힌 비율 (50% = 동전 던지기) · <b>범위 안</b> = 실제 주가가 ±2σ 점선 안에 있던 비율</li><li><b>제자리 예상보다 정확</b> = "주가가 지금 그대로일 것"이라고 본 것보다 끝값을 더 가깝게 맞힌 비율 (50% 넘어야 쓸모 있음)</li></ol>`}
 function renderStrategy(){
   const A=curA;
   if(!A.ok){$('#verdict').innerHTML=`<span class="pill na"><span class="dot"></span>판정 불가</span><span>${esc(A.reason)} · 신호를 추측하지 않습니다.</span>`;$('#checks').innerHTML='';$('#stageTxt').textContent='';[...$('#stages').children].forEach(d=>d.classList.remove('on','part','today'));return}
@@ -2020,13 +2058,15 @@ function openMinMenu(){const m=$('#minMenu'),b=$('#tfMin').getBoundingClientRect
   m.hidden=false;m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,b.left))+'px';m.style.top=(b.bottom+4)+'px'}
 $('#tfTabs').addEventListener('click',e=>{const t=e.target.dataset.tf;if(!t)return;if(t==='N'){const m=$('#minMenu');if(m.hidden)openMinMenu();else m.hidden=true;return}$('#minMenu').hidden=true;setTf(t)});
 function syncSubMk(){const b=$('#btnSubMk');b.setAttribute('aria-pressed',String(subMk));b.textContent=subMk?'▲▼ 깜빡임 켜짐':'▲▼ 깜빡임 꺼짐'}syncSubMk();
+$('#zoomTabs').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset.z;if(d)setZoom(d)});
+$('#btnCap').addEventListener('click',()=>captureChart());
 $('#btnSubMk').addEventListener('click',()=>{subMk=!subMk;store.set('subMk',subMk);syncSubMk();if(geo)renderSub()});
 $('#minMenu').addEventListener('click',e=>{const n=+e.target.dataset.min;if(!n)return;minN=n;store.set('minN',n);$('#minMenu').hidden=true;setTf('N')});
 document.addEventListener('click',e=>{const m=$('#minMenu');if(!m.hidden&&!e.target.closest('#minMenu,#tfMin'))m.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')$('#minMenu').hidden=true});
 addEventListener('scroll',()=>{$('#minMenu').hidden=true},{passive:true});
 // 추세전환 범례: 환율이 켜져 있으면 주가 추세 항목은 숨기고 '환율 추세'만 표시
-function syncTrLegend(){document.querySelectorAll('.trlg').forEach(e=>{e.hidden=!trendOn||(e.dataset.lg==='fxtr'?!fxShow:fxShow)})}
+function syncTrLegend(){document.querySelectorAll('.trlg').forEach(e=>{e.hidden=!trendOn||(e.dataset.lg==='fxtr'?!fxShow:fxShow)});const g=$('#lggTr');if(g)g.hidden=![...g.querySelectorAll('.trlg')].some(e=>!e.hidden)}
 function setTrend(on){trendOn=on;store.set('trendOn',on);$('#btnTrend').setAttribute('aria-pressed',String(on));syncTrLegend();if(cur)renderChart()}
 $('#btnTrend').addEventListener('click',()=>setTrend(!trendOn));
 const lgToggle=e=>{const sp=e.target.closest('span[data-lg]');if(!sp)return;const k=sp.dataset.lg;
