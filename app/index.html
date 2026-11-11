@@ -114,6 +114,16 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
   background:linear-gradient(135deg,transparent 0 45%,currentColor 45% 55%,transparent 55% 68%,currentColor 68% 78%,transparent 78%);opacity:.85}
 .clabel .rz:hover{opacity:1}
 .clabel.tipcov{visibility:hidden}
+.minmenu{position:fixed;z-index:70;display:grid;grid-template-columns:repeat(4,auto);gap:4px;padding:6px;background:var(--panel);border:1px solid var(--neon-buy);border-radius:8px}
+.minmenu button{padding:5px 10px;font-size:12.5px} .minmenu button[aria-pressed="true"]{background:var(--neon-buy);color:#03140a;border-color:var(--neon-buy)}
+/* 보조 차트(MACD·RSI·CCI·추세전환) 매수·매도 깜빡임 표시 */
+.smarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.smk{position:absolute;top:0;bottom:0;width:0;animation:gniBlink 1.1s ease-in-out infinite}
+.smk i{position:absolute;top:0;bottom:0;left:0;border-left:1px dashed currentColor;opacity:.6}
+.smk b{position:absolute;left:0;transform:translateX(-50%);font-size:12px;line-height:1}
+.smk.buy{color:var(--neon-buy)} .smk.buy b{bottom:1px} .smk.sell{color:var(--neon-sell)} .smk.sell b{top:13px}
+@keyframes gniBlink{0%,100%{opacity:1}50%{opacity:.12}}
+@media (prefers-reduced-motion:reduce){.smk{animation:none}}
 .clabel.hl{color:#cfd8e3}
 .mlabel{position:absolute;z-index:4;background:#03060a;border:1.5px solid var(--neon-cur);border-radius:6px;padding:5px 26px 5px 9px;font-family:var(--f-mono);font-size:12px;line-height:1.5;white-space:nowrap;pointer-events:auto}
 .mclose{position:absolute;top:2px;right:2px;border:0;background:transparent;color:var(--muted);padding:0 6px;font-size:15px;line-height:1.2}
@@ -301,8 +311,9 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         <div class="row between">
           <div class="row">
           <div class="tabs" id="tfTabs" role="group" aria-label="봉 단위">
-            <button type="button" data-tf="M">월봉</button><button type="button" data-tf="W" aria-pressed="true">주봉</button><button type="button" data-tf="D">일봉</button>
+            <button type="button" data-tf="M">월봉</button><button type="button" data-tf="W" aria-pressed="true">주봉</button><button type="button" data-tf="D">일봉</button><button type="button" data-tf="N" id="tfMin" aria-haspopup="true" title="분봉 단위 고르기">분봉 ▾</button>
           </div>
+          <div class="minmenu" id="minMenu" role="menu" hidden></div>
           <div class="tabs" id="ctTabs" role="group" aria-label="차트 형태">
             <button type="button" data-ct="candle" aria-pressed="true">봉차트</button><button type="button" data-ct="line">선차트</button>
           </div>
@@ -327,7 +338,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
             <button type="button" data-sub="MACD" aria-pressed="true">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button>
           </div>
         </div>
-        <div class="chartbox" id="subBox"><canvas id="cvSub"></canvas><div class="vline" id="vlSub" hidden><span class="vval" id="vlVal"></span></div></div>
+        <div class="chartbox" id="subBox"><canvas id="cvSub"></canvas><div class="smarks" id="subMarks"></div><div class="vline" id="vlSub" hidden><span class="vval" id="vlVal"></span></div></div>
       </section>
 
       <section class="panel" data-sec="tc">
@@ -686,6 +697,45 @@ async function liveYahoo(sym,market,host='query1',suffix){
   return r.timestamp.map((t,i)=>({d:ymd(new Date(t*1000)),o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]})).filter(b=>b.c!=null&&b.o!=null&&b.h!=null&&b.l!=null);
 }
 
+// ---------- 분봉 (30·60·90·120·150·180·240분) ----------
+// 야후 30분봉(최근 60일) 또는 60분봉(최근 2년)을 받아 같은 날 안에서 N분 단위로 묶음
+const MINS=[30,60,90,120,150,180,240];let minN=MINS.includes(store.get('minN',60))?store.get('minN',60):60;const minCache={};let minI=null;
+const minBase=n=>n%60===0?60:30;
+function aggMin(rows,k){const out=[];let day='',cnt=0,cb=null;
+  for(const b of rows){const dd=b.d.slice(0,10);if(dd!==day){day=dd;cnt=0}
+    if(cnt%k===0){cb={...b};out.push(cb)}else{cb.h=Math.max(cb.h,b.h);cb.l=Math.min(cb.l,b.l);cb.c=b.c;cb.v=(cb.v||0)+(b.v||0)}cnt++}
+  return out}
+async function liveYahooIntra(sym,market,iv,host='query1',suffix){
+  const y=market==='KR'?sym+(suffix||'.KS'):sym,range=iv==='30m'?'60d':'730d';
+  const j=await fetchJSON(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=${range}&interval=${iv}&includePrePost=false`);
+  const r=j.chart.result[0],q=r.indicators.quote[0],go=(r.meta&&r.meta.gmtoffset)||0,p2=n=>String(n).padStart(2,'0');
+  return r.timestamp.map((t,i)=>{const z=new Date((t+go)*1000);return{d:`${z.getUTCFullYear()}-${p2(z.getUTCMonth()+1)}-${p2(z.getUTCDate())} ${p2(z.getUTCHours())}:${p2(z.getUTCMinutes())}`,o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]}})
+    .filter(b=>b.c!=null&&b.o!=null&&b.h!=null&&b.l!=null)}
+// 예시 분봉: 예시 일봉의 시가→종가 사이를 하루 안에서 나눠 만든 값 (실제 시세 아님)
+function sampleIntra(info,base){
+  const D=cache[info.sym].bars.slice(base===30?-60:-300),per=base===30?13:7,st=info.market==='KR'?540:570,p2=n=>String(n).padStart(2,'0'),out=[];
+  const rd=info.market==='KR'?(x=>Math.round(x)):(x=>Math.round(x*100)/100);
+  for(const b of D){const r=rng(hash(info.sym+b.d));let prev=b.o;
+    for(let j=1;j<=per;j++){let p=j===per?b.c:b.o+(b.c-b.o)*j/per+(r()-.5)*(b.h-b.l)*.5;p=Math.min(b.h,Math.max(b.l,p));
+      const hh=Math.min(b.h,Math.max(prev,p)*(1+r()*.002)),ll=Math.max(b.l,Math.min(prev,p)*(1-r()*.002)),m=st+(j-1)*base;
+      out.push({d:`${b.d} ${p2(Math.floor(m/60))}:${p2(m%60)}`,o:rd(prev),h:rd(hh),l:rd(ll),c:rd(p),v:Math.round(b.v/per)});prev=p}}
+  return out}
+async function loadMinute(info,n){
+  const base=minBase(n),key=info.sym+'|'+base;
+  if(!minCache[key]){let rows=null,src='예시 데이터',live=false;
+    if(cache[info.sym]&&cache[info.sym].live){
+      const iv=base+'m',tries=info.market==='KR'?[['query1','.KS'],['query1','.KQ'],['query2','.KS']]:[['query1'],['query2']];
+      for(const[h,sf]of tries){try{const r=await liveYahooIntra(info.sym,info.market,iv,h,sf);if(r.length>=20){rows=r;src='Yahoo Finance';live=true;break}}catch(e){}}
+      if(!rows)return null}
+    else rows=sampleIntra(info,base);
+    minCache[key]={rows,src,live}}
+  const c=minCache[key],ck='I'+n;if(!c[ck]){const I=withInd(aggMin(c.rows,n/base));I.intraday=true;c[ck]=I}
+  return{sym:info.sym,n,I:c[ck],src:c.src,live:c.live}}
+async function ensureMinute(force){
+  if(tf!=='N'||!cur)return true;if(force)for(const k of Object.keys(minCache))if(k.startsWith(cur.sym+'|'))delete minCache[k];
+  const m=await loadMinute(cur,minN);if(!m){toast(`${minN}분봉 시세를 받지 못했어요. 일봉으로 표시합니다.`);minI=null;tf='D';store.set('tf','D');syncTfTabs();return false}
+  minI=m;return true}
+function syncTfTabs(){document.querySelectorAll('#tfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===tf));const t=$('#tfMin');if(t)t.textContent=tf==='N'?`${minN}분봉 ▾`:'분봉 ▾'}
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function sampleBars(info){
@@ -886,7 +936,9 @@ function runStrategy(F,from,fresh){
 function engineMarks(I){
   const A=curA;if(!A||!A.ok||!A.bt||!A.bt.ok)return[];const out=new Map();
   for(const l of A.bt.log){const buy=l.to>l.from+1e-9,sell=l.to<l.from-1e-9;if(!buy&&!sell)continue;
-    let lo=0,hi=I.b.length-1,k=-1;while(lo<=hi){const m=(lo+hi)>>1;if(I.b[m].d>=l.d){k=m;hi=m-1}else lo=m+1}
+    let lo=0,hi=I.b.length-1,k=-1;
+    if(I.intraday){const key=l.d+'~';while(lo<=hi){const m=(lo+hi)>>1;if(I.b[m].d>=key){hi=m-1}else{k=m;lo=m+1}}if(k<0||I.b[k].d.slice(0,10)!==l.d)continue} // 분봉: 신호가 난 날의 마지막 봉
+    else while(lo<=hi){const m=(lo+hi)>>1;if(I.b[m].d>=l.d){k=m;hi=m-1}else lo=m+1}
     if(k<0)continue;out.set(k,{i:k,type:buy?'buy':'sell',px:l.px*pxRawFactor(l.d),d:l.d,act:l.act,from:l.from,to:l.to})}
   return[...out.values()].sort((a,b)=>a.i-b.i)}
 function analyze(bars){
@@ -1038,6 +1090,7 @@ async function query(q){
     $('#q').value=info.name===info.sym?info.sym:info.name;
     if(pxMode==='raw'){const r=await loadSplits(info);if(!r.ok){pxMode='adj';store.set('pxMode','adj');document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px==='adj'))}}
     $('#pxNote').textContent=pxNoteText();
+    if(tf==='N')await ensureMinute(true);
     renderQuote();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();
     const sample=!c.live;
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
@@ -1058,7 +1111,7 @@ function renderQuote(){
 }
 
 /* ---------- chart ---------- */
-const NVIEW={M:120,W:156,D:250};
+const NVIEW={M:120,W:156,D:250,N:200};
 // 추세전환차트 (미래에셋증권 방식 근사): 표시 구간의 로그 가격에 직선·4차 곡선 회귀, 상·하한 = 곡선 × e^(±2σ)
 let trendOn=store.get('trendOn',false);
 function polyFit(xs,ys,deg){const n=deg+1,A=Array.from({length:n},()=>Array(n+1).fill(0));
@@ -1112,6 +1165,7 @@ function rawBars(c){const sp=splitCache[c.info.sym].splits;if(!sp.length)return 
   const r=c.bars.map(b=>{const f=rawFactor(sp,b.d);return f===1?b:{d:b.d,o:b.o*f,h:b.h*f,l:b.l*f,c:b.c*f,v:b.v/f}});r.market=c.bars.market;return c.raw=r}
 function tfInd(){
   const c=cache[cur.sym];
+  if(tf==='N'&&minI&&minI.sym===cur.sym&&minI.n===minN)return minI.I;
   if(pxMode==='raw'&&splitCache[cur.sym]&&splitCache[cur.sym].splits.length){const k='rawInd'+tf;if(!c[k]){const F=frames(rawBars(c));c[k]=withInd(tf==='M'?F.M:tf==='W'?F.W:F.D)}return c[k]}
   if(!curA||!curA.ok){const F=frames(c.bars);return withInd(tf==='M'?F.M:tf==='W'?F.W:F.D)}return tf==='M'?curA.M:tf==='W'?curA.W:curA.D}
 function pxRawFactor(d){return pxMode==='raw'&&splitCache[cur.sym]?rawFactor(splitCache[cur.sym].splits,d):1}
@@ -1127,7 +1181,7 @@ function renderChart(){
   const C={ink:css('--ink'),muted:css('--muted'),line:css('--line'),up:css('--up'),down:css('--down'),brass:css('--neon-yellow'),panel:css('--panel'),buy:css('--neon-buy'),sell:css('--neon-sell'),cur:css('--neon-cur')};
   const L=6,R=70,T=14,B=26,pw=w-L-R,ph=h-T-B;
   // 200일·500일선을 봉 단위에 맞춘 이동평균: 주봉 40주·100주, 월봉 10개월·24개월 (같은 기간)
-  const MAP={D:[200,500,'200일선','500일선'],W:[40,100,'40주선 (≈200일)','100주선 (≈500일)'],M:[10,24,'10개월선 (≈200일)','24개월선 (≈500일)']}[tf];
+  const MAP={D:[200,500,'200일선','500일선'],W:[40,100,'40주선 (≈200일)','100주선 (≈500일)'],M:[10,24,'10개월선 (≈200일)','24개월선 (≈500일)'],N:[200,500,'200봉선','500봉선']}[tf];
   const mv={m200:sma(I.c,MAP[0]),m500:sma(I.c,MAP[1])};
   const tr=trendOn&&!fxShow?trendCalc(I,I.b.length-Math.min(NVIEW[tf],I.b.length)):null; // 환율을 켜면 주가 추세선은 숨김 (겹침 방지)$('#lgMa1').textContent=MAP[2];$('#lgMa2').textContent=MAP[3];
   let lo=Infinity,hi=-Infinity;for(let i=off;i<I.b.length;i++){lo=Math.min(lo,I.b[i].l,I.ps.v[i]??Infinity,mv.m200[i]??Infinity,mv.m500[i]??Infinity);hi=Math.max(hi,I.b[i].h,I.ps.v[i]??-Infinity,mv.m200[i]??-Infinity,mv.m500[i]??-Infinity)}
@@ -1141,7 +1195,7 @@ function renderChart(){
   for(let k=0;k<=5;k++){const v=lo+(hi-lo)*k/5,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText(cur.market==='KR'?fmtN(v,0):fmtN(v,2),L+pw+6,y)}
   // time axis: year.month at month boundaries, spaced
   x.textBaseline='top';x.textAlign='center';let lastX=-1e9,lastK='';
-  for(let i=off;i<I.b.length;i++){const k=tf==='M'?I.b[i].d.slice(0,4):I.b[i].d.slice(0,7);if(k!==lastK){const xx=X(i);if(xx-lastX>64&&xx>L+20&&xx<L+pw-20){x.fillText(ym(I.b[i].d),xx,T+ph+7);x.strokeStyle=C.line;x.beginPath();x.moveTo(xx,T+ph);x.lineTo(xx,T+ph+4);x.stroke();lastX=xx}lastK=k}}
+  for(let i=off;i<I.b.length;i++){const k=tf==='M'?I.b[i].d.slice(0,4):tf==='N'?I.b[i].d.slice(0,10):I.b[i].d.slice(0,7);if(k!==lastK){const xx=X(i);if(xx-lastX>64&&xx>L+20&&xx<L+pw-20){x.fillText(tf==='N'?I.b[i].d.slice(5,10).replace('-','/'):ym(I.b[i].d),xx,T+ph+7);x.strokeStyle=C.line;x.beginPath();x.moveTo(xx,T+ph);x.lineTo(xx,T+ph+4);x.stroke();lastX=xx}lastK=k}}
   x.textAlign='left';
   // 200일·500일선 (봉 단위에 맞춘 기간)
   for(const[arr,col,w,key]of[[mv.m200,css('--neon-orange'),1.6,'ma1'],[mv.m500,css('--neon-pink'),2.2,'ma2']]){if(HID.has(key))continue;x.strokeStyle=col;x.lineWidth=w;x.beginPath();let s2=false;for(let i=off;i<I.b.length;i++){const v=arr[i];if(v==null){s2=false;continue}s2?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v));s2=true}x.stroke()}
@@ -1205,7 +1259,7 @@ function renderChart(){
           x.fillStyle='#03060a';x.fillRect(bx,yy-9,tw,18);x.strokeStyle=col;x.lineWidth=1;x.strokeRect(bx+.5,yy-8.5,tw-1,17);x.fillStyle=col;x.fillText(txt,bx+6,yy);x.beginPath();x.moveTo(xx,Yf(fv[i]));x.lineTo(xx,yy+(above?9:-9));x.stroke()};
         ftag(fhI,`환율 최고 ${fmtN(fmax,1)}`,true);ftag(flI,`환율 최저 ${fmtN(fmin,1)}`,false);
         geoFX={fv,fhI,flI,fmax,fmin,now:fx.rate||fv[I.b.length-1]}}}
-    const tfl={M:'월봉',W:'주봉',D:'일봉'}[tf],cnt=I.b.length-off;
+    const tfl={M:'월봉',W:'주봉',D:'일봉',N:minN+'분봉'}[tf],cnt=I.b.length-off;
     const D=cache[cur.sym].bars,y1=D.slice(-252);let h52=y1[0],l52=y1[0];for(const b of y1){if(b.h>h52.h)h52=b;if(b.l<l52.l)l52=b}
     const row=(k,hb,hd,lb2,ld)=>`<div><span class="k">${k}</span><span>최고 ${fmtPx(hb,cur.market)} <small class="muted">${hd}</small> 대비 <b class="${cls(np-hb)}">${(np/hb*100-100).toFixed(1)}%</b></span><span>· 최저 ${fmtPx(lb2,cur.market)} <small class="muted">${ld}</small> 대비 <b class="${cls(np-lb2)}">+${(np/lb2*100-100).toFixed(1)}%</b></span></div>`;
     const dd=d=>tf==='M'?d.slice(0,7):tf==='W'?d+' 주':d;$('#qHL').innerHTML=row(`차트 ${tfl} ${cnt}개`,hv,dd(I.b[hiI].d),lv,dd(I.b[loI].d))+(pxMode==='raw'?'':row('52주',h52.h,h52.d,l52.l,l52.d))+(geoFX?`<div><span class="k" style="color:var(--fx)">USD/KRW</span><span>최고 <b>${fmtN(geoFX.fmax,1)}</b> <small class="muted">${dd(I.b[geoFX.fhI].d)}</small> · 최저 <b>${fmtN(geoFX.fmin,1)}</b> <small class="muted">${dd(I.b[geoFX.flI].d)}</small> · 현재 <b>${fmtN(geoFX.now,1)}</b> (최고 대비 ${pct(geoFX.now/geoFX.fmax*100-100).replace('+0.00','0.00')} · 최저 대비 ${pct(geoFX.now/geoFX.fmin*100-100)})</span><small class="muted">${esc(fxHistSrc)}</small></div>`:'')}
@@ -1245,6 +1299,7 @@ function renderSub(){
     series=[];
   }
   for(const[s,col]of series){x.strokeStyle=col;x.lineWidth=sub==='MACD'?1.7:1.5;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
+  $('#subMarks').innerHTML=(geo.sigs||[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
   x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (상승 빨강 · 하락 파랑)':'CCI 20',L+4,2);
 }
 
@@ -1913,8 +1968,15 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('button[data-q
 $('#recentClear').addEventListener('click',e=>{if(!clearArm){clearArm=true;e.target.textContent='한 번 더 누르면 초기화';return}recent=[];store.set('recent',recent);renderRecent();toast('최근 조회 목록을 초기화했습니다.')});
 renderRecent();
 $('#searchForm').addEventListener('submit',e=>{e.preventDefault();query($('#q').value)});
-function setTf(t){tf=t;store.set('tf',t);document.querySelectorAll('#tfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===t));renderChart()}
-$('#tfTabs').addEventListener('click',e=>{const t=e.target.dataset.tf;if(t)setTf(t)});
+async function setTf(t){tf=t;store.set('tf',t);syncTfTabs();if(t==='N'){const b=$('#tfMin');b.disabled=true;await ensureMinute();b.disabled=false}renderChart()}
+function openMinMenu(){const m=$('#minMenu'),b=$('#tfMin').getBoundingClientRect();
+  m.innerHTML=MINS.map(n=>`<button type="button" data-min="${n}" role="menuitem" aria-pressed="${tf==='N'&&n===minN}">${n}분</button>`).join('');
+  m.hidden=false;m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,b.left))+'px';m.style.top=(b.bottom+4)+'px'}
+$('#tfTabs').addEventListener('click',e=>{const t=e.target.dataset.tf;if(!t)return;if(t==='N'){const m=$('#minMenu');if(m.hidden)openMinMenu();else m.hidden=true;return}$('#minMenu').hidden=true;setTf(t)});
+$('#minMenu').addEventListener('click',e=>{const n=+e.target.dataset.min;if(!n)return;minN=n;store.set('minN',n);$('#minMenu').hidden=true;setTf('N')});
+document.addEventListener('click',e=>{const m=$('#minMenu');if(!m.hidden&&!e.target.closest('#minMenu,#tfMin'))m.hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#minMenu').hidden=true});
+addEventListener('scroll',()=>{$('#minMenu').hidden=true},{passive:true});
 // 추세전환 범례: 환율이 켜져 있으면 주가 추세 항목은 숨기고 '환율 추세'만 표시
 function syncTrLegend(){document.querySelectorAll('.trlg').forEach(e=>{e.hidden=!trendOn||(e.dataset.lg==='fxtr'?!fxShow:fxShow)})}
 function setTrend(on){trendOn=on;store.set('trendOn',on);$('#btnTrend').setAttribute('aria-pressed',String(on));syncTrLegend();if(cur)renderChart()}
@@ -1942,13 +2004,13 @@ new MutationObserver(redraw).observe(document.documentElement,{attributes:true,a
 // 60s price refresh (live data only), 15min Fear & Greed refresh
 let tick=0;
 setInterval(async()=>{if(++tick%5===0&&PROXY){const syms=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>s!==cur?.sym&&cache[s]?.live);for(const s of syms)await loadBars(cache[s].info,true);renderPortfolio();renderTarget();checkAlerts()}
-  if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);renderQuote();renderChart();renderStrategy();renderTarget();renderPortfolio();checkAlerts()}else $('#srcTime').textContent='확인 '+now()},60000);
+  if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);if(tf==='N')await ensureMinute(true);renderQuote();renderChart();renderStrategy();renderTarget();renderPortfolio();checkAlerts()}else $('#srcTime').textContent='확인 '+now()},60000);
 setInterval(loadFg,15*60000);
 // keep the local server alive while this window is open (it exits a few minutes after the window closes)
 if(PROXY){const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,30000)}
 
 (async function init(){
-  document.querySelectorAll('#tfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===tf));
+  syncTfTabs();
   await loadFx();
   await query(store.get('last','QLD'));
   loadFg();

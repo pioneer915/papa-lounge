@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -207,6 +207,38 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       if (sel) return `${id}에서 선택됨: "${sel}"`;
     }
     await page.keyboard.press('Escape'); return true;
+  });
+
+  // 6-8. 분봉: '분봉' 누르면 30~240분 선택 메뉴 · 같은 날 안에서 묶기 · 차트 그리기
+  await check('분봉 · 선택 메뉴와 차트', async () => {
+    const agg = await page.evaluate(() => { const r = []; for (const d of ['2026-01-05', '2026-01-06']) for (let j = 0; j < 7; j++) r.push({ d: `${d} ${String(9 + j).padStart(2, '0')}:30`, o: j + 1, h: j + 1.5, l: j + .5, c: j + 1.2, v: 10 });
+      const a = __t.aggMin(r, 4); return a.map(b => [b.d, b.o, b.h, b.l, b.c, b.v].join('|')); });
+    const want = ['2026-01-05 09:30|1|4.5|0.5|4.2|40', '2026-01-05 13:30|5|7.5|4.5|7.2|30', '2026-01-06 09:30|1|4.5|0.5|4.2|40', '2026-01-06 13:30|5|7.5|4.5|7.2|30'];
+    if (agg.join(',') !== want.join(',')) return '240분 묶기 이상: ' + agg.join(' / ');
+    await page.click('#tfMin'); const opts = await page.$$eval('#minMenu button', a => a.map(b => b.textContent));
+    if (opts.join(',') !== '30분,60분,90분,120분,150분,180분,240분') return '메뉴: ' + opts.join(',');
+    for (const n of [30, 120, 240]) {
+      if (await page.$eval('#minMenu', e => e.hidden)) await page.click('#tfMin');
+      await page.click(`#minMenu [data-min="${n}"]`); await page.waitForFunction(() => !document.querySelector('#tfMin').disabled); await page.waitForTimeout(150);
+      const lb = await page.$eval('#tfMin', e => e.textContent); if (lb !== `${n}분봉 ▾`) return '버튼 글자: ' + lb;
+      const I = await page.evaluate(() => __t.tfI()); if (!I.intraday || I.n < 20 || !/ \d\d:\d\d$/.test(I.last)) return `${n}분 데이터 이상: ` + JSON.stringify(I);
+      const ink = await page.$eval('#cvMain', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < x.length; i += 400) if (x[i]) k++; return k; });
+      if (ink < 50) return `${n}분봉 차트가 비어 있음`;
+    }
+    if (!(await page.$eval('#minMenu', e => e.hidden))) return '고른 뒤 메뉴가 안 닫힘';
+    await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(100);
+    return (await page.$eval('#tfMin', e => e.textContent)) === '분봉 ▾' ? true : '주봉으로 돌아와도 분봉 표시가 남음';
+  });
+  // 6-9. 보조 차트(MACD·RSI·CCI·추세전환)에 매수·매도 깜빡임 표시
+  await check('보조 차트 · 매수·매도 깜빡임 표시', async () => {
+    await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
+    const n = await page.evaluate(() => __t.sigs()); if (!n) return '예시 데이터에 매수·매도 표시가 없어 확인 불가';
+    for (const sb of ['MACD', 'RSI', 'CCI', 'TREND']) {
+      await page.click(`#subTabs [data-sub="${sb}"]`); await page.waitForTimeout(100);
+      const r = await page.$$eval('#subMarks .smk', a => [a.length, a.filter(e => e.classList.contains('buy')).length, a.filter(e => e.classList.contains('sell')).length, a[0] ? getComputedStyle(a[0]).animationName : '']);
+      if (r[0] !== n || r[3] !== 'gniBlink') return `${sb}: 표시 ${r[0]}개(차트 ${n}개) · 애니메이션 ${r[3]}`;
+    }
+    await page.click('#subTabs [data-sub="MACD"]'); return true;
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
