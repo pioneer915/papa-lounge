@@ -271,6 +271,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const rows = await page.$$eval('#fbTable tbody tr', a => a.map(e => e.textContent));
     if (rows.length !== 3) return `표 ${rows.length}줄`;
     if (!/방향 적중/.test(await page.$eval('#fbSum', e => e.textContent)) && rows.every(x => !x.includes('이력 부족'))) return '요약 없음';
+    const bl = await page.evaluate(() => [...document.querySelectorAll('#fbTable tbody tr')].filter(tr => tr.children.length > 3).map(tr => { const e = tr.lastElementChild.firstElementChild, v = parseFloat(e.textContent), cs = getComputedStyle(e);
+      return [v, cs.animationName, cs.color]; }));
+    for (const [v, an, col] of bl) { if (v >= 50 && (an !== 'gniBlink' || col !== 'rgb(57, 255, 136)')) return `신뢰율 ${v}%인데 초록 깜빡임 아님`; if (v < 50 && an === 'gniBlink') return `신뢰율 ${v}%인데 깜빡임`; }
+    const one = await page.evaluate(() => { const b = []; for (let i = 0; i < 400; i++) { const c = 100 * Math.exp(i * .002) * (1 + .01 * Math.sin(i * 1.7)); b.push({ d: '2020-01-01', c }); } return __t.fcBT({ b, c: b.map(x => x.c) }, 120, 24).beat; });
+    if (!(one >= 50)) return '꾸준히 오르는 주가인데 신뢰율 ' + one;
     return (await page.$$eval('#fbNote li', a => a.length)) === 3 ? true : '설명 줄 수 이상';
   });
 
