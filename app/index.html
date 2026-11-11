@@ -1531,11 +1531,11 @@ function fcBacktest(I,N,F){const n=I.b.length;if(n<N+F+5)return{ok:false,need:N+
 function renderFcBacktest(){const A=curA;if(!A||!A.ok){$('#fbTable').innerHTML='';$('#fbSum').textContent='';$('#fbNote').innerHTML='';return}
   if(!A._fb)A._fb=['D','W','M'].map(t=>{const F=Math.max(3,Math.round(NVIEW[t]*.2));return[t,fcBacktest(A[t],NVIEW[t],F),F]});
   const L={D:'일봉',W:'주봉',M:'월봉'},U={D:'일',W:'주',M:'개월'},g=(v,good,bad)=>`<span class="${v>=good?'u':v<bad?'d':''}">${v.toFixed(0)}%</span>`;
-  $('#fbTable').innerHTML=`<thead><tr><th>봉</th><th>예상 기간</th><th>검증 횟수</th><th>방향 적중률</th><th>범위 안</th><th>끝값 오차(중간값)</th><th>제자리 예상보다 정확</th></tr></thead><tbody>`+
+  $('#fbTable').innerHTML=`<thead><tr><th>봉</th><th>예상 기간</th><th>검증 횟수</th><th>방향 적중률</th><th>범위 안</th><th>끝값 오차(중간값)</th><th>예상선 신뢰율</th></tr></thead><tbody>`+
     A._fb.map(([t,r,F])=>r.ok?`<tr><td>${L[t]}</td><td class="num">${F}${U[t]}</td><td class="num">${r.cnt}회 <small>${r.from.slice(0,7)}~${r.to.slice(0,7)}</small></td><td class="num">${g(r.dir,55,50)}</td><td class="num">${g(r.inb,80,60)}</td><td class="num">±${r.err.toFixed(1)}%</td><td class="num">${g(r.beat,55,50)}</td></tr>`
       :`<tr><td>${L[t]}</td><td class="num">${F}${U[t]}</td><td colspan="5" class="muted">이력 부족 (${r.need}봉 필요 · 지금 ${r.have}봉)</td></tr>`).join('')+'</tbody>';
   const d=A._fb.find(([,r])=>r.ok);$('#fbSum').textContent=d?`${L[d[0]]} 방향 적중 ${d[1].dir.toFixed(0)}% · 범위 안 ${d[1].inb.toFixed(0)}%`:'';
-  $('#fbNote').innerHTML=`<ol class="pnote"><li><b>검증 방법</b> = 과거 각 시점에서 그때까지 데이터로만 예상 경로를 그려 실제 주가와 비교</li><li><b>방향 적중률</b> = 오르내림을 맞힌 비율 (50% = 동전 던지기) · <b>범위 안</b> = 실제 주가가 ±2σ 점선 안에 있던 비율</li><li><b>제자리 예상보다 정확</b> = "주가가 지금 그대로일 것"이라고 본 것보다 끝값을 더 가깝게 맞힌 비율 (50% 넘어야 쓸모 있음)</li></ol>`}
+  $('#fbNote').innerHTML=`<ol class="pnote"><li><b>검증 방법</b> = 과거 각 시점에서 그때까지 데이터로만 예상 경로를 그려 실제 주가와 비교</li><li><b>방향 적중률</b> = 오르내림을 맞힌 비율 (50% = 동전 던지기) · <b>범위 안</b> = 실제 주가가 ±2σ 점선 안에 있던 비율</li><li><b>예상선 신뢰율</b> = "주가가 지금 그대로일 것"이라고 본 것보다 예상선이 끝값을 더 가깝게 맞힌 비율 (50% 넘어야 믿을 만함)</li></ol>`}
 function renderStrategy(){
   const A=curA;
   if(!A.ok){$('#verdict').innerHTML=`<span class="pill na"><span class="dot"></span>판정 불가</span><span>${esc(A.reason)} · 신호를 추측하지 않습니다.</span>`;$('#checks').innerHTML='';$('#stageTxt').textContent='';[...$('#stages').children].forEach(d=>d.classList.remove('on','part','today'));return}
