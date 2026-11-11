@@ -230,7 +230,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return (await page.$eval('#tfMin', e => e.textContent)) === '분봉 ▾' ? true : '주봉으로 돌아와도 분봉 표시가 남음';
   });
   // 6-9. 보조 차트(MACD·RSI·CCI·추세전환)에 매수·매도 깜빡임 표시
-  await check('보조 차트 · 매수·매도 깜빡임 표시', async () => {
+  await check('보조 차트 · 매수·매도 깜빡임 표시 · 켜기/끄기', async () => {
     await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
     const n = await page.evaluate(() => __t.sigs()); if (!n) return '예시 데이터에 매수·매도 표시가 없어 확인 불가';
     for (const sb of ['MACD', 'RSI', 'CCI', 'TREND']) {
@@ -238,6 +238,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       const r = await page.$$eval('#subMarks .smk', a => [a.length, a.filter(e => e.classList.contains('buy')).length, a.filter(e => e.classList.contains('sell')).length, a[0] ? getComputedStyle(a[0]).animationName : '', a[0] ? getComputedStyle(a[0]).animationDuration : '']);
       if (r[0] !== n || r[3] !== 'gniBlink' || r[4] !== '2.2s') return `${sb}: 표시 ${r[0]}개(차트 ${n}개) · 애니메이션 ${r[3]} ${r[4]}`;
     }
+    await page.click('#btnSubMk'); await page.waitForTimeout(80);
+    const off = [await page.$$eval('#subMarks .smk', a => a.length), await page.$eval('#btnSubMk', e => e.textContent)];
+    if (off[0] !== 0 || !off[1].includes('꺼짐')) return `끄기 버튼: 표시 ${off[0]}개 · "${off[1]}"`;
+    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(80); if (await page.$$eval('#subMarks .smk', a => a.length)) return '꺼둔 뒤 다른 지표에서 다시 나타남';
+    await page.click('#btnSubMk'); await page.waitForTimeout(80); if ((await page.$$eval('#subMarks .smk', a => a.length)) !== n) return '다시 켜도 안 나타남';
     await page.click('#subTabs [data-sub="MACD"]'); return true;
   });
 

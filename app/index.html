@@ -118,6 +118,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .minmenu button{padding:5px 10px;font-size:12.5px} .minmenu button[aria-pressed="true"]{background:var(--neon-buy);color:#03140a;border-color:var(--neon-buy)}
 /* 보조 차트(MACD·RSI·CCI·추세전환) 매수·매도 깜빡임 표시 */
 .smarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mkbtn{font-size:12.5px;padding:5px 10px;color:var(--neon-red);border-color:var(--neon-red)} .mkbtn[aria-pressed="true"]{color:var(--neon-buy);border-color:var(--neon-buy)}
 .smk{position:absolute;top:0;bottom:0;width:0;animation:gniBlink 2.2s ease-in-out infinite}
 .smk i{position:absolute;top:0;bottom:0;left:0;border-left:1px dashed currentColor;opacity:.6}
 .smk b{position:absolute;left:0;transform:translateX(-50%);font-size:12px;line-height:1}
@@ -334,8 +335,11 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <div class="vline" id="vlMain" hidden></div>
         </div>
         <div class="row between">
-          <div class="tabs" id="subTabs" role="group" aria-label="보조지표">
+          <div class="row" style="gap:8px">
+            <div class="tabs" id="subTabs" role="group" aria-label="보조지표">
             <button type="button" data-sub="MACD" aria-pressed="true">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button>
+          </div>
+            <button type="button" class="mkbtn" id="btnSubMk" aria-pressed="true" title="보조 차트의 매수·매도 깜빡임 표시 켜기/끄기">▲▼ 깜빡임 켜짐</button>
           </div>
         </div>
         <div class="chartbox" id="subBox"><canvas id="cvSub"></canvas><div class="smarks" id="subMarks"></div><div class="vline" id="vlSub" hidden><span class="vval" id="vlVal"></span></div></div>
@@ -699,7 +703,7 @@ async function liveYahoo(sym,market,host='query1',suffix){
 
 // ---------- 분봉 (30·60·90·120·150·180·240분) ----------
 // 야후 30분봉(최근 60일) 또는 60분봉(최근 2년)을 받아 같은 날 안에서 N분 단위로 묶음
-const MINS=[30,60,90,120,150,180,240];let minN=MINS.includes(store.get('minN',60))?store.get('minN',60):60;const minCache={};let minI=null;
+const MINS=[30,60,90,120,150,180,240];let minN=MINS.includes(store.get('minN',60))?store.get('minN',60):60;const minCache={};let minI=null;let subMk=store.get('subMk',true);
 const minBase=n=>n%60===0?60:30;
 function aggMin(rows,k){const out=[];let day='',cnt=0,cb=null;
   for(const b of rows){const dd=b.d.slice(0,10);if(dd!==day){day=dd;cnt=0}
@@ -1299,7 +1303,7 @@ function renderSub(){
     series=[];
   }
   for(const[s,col]of series){x.strokeStyle=col;x.lineWidth=sub==='MACD'?1.7:1.5;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
-  $('#subMarks').innerHTML=(geo.sigs||[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
+  $('#subMarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
   x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (상승 빨강 · 하락 파랑)':'CCI 20',L+4,2);
 }
 
@@ -1973,6 +1977,8 @@ function openMinMenu(){const m=$('#minMenu'),b=$('#tfMin').getBoundingClientRect
   m.innerHTML=MINS.map(n=>`<button type="button" data-min="${n}" role="menuitem" aria-pressed="${tf==='N'&&n===minN}">${n}분</button>`).join('');
   m.hidden=false;m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,b.left))+'px';m.style.top=(b.bottom+4)+'px'}
 $('#tfTabs').addEventListener('click',e=>{const t=e.target.dataset.tf;if(!t)return;if(t==='N'){const m=$('#minMenu');if(m.hidden)openMinMenu();else m.hidden=true;return}$('#minMenu').hidden=true;setTf(t)});
+function syncSubMk(){const b=$('#btnSubMk');b.setAttribute('aria-pressed',String(subMk));b.textContent=subMk?'▲▼ 깜빡임 켜짐':'▲▼ 깜빡임 꺼짐'}syncSubMk();
+$('#btnSubMk').addEventListener('click',()=>{subMk=!subMk;store.set('subMk',subMk);syncSubMk();if(geo)renderSub()});
 $('#minMenu').addEventListener('click',e=>{const n=+e.target.dataset.min;if(!n)return;minN=n;store.set('minN',n);$('#minMenu').hidden=true;setTf('N')});
 document.addEventListener('click',e=>{const m=$('#minMenu');if(!m.hidden&&!e.target.closest('#minMenu,#tfMin'))m.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')$('#minMenu').hidden=true});
