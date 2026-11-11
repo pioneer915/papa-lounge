@@ -754,8 +754,10 @@ async function loadMinute(info,n){
   const c=minCache[key],ck='I'+n;if(!c[ck]){const I=withInd(aggMin(c.rows,n/base));I.intraday=true;c[ck]=I}
   return{sym:info.sym,n,I:c[ck],src:c.src,live:c.live}}
 async function ensureMinute(force){
-  if(tf!=='N'||!cur)return true;if(force)for(const k of Object.keys(minCache))if(k.startsWith(cur.sym+'|'))delete minCache[k];
-  const m=await loadMinute(cur,minN);if(!m){toast(`${minN}분봉 시세를 받지 못했어요. 일봉으로 표시합니다.`);minI=null;tf='D';store.set('tf','D');syncTfTabs();return false}
+  if(tf!=='N'||!cur)return true;const old={};if(force)for(const k of Object.keys(minCache))if(k.startsWith(cur.sym+'|')){old[k]=minCache[k];delete minCache[k]}
+  let m=null;try{m=await loadMinute(cur,minN)}catch(e){m=null}
+  if(!m&&Object.keys(old).length){Object.assign(minCache,old);try{m=await loadMinute(cur,minN)}catch(e){m=null}} // 갱신만 실패 → 이전 분봉 유지 (일봉으로 튕기지 않음)
+  if(!m){toast(`${minN}분봉 시세를 받지 못했어요. 일봉으로 표시합니다.`);minI=null;tf='D';store.set('tf','D');syncTfTabs();return false}
   minI=m;return true}
 function syncTfTabs(){document.querySelectorAll('#tfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===tf));const t=$('#tfMin');if(t)t.textContent=tf==='N'?`${minN}분봉 ▾`:'분봉 ▾'}
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -1411,7 +1413,7 @@ function positionLabels(){
       const mv=ev=>{const d=Math.max(ev.clientX-sx,(ev.clientY-sy)*3);off={...off,s:Math.max(.7,Math.min(2.6,s0*(w0+d)/w0))};apply()};
       const upf=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',upf);persist()};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',upf)});
-    el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,o0={...off};let moved=false;
+    el.addEventListener('pointerdown',e=>{e.preventDefault();el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,o0={...off};let moved=false;
       const mv=ev=>{if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>3)moved=true;off={...o0,dx:o0.dx+ev.clientX-sx,dy:o0.dy+ev.clientY-sy};apply()};
       const upf=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',upf);
         if(!moved&&it.hide){HID.add(it.hide);store.set('hidden',[...HID]);syncLegend();renderChart();toast(`${it.k==='hi'?'최고가':'최저가'} 표기를 숨겼습니다. 범례의 '최고·최저'를 누르면 다시 보입니다.`);return}
@@ -2057,7 +2059,7 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('button[data-q
 $('#recentClear').addEventListener('click',e=>{if(!clearArm){clearArm=true;e.target.textContent='한 번 더 누르면 초기화';return}recent=[];store.set('recent',recent);renderRecent();toast('최근 조회 목록을 초기화했습니다.')});
 renderRecent();
 $('#searchForm').addEventListener('submit',e=>{e.preventDefault();query($('#q').value)});
-async function setTf(t){tf=t;store.set('tf',t);syncTfTabs();if(t==='N'){const b=$('#tfMin');b.disabled=true;await ensureMinute();b.disabled=false}renderChart()}
+async function setTf(t){tf=t;store.set('tf',t);syncTfTabs();if(t==='N'){const b=$('#tfMin');b.disabled=true;try{await ensureMinute()}finally{b.disabled=false}}renderChart()}
 function openMinMenu(){const m=$('#minMenu'),b=$('#tfMin').getBoundingClientRect();
   m.innerHTML=MINS.map(n=>`<button type="button" data-min="${n}" role="menuitem" aria-pressed="${tf==='N'&&n===minN}">${n}분</button>`).join('');
   m.hidden=false;m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,b.left))+'px';m.style.top=(b.bottom+4)+'px'}

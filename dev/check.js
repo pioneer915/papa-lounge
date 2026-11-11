@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -230,6 +230,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(100);
     return (await page.$eval('#tfMin', e => e.textContent)) === '분봉 ▾' ? true : '주봉으로 돌아와도 분봉 표시가 남음';
   });
+  // 6-8b. 분봉 자동 갱신이 실패해도 이전 분봉 유지 (일봉으로 튕기지 않음) · 처음부터 못 받으면 일봉으로
+  await check('분봉 · 갱신 실패 시 이전 분봉 유지', async () => {
+    if (await page.$eval('#minMenu', e => e.hidden)) await page.click('#tfMin');
+    await page.click('#minMenu [data-min="60"]'); await page.waitForFunction(() => !document.querySelector('#tfMin').disabled);
+    const r = await page.evaluate(async () => { __t.setLive(true); const a = await __t.ensureMin(true), t1 = __t.tfNow();
+      __t.clearMin(); const b = await __t.ensureMin(true), t2 = __t.tfNow(); __t.setLive(false); return { a, t1, b, t2 }; });
+    await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(100);
+    const btn = await page.$eval('#tfMin', e => e.disabled);
+    return r.a && r.t1 === 'N' && !r.b && r.t2 === 'D' && !btn ? true : `갱신 실패 처리 이상: ${JSON.stringify(r)} · 버튼 잠김 ${btn}`;
+  });
+
   // 6-9. 보조 차트(MACD·RSI·CCI·추세전환)에 매수·매도 깜빡임 표시
   await check('보조 차트 · 매수·매도 깜빡임 표시 · 켜기/끄기', async () => {
     await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
