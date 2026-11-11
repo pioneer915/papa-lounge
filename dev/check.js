@@ -181,7 +181,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   });
 
   // 6-6. 차트 마우스 정보창과 라벨이 겹치지 않음
-  await check('차트 · 마우스 정보창과 라벨 겹침 없음', async () => {
+  await check('차트 · 마우스 정보창이 라벨을 가리지 않음 · 라벨 항상 보임', async () => {
     await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(200);
     const c = await page.$('#cvMain'); await c.scrollIntoViewIfNeeded(); const bb = await c.boundingBox();
     for (const fx of [.2, .4, .6, .75, .9]) for (const fy of [.2, .4, .6, .8]) {
@@ -190,9 +190,10 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
         return [...document.querySelectorAll('.clabel')].filter(l => getComputedStyle(l).visibility !== 'hidden' && !l.hidden).map(l => [l, l.getBoundingClientRect()])
           .filter(([, q]) => !(q.right < a.left || q.left > a.right || q.bottom < a.top || q.top > a.bottom)).map(([l]) => l.textContent.slice(0, 20)); });
       if (bad && bad.length) return `겹침: ${bad.join(', ')} (위치 ${fx},${fy})`;
+      const hid = await page.$$eval('.clabel', a => a.filter(l => getComputedStyle(l).visibility === 'hidden' || getComputedStyle(l).display === 'none').map(l => l.textContent.slice(0, 12)));
+      if (hid.length) return `라벨이 숨겨짐: ${hid.join(', ')} (위치 ${fx},${fy})`;
     }
-    await page.mouse.move(5, 5); await page.waitForTimeout(50);
-    const left = await page.$$eval('.clabel.tipcov', a => a.length); return left ? '마우스를 치운 뒤에도 숨은 라벨 남음' : true;
+    return true;
   });
 
   // 6-7. 차트를 끌거나 두 번 눌러도 선택 표시(엷은 파란 상자)가 생기지 않음
