@@ -448,6 +448,35 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return (await page.$$eval('#bbNote li', a => a.length)) === 2 ? true : '설명 줄 수 이상';
   });
 
+  // 6-18. 띠 매매 백테스트 기간 설정 · 체크리스트 묶음 간략히
+  await check('띠 매매 백테스트 기간 · 직접 입력', async () => {
+    const first = async () => (await page.$eval('#bbTable tbody tr', e => e.textContent));
+    const span = async () => { const t = await page.$eval('#bbRange', e => e.textContent); const m = t.match(/(\d{4}-\d\d-\d\d) ~ (\d{4}-\d\d-\d\d)/); return m ? [m[1], m[2]] : null; };
+    const yrs = ([a, b]) => (new Date(b) - new Date(a)) / 31557600000;
+    for (const [y, lo, hi, lb] of [['1', .9, 1.05, '최근 1년'], ['3', 2.9, 3.05, '최근 3년'], ['0', 8, 99, '전체 기간']]) {
+      await page.click(`#bbTabs [data-y="${y}"]`); await page.waitForTimeout(100); const sp = await span(), f = await first();
+      if (!sp || yrs(sp) < lo || yrs(sp) > hi || !f.includes(lb)) return `${lb}: 기간 ${sp} · 첫 줄 "${f.slice(0, 40)}"`;
+    }
+    await page.click('#bbTabs [data-y="c"]'); await page.waitForTimeout(80); if (await page.$eval('#bbCustom', e => e.hidden)) return '직접 입력 칸이 안 보임';
+    await page.fill('#bbFrom', '2022-01-03'); await page.fill('#bbTo', '2023-12-29'); await page.click('#bbApply'); await page.waitForTimeout(100);
+    const sp = await span(); if (!sp || sp[0] < '2022-01-03' || sp[0] > '2022-01-10' || sp[1] > '2023-12-29' || sp[1] < '2023-12-20') return '직접 입력 기간 이상: ' + sp;
+    if (!(await first()).includes('직접 입력')) return '직접 입력 줄 이름 이상';
+    const log = await page.$$eval('#bbLog tbody td.num:first-child', a => a.map(e => e.textContent).filter(t => /\d{4}-/.test(t)));
+    if (log.some(d => d < '2022-01-03' || d > '2023-12-29')) return '최근 매매가 기간 밖: ' + log.join(',');
+    await page.click('#bbTabs [data-y="0"]'); return true;
+  });
+  await check('체크리스트 묶음 간략히·펼치기', async () => {
+    const vis = () => page.$$eval('#checks .ckgrp', a => a.map(g => [g.classList[1], [...g.querySelectorAll('.ckrow')].filter(r => r.offsetParent).length]));
+    const before = await vis(); if (before.some(([, n]) => !n)) return '처음부터 접힌 묶음: ' + JSON.stringify(before);
+    for (const g of ['buy', 'filter', 'sell', 'risk']) await page.click(`#checks [data-ckcol="${g}"]`);
+    const shut = await vis(); if (shut.some(([, n]) => n)) return '간략히가 안 됨: ' + JSON.stringify(shut);
+    const sums = await page.$$eval('#checks .cksum', a => a.length); if (sums !== 4) return `접힌 묶음 요약 ${sums}개`;
+    await page.click('#tfTabs [data-tf="M"]'); await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(100);
+    if ((await vis()).some(([, n]) => n)) return '다시 그려도 접힌 상태가 유지 안 됨';
+    for (const g of ['buy', 'filter', 'sell', 'risk']) await page.click(`#checks [data-ckcol="${g}"]`);
+    const open = await vis(); return open.every(([, n]) => n) ? true : '펼치기가 안 됨: ' + JSON.stringify(open);
+  });
+
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
   const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };
