@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),geoDv:()=>geo&&geo.dv,run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -402,6 +402,28 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const b3 = await (await page.$('#chartBox .clabel.fc')).boundingBox(); if (Math.abs(b3.x - b2.x) > 3 || Math.abs(b3.width - b2.width) > 3) return '위치·크기가 저장 안 됨';
     await page.click('#chartLegend [data-lg="fc"]'); await page.waitForTimeout(80); const gone = !(await page.$('#chartBox .clabel.fc')); await page.click('#chartLegend [data-lg="fc"]');
     return gone ? true : '예상경로를 꺼도 라벨이 남음';
+  });
+
+  // 6-16. 차트 좌우 이동: 마우스로 끌기(위·아래 차트) · 최신 버튼 · 측정 클릭과 구분 · 끝에서 멈춤
+  await check('차트 · 마우스로 좌우 이동', async () => {
+    await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
+    const c = await page.$('#cvMain'); await c.scrollIntoViewIfNeeded(); const bb = await c.boundingBox(), v = () => page.evaluate(() => __t.view());
+    const v0 = await v(); if (v0.pan !== 0 || !v0.fc) return '처음 상태 이상: ' + JSON.stringify(v0);
+    const spot = async (box, id) => { for (const fy of [.5, .3, .7, .2, .8, .4, .6]) for (const fx of [.5, .4, .6, .3]) { const x = box.x + box.width * fx, y = box.y + box.height * fy; if (await page.evaluate(([x, y, id]) => document.elementFromPoint(x, y)?.id === id, [x, y, id])) return [x, y]; } return [box.x + box.width / 2, box.y + box.height / 2]; };
+    const drag = async (box, dx) => { const id = box === bb ? 'cvMain' : 'cvSub', el = await page.$('#' + id); await el.scrollIntoViewIfNeeded(); box = await el.boundingBox(); const [sx, sy] = await spot(box, id); await page.mouse.move(sx, sy); await page.mouse.down(); await page.mouse.move(sx + dx, sy, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(120); };
+    const _unused = async (box, dx) => { await page.mouse.move(box.x + box.width * .5, box.y + box.height * .5); await page.mouse.down(); await page.mouse.move(box.x + box.width * .5 + dx, box.y + box.height * .5, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(120); };
+    await drag(bb, 300); const v1 = await v();
+    if (!(v1.pan > 0) || !(v1.last < v0.last) || v1.fc || v1.meas) return '오른쪽으로 끌기 이상: ' + JSON.stringify(v1);
+    if (await page.$eval('#panLive', e => e.hidden)) return "'최신 ▶' 버튼이 안 보임";
+    if (await page.evaluate(() => /\+-|\+−/.test(document.querySelector('#chartBox').textContent + document.querySelector('#qHL').textContent))) return "이동한 화면에 '+-' 부호 오류";
+    const sb = await (await page.$('#cvSub')).boundingBox(); await drag(sb, 200); const v2 = await v(); if (!(v2.pan > v1.pan)) return '아래 차트로 끌기 안 됨';
+    await drag(bb, -150); const v3 = await v(); if (!(v3.pan < v2.pan)) return '왼쪽으로 끌기 안 됨';
+    for (let k = 0; k < 8; k++) await drag(bb, 2000); const v4 = await v(); if (v4.last >= v3.last || v4.pan > v4.len0) return '왼쪽 끝 제한 이상: ' + JSON.stringify(v4);
+    await page.click('#zoomTabs [data-z="in"]'); await page.waitForTimeout(80); if ((await v()).pan === 0) return '이동한 채로 확대하면 최신으로 돌아감';
+    await page.click('#panLive'); await page.waitForTimeout(100); const v5 = await v(); if (v5.pan !== 0 || v5.last !== v0.last || !v5.fc) return "'최신 ▶' 이상: " + JSON.stringify(v5);
+    await page.click('#zoomLbl'); await page.waitForTimeout(80);
+    { await c.scrollIntoViewIfNeeded(); const b2 = await c.boundingBox(); const [ax, ay] = await spot(b2, 'cvMain'); await page.mouse.click(ax, ay); await page.waitForTimeout(150); let q = null; for (const fx of [.15, .25, .1, .6]) for (const fy of [.8, .2, .6]) { const x = b2.x + b2.width * fx, y = b2.y + b2.height * fy; if (!q && await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id === 'cvMain', [x, y])) q = [x, y]; } if (q) await page.mouse.click(q[0], q[1]); await page.waitForTimeout(80); }
+    const m = await v(); await page.keyboard.press('Escape'); return m.meas === 2 ? true : '끌기 추가 후 두 번 클릭 측정이 안 됨 (' + m.meas + ')';
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
