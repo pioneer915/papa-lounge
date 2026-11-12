@@ -242,7 +242,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   });
 
   // 6-9. 보조 차트(MACD·RSI·CCI·추세전환)에 매수·매도 깜빡임 표시
-  await check('보조 차트 · 매수·매도 깜빡임 표시 · 켜기/끄기', async () => {
+  await check('깜빡임 · 보조 차트 표시 · 버튼 하나로 전체 끄기/켜기', async () => {
     await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
     const n = await page.evaluate(() => __t.sigs()); if (!n) return '예시 데이터에 매수·매도 표시가 없어 확인 불가';
     for (const sb of ['MACD', 'RSI', 'CCI', 'TREND']) {
@@ -253,6 +253,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#btnSubMk'); await page.waitForTimeout(80);
     const off = [await page.$$eval('#subMarks .smk', a => a.length), await page.$eval('#btnSubMk', e => e.textContent)];
     if (off[0] !== 0 || !off[1].includes('꺼짐')) return `끄기 버튼: 표시 ${off[0]}개 · "${off[1]}"`;
+    const still = await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => getComputedStyle(e).animationName !== 'none' && e.getClientRects().length).map(e => e.id || e.className));
+    if (still.length) return '깜빡임 꺼짐인데 아직 깜빡이는 곳: ' + still.slice(0, 4).join(', ');
+    const vb = await page.$eval('.verdict > *', e => getComputedStyle(e).animationName); if (vb !== 'none') return '판정 상자가 계속 깜빡임';
+    await page.reload(); await page.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0); await page.waitForTimeout(300);
+    const rl = await page.evaluate(() => [document.querySelector('#btnSubMk').textContent, document.documentElement.classList.contains('noblink'), document.querySelectorAll('#subMarks .smk').length, getComputedStyle(document.querySelector('.verdict > *')).animationName]);
+    if (rl[0] !== '깜빡임 꺼짐' || !rl[1] || rl[2] || rl[3] !== 'none') return '다시 켠 뒤 꺼짐 유지 안 됨: ' + JSON.stringify(rl);
+    await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
     await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(80); if (await page.$$eval('#subMarks .smk', a => a.length)) return '꺼둔 뒤 다른 지표에서 다시 나타남';
     await page.click('#btnSubMk'); await page.waitForTimeout(80); if ((await page.$$eval('#subMarks .smk', a => a.length)) !== n) return '다시 켜도 안 나타남';
     await page.click('#subTabs [data-sub="MACD"]'); return true;

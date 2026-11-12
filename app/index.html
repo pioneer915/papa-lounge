@@ -123,6 +123,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .minmenu{position:fixed;z-index:70;display:grid;grid-template-columns:repeat(4,auto);gap:4px;padding:6px;background:var(--panel);border:1px solid var(--neon-buy);border-radius:8px}
 .minmenu button{padding:5px 10px;font-size:12.5px} .minmenu button[aria-pressed="true"]{background:var(--neon-buy);color:#03140a;border-color:var(--neon-buy)}
 /* 보조 차트(MACD·RSI·CCI·추세전환) 매수·매도 깜빡임 표시 */
+.noblink .verdict>*,.noblink .fbtable .blink,.noblink .smk{animation:none!important}
 .smarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .mkbtn{font-size:12.5px;padding:5px 10px;color:var(--neon-red);border-color:var(--neon-red)} .mkbtn[aria-pressed="true"]{color:var(--neon-buy);border-color:var(--neon-buy)}
 .smk{position:absolute;top:0;bottom:0;width:0;animation:gniBlink 2.2s ease-in-out infinite}
@@ -351,7 +352,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
             <div class="tabs" id="subTabs" role="group" aria-label="보조지표">
             <button type="button" data-sub="MACD" aria-pressed="true">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button>
           </div>
-            <button type="button" class="mkbtn" id="btnSubMk" aria-pressed="true" title="보조 차트의 매수·매도 깜빡임 표시 켜기/끄기">▲▼ 깜빡임 켜짐</button>
+            <button type="button" class="mkbtn" id="btnSubMk" aria-pressed="true" title="화면의 모든 깜빡임 켜기/끄기 (보조 차트 ▲▼ 표시 · 전략 신호 판정 상자 · 예상선 신뢰율)">깜빡임 켜짐</button>
           </div>
         </div>
         <div class="chartbox" id="subBox"><canvas id="cvSub"></canvas><div class="smarks" id="subMarks"></div><div class="vline" id="vlSub" hidden><span class="vval" id="vlVal"></span></div></div>
@@ -2103,7 +2104,8 @@ function openMinMenu(){const m=$('#minMenu'),b=$('#tfMin').getBoundingClientRect
   m.innerHTML=MINS.map(n=>`<button type="button" data-min="${n}" role="menuitem" aria-pressed="${tf==='N'&&n===minN}">${n}분</button>`).join('');
   m.hidden=false;m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,b.left))+'px';m.style.top=(b.bottom+4)+'px'}
 $('#tfTabs').addEventListener('click',e=>{const t=e.target.dataset.tf;if(!t)return;if(t==='N'){const m=$('#minMenu');if(m.hidden)openMinMenu();else m.hidden=true;return}$('#minMenu').hidden=true;setTf(t)});
-function syncSubMk(){const b=$('#btnSubMk');b.setAttribute('aria-pressed',String(subMk));b.textContent=subMk?'▲▼ 깜빡임 켜짐':'▲▼ 깜빡임 꺼짐'}syncSubMk();
+// 버튼 하나로 화면 전체 깜빡임: 보조 차트 ▲▼ 숨김 + 판정 상자·예상선 신뢰율 깜빡임 멈춤 (대표님 결정 2026-11-12)
+function syncSubMk(){const b=$('#btnSubMk');b.setAttribute('aria-pressed',String(subMk));b.textContent=subMk?'깜빡임 켜짐':'깜빡임 꺼짐';document.documentElement.classList.toggle('noblink',!subMk)}syncSubMk();
 $('#zoomTabs').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset.z;if(d)setZoom(d)});
 $('#btnCap').addEventListener('click',()=>captureChart());
 function syncStrat(){const o=stratOpts();document.querySelectorAll('#stModeTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===o.mode)));const u=$('#btnUpSell');u.setAttribute('aria-pressed',String(o.upSell));u.textContent=o.upSell?'상방 매도 켜짐':'상방 매도 꺼짐'}
