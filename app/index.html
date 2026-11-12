@@ -179,6 +179,8 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .checks{display:grid;gap:10px}
 .pnote{margin:4px 0 0;padding-left:20px;font-size:12px;line-height:1.7;display:grid;gap:1px;color:var(--muted)} .pnote b{color:var(--neon-buy);font-weight:700}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
+/* 대표님 결정 2026-11-12: 관련 뉴스·연결 진단·텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
+section[data-sec="nw"] h2,section[data-sec="dg"] h2,section[data-sec="tg"] h2,section[data-sec="memo"] h2,section[data-sec="fg"] h2{color:#fff}
 .ckchips{display:flex;flex-wrap:wrap;gap:6px}
 .ckchip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)} .ckchip b{color:var(--ink);font-weight:700;margin-left:2px}
 .ckchip.buy.hot{border-color:var(--neon-buy);color:var(--neon-buy)} .ckchip.buy.hot b{color:var(--neon-buy)}

@@ -539,10 +539,12 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   });
 
   // 11. 디자인 규칙 · 번짐 없음, 제목 네온 그린
-  await check('디자인 · 번짐 없음 · 제목·환율·종목명·충족·설명 네온 그린 · 미충족 네온 레드', () => page.evaluate(() => {
+  await check('디자인 · 번짐 없음 · 제목(5개 흰색·나머지 네온 그린)·환율·종목명·충족·설명 · 미충족 네온 레드', () => page.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '.' + e.className)).join(', ');
-    const c = getComputedStyle(document.querySelector('h2')).color; if (c !== 'rgb(57, 255, 136)') return '제목 색 ' + c;
+    const c = getComputedStyle(document.querySelector('section[data-sec="st"] h2')).color; if (c !== 'rgb(57, 255, 136)') return '제목 색 ' + c;
+    for (const k of ['nw', 'dg', 'tg', 'memo', 'fg']) { const w = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (w !== 'rgb(255, 255, 255)') return `${k} 제목이 흰색 아님: ${w}`; }
+    for (const k of ['pf', 'sc', 'wl', 'tgt', 'sim', 'bt', 'tc']) { const g = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (g !== 'rgb(57, 255, 136)') return `${k} 제목이 초록 아님: ${g}`; }
     const col = q => { const e = document.querySelector(q); return e ? getComputedStyle(e).color : 'none'; };
     if (col('#fx') !== 'rgb(57, 255, 136)' || col('#qName') !== 'rgb(57, 255, 136)') return `환율 ${col('#fx')} · 종목명 ${col('#qName')} (네온 그린이어야 함)`;
     if (document.querySelector('#btnQuery').textContent.trim() !== '시세 조회') return '조회 버튼 문구: ' + document.querySelector('#btnQuery').textContent;
