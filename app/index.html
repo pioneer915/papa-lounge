@@ -9,7 +9,7 @@
    Neon is drawn crisp: thin bright core + 1px tube edge, glow kept to ≤2px so nothing bleeds. */
 :root{
   --bg:#06080b; --panel:#0c1015; --panel2:#121820; --ink:#e8f1f5; --muted:#8696a3; --line:#1d2731;
-  --neon-buy:#39ff88; --neon-red:#ff3355; --neon-sell:#2fb8ff; --neon-cur:#ffffff; --neon-pink:#ff4fd8; --neon-yellow:#ffe14d; --neon-violet:#a07cff; --neon-orange:#ff9f43; --tr-line:#ff7ad9; --tr-curve:#5b8cff; --tr-trade:#2ee6d6; --tr-hi:#39ff88; --tr-lo:#39ff88; --fx:#f2c94c; --fc:#7ee8ff; --fx-tr:#ffe9a8;
+  --neon-buy:#39ff88; --neon-red:#ff3355; --neon-sell:#2fb8ff; --neon-cur:#ffffff; --neon-pink:#ff4fd8; --neon-yellow:#ffe14d; --neon-violet:#a07cff; --neon-orange:#ff9f43; --tr-line:#ff7ad9; --tr-curve:#5b8cff; --tr-trade:#2ee6d6; --tr-hi:#39ff88; --tr-lo:#39ff88; --div-up:#ffe600; --div-dn:#c46bff; --fx:#f2c94c; --fc:#7ee8ff; --fx-tr:#ffe9a8;
   --brass:#39ff88; --brass-soft:#0c2418; --up:#ff4d6d; --down:#2fb8ff; --warn:#ffd23f; --ok:#39ff88;
   --c1:#39ff88; --c2:#2fb8ff; --c3:#ffffff; --c4:#ff4fd8; --c5:#ffe14d; --c6:#a07cff;
   --f-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
@@ -124,6 +124,9 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .minmenu button{padding:5px 10px;font-size:12.5px} .minmenu button[aria-pressed="true"]{background:var(--neon-buy);color:#03140a;border-color:var(--neon-buy)}
 /* 보조 차트(MACD·RSI·CCI·추세전환) 매수·매도 깜빡임 표시 */
 .noblink .verdict>*,.noblink .fbtable .blink,.noblink .smk{animation:none!important}
+.dvg{animation:gniBlink 2.2s ease-in-out infinite}
+.noblink .dvg{animation:none!important}
+@media (prefers-reduced-motion:reduce){.dvg{animation:none}}
 .smarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .mkbtn{font-size:12.5px;padding:5px 10px;color:var(--neon-red);border-color:var(--neon-red)} .mkbtn[aria-pressed="true"]{color:var(--neon-buy);border-color:var(--neon-buy)}
 .smk{position:absolute;top:0;bottom:0;width:0;animation:gniBlink 2.2s ease-in-out infinite}
@@ -338,11 +341,12 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <small class="muted" id="pxNote"></small>
           </div>
           <div class="legend" id="chartLegend" title="항목을 누르면 차트에서 숨기거나 다시 보입니다">
-            <div class="lgg"><em>봉</em><span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span></div><div class="lgg"><em>신호</em><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span></div><div class="lgg"><em>가격</em><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span></div><div class="lgg"><em>선</em><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span></div><div class="lgg" id="lggTr"><em>추세</em><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span></div><div class="lgg"><em>예상·환율</em><span data-lg="fc" title="지금 시스템의 곡선추세를 이어 그린 향후 예상 경로 (참고선 · 실제 예측 아님)"><i style="background:var(--fc)"></i>예상경로</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span></div>
+            <div class="lgg"><em>봉</em><span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span></div><div class="lgg"><em>신호</em><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span><span data-lg="dv" title="상승 다이버전스(노랑): 주가는 더 낮은 저점, 지표는 더 높은 저점 · 하락 다이버전스(보라): 주가는 더 높은 고점, 지표는 더 낮은 고점 — MACD·RSI·CCI 탭 기준"><i style="background:linear-gradient(90deg,var(--div-up) 50%,var(--div-dn) 50%)"></i>다이버전스</span></div><div class="lgg"><em>가격</em><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span></div><div class="lgg"><em>선</em><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span></div><div class="lgg" id="lggTr"><em>추세</em><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span></div><div class="lgg"><em>예상·환율</em><span data-lg="fc" title="지금 시스템의 곡선추세를 이어 그린 향후 예상 경로 (참고선 · 실제 예측 아님)"><i style="background:var(--fc)"></i>예상경로</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span></div>
           </div>
         </div>
         <div class="chartbox" id="chartBox">
           <canvas id="cvMain"></canvas>
+          <svg class="overlay" id="dvMain"></svg>
           <svg class="overlay" id="ov"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"></path></marker></defs></svg>
           <div class="tip" id="tip" hidden></div>
           <div class="vline" id="vlMain" hidden></div>
@@ -355,7 +359,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
             <button type="button" class="mkbtn" id="btnSubMk" aria-pressed="true" title="화면의 모든 깜빡임 켜기/끄기 (보조 차트 ▲▼ 표시 · 전략 신호 판정 상자 · 예상선 신뢰율)">깜빡임 켜짐</button>
           </div>
         </div>
-        <div class="chartbox" id="subBox"><canvas id="cvSub"></canvas><div class="smarks" id="subMarks"></div><div class="vline" id="vlSub" hidden><span class="vval" id="vlVal"></span></div></div>
+        <div class="chartbox" id="subBox"><canvas id="cvSub"></canvas><svg class="overlay" id="dvSub"></svg><div class="smarks" id="subMarks"></div><div class="vline" id="vlSub" hidden><span class="vval" id="vlVal"></span></div></div>
       </section>
 
       <section class="panel" data-sec="tc">
@@ -1255,14 +1259,15 @@ async function captureChart(){if(!cur||!geo)return;
   x.font=`${P(12)}px ${css('--f-mono')}`;x.fillStyle=css('--muted');x.fillText(`${cur.sym} · ${tfl} · ${$('#qPrice').textContent} · ${stamp}`,P(8),P(36));
   x.drawImage(m,0,head);
   // 라벨 연결선·측정선 (SVG)
-  try{const sv=$('#ov').cloneNode(true);sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('width',mr.width);sv.setAttribute('height',mr.height);
-    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await img.decode();x.drawImage(img,0,head,W,P(mr.height))}catch(e){}
+  const svgImg=async(id,y0,bw,bh)=>{try{const sv=$(id).cloneNode(true);sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('width',bw);sv.setAttribute('height',bh);
+    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await img.decode();x.drawImage(img,0,y0,W,P(bh))}catch(e){}};
+  await svgImg('#ov',head,mr.width,mr.height);await svgImg('#dvMain',head,mr.width,mr.height);
   // 차트 라벨(최고·최저·현재가·매수·매도·측정)
   const box=(el,oy,base)=>{const q=el.getBoundingClientRect(),cs=getComputedStyle(el);if(cs.visibility==='hidden'||el.hidden||!q.width)return;
     const X0=P(q.left-base.left),Y0=oy+P(q.top-base.top),bw=P(q.width),bh=P(q.height);x.fillStyle='#03060a';x.fillRect(X0,Y0,bw,bh);x.strokeStyle=cs.borderTopColor||cs.color;x.lineWidth=r;x.strokeRect(X0+r/2,Y0+r/2,bw-r,bh-r);
     x.fillStyle=cs.color;x.font=`${cs.fontWeight} ${P(parseFloat(cs.fontSize))}px ${cs.fontFamily}`;const lines=el.innerText.split('\n').filter(Boolean);lines.forEach((ln,k)=>x.fillText(ln,X0+P(6),Y0+bh*(k+.5)/lines.length))};
   document.querySelectorAll('#chartBox .clabel,#chartBox .mlabel').forEach(el=>box(el,head,mr));
-  const sy=head+m.height+gap;x.drawImage(sb,0,sy);
+  const sy=head+m.height+gap;x.drawImage(sb,0,sy);await svgImg('#dvSub',sy,sr.width,sr.height);
   document.querySelectorAll('#subMarks .smk').forEach(el=>{const q=el.getBoundingClientRect(),cs=getComputedStyle(el),X0=P(q.left-sr.left);x.strokeStyle=cs.color;x.fillStyle=cs.color;x.globalAlpha=.6;x.setLineDash([P(3),P(3)]);x.beginPath();x.moveTo(X0+.5,sy);x.lineTo(X0+.5,sy+sb.height);x.stroke();x.setLineDash([]);x.globalAlpha=1;
     x.font=`${P(12)}px sans-serif`;x.textAlign='center';x.fillText(el.classList.contains('buy')?'▲':'▼',X0,el.classList.contains('buy')?sy+sb.height-P(7):sy+P(19));x.textAlign='left'});
   x.font=`${P(11)}px ${css('--f-mono')}`;x.fillStyle=css('--muted');x.fillText('GNI PAPA TRADING LOUNGE · 참고용 화면 (투자 판단의 책임은 본인에게 있음)',P(8),H-foot/2);
@@ -1372,6 +1377,28 @@ x.strokeStyle=C.muted;x.lineWidth=1.2;x.beginPath();let st=false;for(let i=off;i
   geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,I.b.length-N0),fc,F};hideHover();syncZoom();
   renderSub();positionLabels();drawMeasure();
 }
+// 다이버전스 (대표님 요청 2026-11-12): 가격 저점·고점(양쪽 4봉보다 낮은/높은 봉, 확정된 것만)을 이어 보고 지표와 방향이 엇갈리면 표시
+// 상승: 가격 저점↓ 지표 저점↑ (지표가 기준선 아래) · 하락: 가격 고점↑ 지표 고점↓ (지표가 기준선 위) · 두 점 간격 5~60봉
+function findDiv(I,off,sb){const S=sb==='MACD'?I.macd.h:sb==='RSI'?I.rsi:sb==='CCI'?I.cci:null;if(!S)return[];
+  const k=4,n=I.b.length,lows=[],highs=[],mid=sb==='RSI'?50:0,out=[];
+  for(let i=Math.max(off,k);i<n-k;i++){let lo=true,hi=true;for(let j=1;j<=k;j++){if(I.b[i].l>I.b[i-j].l||I.b[i].l>=I.b[i+j].l)lo=false;if(I.b[i].h<I.b[i-j].h||I.b[i].h<=I.b[i+j].h)hi=false}if(lo)lows.push(i);if(hi)highs.push(i)}
+  const ext=(i,mn)=>{let b=i;for(let j=Math.max(0,i-2);j<=Math.min(n-1,i+2);j++)if(S[j]!=null&&(S[b]==null||(mn?S[j]<S[b]:S[j]>S[b])))b=j;return b};
+  for(let a=1;a<lows.length;a++){const i1=lows[a-1],i2=lows[a],g=i2-i1;if(g<5||g>60)continue;const j1=ext(i1,true),j2=ext(i2,true),v1=S[j1],v2=S[j2];
+    if(v1!=null&&v2!=null&&I.b[i2].l<I.b[i1].l&&v2>v1&&v1<mid)out.push({type:'bull',i1,i2,j1,j2,p1:I.b[i1].l,p2:I.b[i2].l,v1,v2})}
+  for(let a=1;a<highs.length;a++){const i1=highs[a-1],i2=highs[a],g=i2-i1;if(g<5||g>60)continue;const j1=ext(i1,false),j2=ext(i2,false),v1=S[j1],v2=S[j2];
+    if(v1!=null&&v2!=null&&I.b[i2].h>I.b[i1].h&&v2<v1&&v1>mid)out.push({type:'bear',i1,i2,j1,j2,p1:I.b[i1].h,p2:I.b[i2].h,v1,v2})}
+  return out.sort((a,b)=>a.i2-b.i2)}
+function drawDiv(dv,Ys){const NS='http://www.w3.org/2000/svg',mk=(tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);return e};
+  const sm=$('#dvSub'),mm=$('#dvMain');sm.innerHTML='';mm.innerHTML='';if(!geo)return;const{X,Y,T,ph}=geo,sh=$('#cvSub').getBoundingClientRect().height;
+  for(const d of dv){const col=css(d.type==='bull'?'--div-up':'--div-dn'),g1=mk('g',{class:'dvg dv-'+d.type}),g2=mk('g',{class:'dvg dv-'+d.type});
+    const x1=X(d.i1),x2=X(d.i2),sx1=X(d.j1),sx2=X(d.j2);
+    g1.appendChild(mk('rect',{x:Math.min(sx1,sx2),y:0,width:Math.max(2,Math.abs(sx2-sx1)),height:sh,fill:col,'fill-opacity':.09}));
+    g1.appendChild(mk('line',{x1:sx1,y1:Ys(d.v1),x2:sx2,y2:Ys(d.v2),stroke:col,'stroke-width':2.2,'stroke-dasharray':'6 4'}));
+    for(const[xx,yy]of[[sx1,Ys(d.v1)],[sx2,Ys(d.v2)]])g1.appendChild(mk('circle',{cx:xx,cy:yy,r:3.2,fill:col}));
+    const tx=mk('text',{x:sx2+5,y:d.type==='bull'?Math.min(sh-4,Ys(d.v2)+14):Math.max(10,Ys(d.v2)-6),fill:col,'font-size':'10.5','font-family':'IBM Plex Mono, monospace','font-weight':'700'});tx.textContent=d.type==='bull'?'상승 다이버전스':'하락 다이버전스';g1.appendChild(tx);sm.appendChild(g1);
+    const py1=Y(d.p1),py2=Y(d.p2),off=d.type==='bull'?8:-8;
+    g2.appendChild(mk('line',{x1,y1:py1+off,x2,y2:py2+off,stroke:col,'stroke-width':2.2,'stroke-dasharray':'6 4'}));
+    for(const[xx,yy]of[[x1,py1+off],[x2,py2+off]])g2.appendChild(mk('circle',{cx:xx,cy:yy,r:3.2,fill:col}));mm.appendChild(g2)}}
 function renderSub(){
   const{I,off,N,X,L,pw}=geo;const{x,w,h}=setupCanvas($('#cvSub'));
   const C={muted:css('--muted'),line:css('--line'),up:css('--up'),down:css('--down'),brass:css('--neon-yellow'),ink:css('--ink')};
@@ -1405,6 +1432,7 @@ function renderSub(){
     series=[];
   }
   for(const[s,col]of series){x.strokeStyle=col;x.lineWidth=sub==='MACD'?1.7:1.5;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
+  geo.dv=HID.has('dv')?[]:findDiv(I,off,sub);drawDiv(geo.dv,Y);
   $('#subMarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
   x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (상승 빨강 · 하락 파랑)':'CCI 20',L+4,2);
 }

@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),geoDv:()=>geo&&geo.dv,run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -316,7 +316,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const g = [...document.querySelectorAll('#chartLegend .lgg > em')].map(e => e.textContent).join(',');
     if (g !== '봉,신호,가격,선,추세,예상·환율') return '묶음: ' + g;
     if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 16) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 17) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
@@ -357,6 +357,34 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (na1.join(',') !== '일봉 MACD 바닥,월봉 MACD,주봉 MACD 필터,주봉 고점 둔화 축소') return '역추세형 사용 안 함 줄: ' + na1.join(',');
     if (na2.join(',') !== 'MACD 역추세 분할 매수,MACD 역추세 분할 매도') return '확인형 사용 안 함 줄: ' + na2.join(',');
     return cmp === 3 ? true : `백테스트 방식 비교 ${cmp}줄`;
+  });
+
+  // 6-14. 다이버전스: 계산(가짜 데이터) · 보조 차트·위 차트 표시 · 색 · 깜빡임 · 범례 끄기
+  await check('다이버전스 표시', async () => {
+    const u = await page.evaluate(() => {
+      // 가격: 두 번째 저점이 더 낮음 / 지표: 두 번째 저점이 더 높음 → 상승 다이버전스 1개. 고점은 반대 → 하락 다이버전스 1개
+      const low = [], high = [], ind = []; for (let i = 0; i < 80; i++) { low.push(100); high.push(110); ind.push(50); }
+      low[20] = 90; ind[20] = 20; low[40] = 85; ind[40] = 30;          // 상승
+      high[55] = 130; ind[55] = 80; high[70] = 135; ind[70] = 70;      // 하락
+      const I = { b: low.map((l, i) => ({ l, h: high[i], c: (l + high[i]) / 2 })), rsi: ind, macd: { h: ind.map(v => v - 50) }, cci: ind.map(v => (v - 50) * 4) };
+      return ['RSI', 'MACD', 'CCI', 'TREND'].map(sb => __t.findDiv(I, 0, sb).map(d => d.type + ':' + d.i1 + '-' + d.i2).join(','));
+    });
+    if (u[0] !== 'bull:20-40,bear:55-70' || u[1] !== u[0] || u[2] !== u[0] || u[3] !== '') return '계산 이상: ' + u.join(' | ');
+    await page.click('#tfTabs [data-tf="D"]');
+    for (const sb of ['MACD', 'RSI', 'CCI']) {
+      await page.click(`#subTabs [data-sub="${sb}"]`); await page.waitForTimeout(120);
+      const r = await page.evaluate(() => { const dv = __t.geoDv() || []; const s = document.querySelectorAll('#dvSub .dvg'), m = document.querySelectorAll('#dvMain .dvg');
+        const up = document.querySelector('.dv-bull line'), dn = document.querySelector('.dv-bear line'), a = document.querySelector('#dvSub .dvg');
+        return { n: dv.length, s: s.length, m: m.length, up: up && up.getAttribute('stroke'), dn: dn && dn.getAttribute('stroke'), an: a ? getComputedStyle(a).animationName : '' }; });
+      if (!r.n) return `${sb}: 예시 데이터에서 다이버전스를 하나도 못 찾음`;
+      if (r.s !== r.n || r.m !== r.n) return `${sb}: 표시 수 이상 ${JSON.stringify(r)}`;
+      if ((r.up && r.up !== '#ffe600') || (r.dn && r.dn !== '#c46bff') || r.an !== 'gniBlink') return `${sb}: 색·깜빡임 이상 ${JSON.stringify(r)}`;
+    }
+    await page.click('#subTabs [data-sub="TREND"]'); await page.waitForTimeout(100);
+    if (await page.$$eval('#dvSub .dvg, #dvMain .dvg', a => a.length)) return '추세전환 탭에서 다이버전스가 남아 있음';
+    await page.click('#subTabs [data-sub="RSI"]'); await page.click('#chartLegend [data-lg="dv"]'); await page.waitForTimeout(100);
+    const off = await page.$$eval('#dvSub .dvg, #dvMain .dvg', a => a.length); await page.click('#chartLegend [data-lg="dv"]'); await page.click('#subTabs [data-sub="MACD"]');
+    return off ? '범례로 꺼도 남아 있음' : true;
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
