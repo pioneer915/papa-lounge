@@ -140,7 +140,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .mclose{position:absolute;top:2px;right:2px;border:0;background:transparent;color:var(--muted);padding:0 6px;font-size:15px;line-height:1.2}
 .mclose:hover{color:var(--ink)}
 #cvMain{cursor:crosshair}
-.clabel.cur{color:var(--neon-cur)} .clabel.buy{color:var(--neon-buy)} .clabel.sell{color:var(--neon-sell)} .clabel.fc{color:var(--fc)}
+.clabel.cur{color:var(--neon-cur)} .clabel.buy{color:var(--neon-buy)} .clabel.sell{color:var(--neon-sell)} .clabel.fc{color:var(--fc)} .clabel{max-width:calc(100% - 8px)} .clabel.fc{white-space:normal}
 .vline{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--neon-cur);opacity:.7;pointer-events:none;z-index:1}
 .vval{position:absolute;top:4px;left:6px;font-family:var(--f-mono);font-size:11px;white-space:normal;width:max-content;max-width:min(560px,70vw);background:#03060a;color:var(--neon-cur);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
 .vval.flip{left:auto;right:6px}
@@ -1455,6 +1455,12 @@ function renderSub(){
 
 /* draggable labels with arrow connectors */
 function labelKey(){return cur.sym+'|'+tf}
+// 예상경로 기간 글자: 현재가(마지막 봉) → 끝점까지 · 일봉은 평일 기준 거래일, 주봉·월봉은 달력, 분봉은 봉 수
+function fcSpan(d0,F){const d=new Date(d0.slice(0,10)+'T00:00:00'),f=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`;
+  if(tf==='N')return `${F}봉 후`;
+  if(tf==='W'){d.setDate(d.getDate()+7*F);return `${F}주 후 ~${f(d)}`}
+  if(tf==='M'){d.setMonth(d.getMonth()+F);return `${F}개월 후 ~${f(d)}`}
+  for(let k=0;k<F;){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)k++}return `${F}거래일 후 ~${f(d)}`}
 function positionLabels(){
   const box=$('#chartBox');box.querySelectorAll('.clabel').forEach(e=>e.remove());
   const ov=$('#ov');ov.querySelectorAll('line,g.pulse').forEach(e=>e.remove());
@@ -1467,7 +1473,7 @@ function positionLabels(){
   if(geoHL&&!HID.has('hl')){const g=geoHL; // 최고·최저: 드래그·크기 조절, 끌지 않고 누르면 숨김
     if(!HID.has('hlHi'))items.push({k:'hi',cls:'hl',ax:X(g.hiI),ay:Y(g.hv),txt:`최고 ${fmtPx(g.hv,m)} · 현재 ${g.dn.toFixed(1)}%`,def:[-90,-40],hide:'hlHi'});
     if(!HID.has('hlLo'))items.push({k:'lo',cls:'hl',ax:X(g.loI),ay:Y(g.lv),txt:`최저 ${fmtPx(g.lv,m)} · 현재 ${g.up>=0?'+':''}${g.up.toFixed(1)}%`,def:[-90,24],hide:'hlLo'})}
-  if(geo.fc&&geo.fc.ev!=null)items.push({k:'fc',cls:'fc',ax:X(n+geo.F),ay:Y(geo.fc.ev),txt:`예상 ${fmtPx(geo.fc.ev,m)} (${geo.fc.pc>=0?'+':''}${geo.fc.pc.toFixed(1)}%)`,def:[-175,-40]});
+  if(geo.fc&&geo.fc.ev!=null)items.push({k:'fc',cls:'fc',ax:X(n+geo.F),ay:Y(geo.fc.ev),txt:`예상 ${fmtPx(geo.fc.ev,m)} (${geo.fc.pc>=0?'+':''}${geo.fc.pc.toFixed(1)}% · ${fcSpan(I.b[n].d,geo.F)})`,def:[-230,-40]}); // % = 현재가 → 예상경로 끝점
   const saved=labelPos[labelKey()]||{};const W=box.clientWidth,H=$('#cvMain').clientHeight;const placed=[];
   for(const it of items){
     const el=document.createElement('div');el.className='clabel '+it.cls;el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',it.txt+' 라벨, 방향키로 이동, +/- 키로 크기 조절');

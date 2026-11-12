@@ -391,9 +391,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   // 6-15. 예상경로 끝 값 라벨: 다른 라벨처럼 끌어 옮기기·크기 조절·저장·범례로 숨김
   await check('예상경로 라벨 · 끌기·크기 조절', async () => {
     await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(150);
-    const el = await page.$('#chartBox .clabel.fc'); if (!el) return '예상경로 라벨이 없음';
-    const t = await el.textContent(); if (!/^예상 .+ \([+-]\d+\.\d%\)/.test(t)) return '라벨 글자: ' + t;
-    await el.scrollIntoViewIfNeeded(); const b0 = await el.boundingBox();
+    const el0 = await page.$('#chartBox .clabel.fc'); if (!el0) return '예상경로 라벨이 없음';
+    const t = await el0.textContent(); if (!/^예상 .+ \([+-]\d+\.\d% · 31주 후 ~\d{4}-\d\d\)/.test(t)) return '라벨 글자: ' + t;
+    for (const [tt, re] of [['D', /50거래일 후 ~\d{4}-\d\d/], ['M', /24개월 후 ~\d{4}-\d\d/]]) { await page.click(`#tfTabs [data-tf="${tt}"]`); await page.waitForTimeout(120); const x = await page.$eval('#chartBox .clabel.fc', e => e.textContent).catch(() => ''); if (!re.test(x)) return `${tt} 기간 글자: ${x}`; }
+    await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(120);
+    const el2 = await page.$('#chartBox .clabel.fc'); await el2.scrollIntoViewIfNeeded(); const el = el2; const b0 = await el.boundingBox();
     await page.mouse.move(b0.x + 12, b0.y + b0.height / 2); await page.mouse.down(); await page.mouse.move(b0.x - 120, b0.y + 70, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(80);
     const e1 = await page.$('#chartBox .clabel.fc'), b1 = await e1.boundingBox(); if (Math.abs(b1.x - b0.x) < 50 || Math.abs(b1.y - b0.y) < 30) return `끌어도 안 움직임 (${Math.round(b1.x - b0.x)},${Math.round(b1.y - b0.y)})`;
     const rz = await e1.$('.rz'), rb = await rz.boundingBox(); await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2); await page.mouse.down(); await page.mouse.move(rb.x + 60, rb.y + 25, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(80);
