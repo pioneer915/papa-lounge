@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -559,6 +559,31 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (r.cols.some(c => c !== 'rgb(255, 77, 109)' && c !== 'rgb(47, 184, 255)')) return '등락 색 이상';
     await page.click('[data-collapse="mk"]'); const hid = await page.$eval('#mkGrid', e => e.hidden); await page.click('[data-collapse="mk"]');
     return hid ? true : '간략히 안 됨';
+  });
+
+  // 6-24. 관련 뉴스: 구글(한·영)·야후·네이버 기사 목록 + 영문 제목 한국어 번역 (가짜 응답으로 점검)
+  await check('관련 뉴스 · 기사 목록 · 한국어 번역', async () => {
+    const H = { 'access-control-allow-origin': '*' }, T = n => new Date(Date.now() - n * 60000).toUTCString();
+    const rss = items => `<?xml version="1.0"?><rss><channel>${items.map(([t, m, src]) => `<item><title>${t}</title><link>https://ex.com/${encodeURIComponent(t)}</link><pubDate>${T(m)}</pubDate><source url="https://s">${src}</source></item>`).join('')}</channel></rss>`;
+    await page.route('https://news.google.com/rss/**', r => { const u = r.request().url(); const ko = u.includes('hl=ko');
+      r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/xml' }, body: ko ? rss([['큐엘디 주가 급등 - 한국경제', 30, '한국경제'], ['나스닥 반등에 레버리지 ETF 강세 - 매일경제', 300, '매일경제']]) : rss([['Nasdaq rallies as chip stocks jump - Reuters', 10, 'Reuters'], ['Leveraged ETFs see record inflows - Bloomberg', 120, 'Bloomberg']]) }); });
+    await page.route('https://query1.finance.yahoo.com/v1/finance/search**', r => r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ news: [{ title: 'QLD hits new high', link: 'https://y.com/1', providerPublishTime: Math.floor(Date.now() / 1000) - 60 * 5, publisher: 'Yahoo' }, { title: 'Nasdaq rallies as chip stocks jump', link: 'https://y.com/dup', providerPublishTime: Math.floor(Date.now() / 1000) - 60 * 11, publisher: 'X' }] }) }));
+    await page.route('https://translate.googleapis.com/**', r => { const q = decodeURIComponent(new URL(r.request().url()).searchParams.get('q')); const lines = q.split('\n').map(x => '[번역] ' + x);
+      r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify([lines.map((x, i) => [x + (i < lines.length - 1 ? '\n' : ''), 'o'])]) }); });
+    await page.route('https://m.stock.naver.com/api/news/**', r => r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify([{ items: [{ officeId: '015', articleId: '0005000001', officeName: '한국경제', datetime: '202611121530', title: '삼성전자 &quot;HBM&quot; 공급 확대' }] }]) }));
+    await page.fill('#q', 'QLD'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
+    await page.evaluate(async () => { window.__NEWS_TEST = true; await __t.news(); });
+    const us = await page.$$eval('#news > a', a => a.map(e => [e.querySelector('b').textContent, e.querySelector('.nsrc').textContent, !!e.querySelector('.ntr')]));
+    if (us.length !== 5) return `미국 종목 기사 ${us.length}건 (중복 제거 후 5건이어야 함): ` + JSON.stringify(us);
+    if (us[0][0] !== '[번역] QLD hits new high' || us[0][1] !== '야후' || !us[0][2]) return '최신순·번역 이상: ' + JSON.stringify(us[0]);
+    if (!us.some(x => x[0] === '큐엘디 주가 급등' && !x[2])) return '한국어 기사(번역 안 함) 이상';
+    await page.fill('#q', '삼성전자'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
+    await page.evaluate(async () => { await __t.news(); });
+    const kr = await page.$$eval('#news > a', a => a.map(e => [e.querySelector('b').textContent, e.querySelector('.nsrc').textContent, e.getAttribute('href')]));
+    await page.evaluate(() => { window.__NEWS_TEST = false; }); for (const u of ['https://news.google.com/rss/**', 'https://query1.finance.yahoo.com/v1/finance/search**', 'https://translate.googleapis.com/**', 'https://m.stock.naver.com/api/news/**']) await page.unroute(u);
+    const nv = kr.find(x => x[1] === '네이버'); if (!nv || nv[0] !== '삼성전자 "HBM" 공급 확대' || nv[2] !== 'https://n.news.naver.com/mnews/article/015/0005000001') return '네이버 기사 이상: ' + JSON.stringify(kr);
+    await page.fill('#q', 'QLD'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
+    const pv = await page.$eval('#news', e => e.textContent); return /바탕화면 앱에서 표시/.test(pv) ? true : '웹 미리보기 안내 이상';
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
