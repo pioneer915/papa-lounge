@@ -412,8 +412,8 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       </section>
 
       <section class="panel" data-sec="bb">
-        <div class="row between"><h2>곡선추세 띠 매매 백테스트 (일봉)</h2><div class="row"><small id="bbSum"></small><button type="button" class="ghost collapse-btn" data-collapse="bb">간략히</button></div></div>
-        <div class="row" data-body="bb" style="gap:8px;flex-wrap:wrap"><div class="tabs" id="bbTabs" role="group" aria-label="백테스트 기간"><button type="button" data-y="1">1년</button><button type="button" data-y="2">2년</button><button type="button" data-y="3">3년</button><button type="button" data-y="5">5년</button><button type="button" data-y="0">전체</button><button type="button" data-y="c">직접 입력</button></div><span class="row" id="bbCustom" style="gap:6px" hidden><input type="date" id="bbFrom" aria-label="시작일"><span class="muted">~</span><input type="date" id="bbTo" aria-label="종료일"><button type="button" id="bbApply" class="ghost">적용</button></span><small class="muted" id="bbRange"></small></div>
+        <div class="row between"><h2>곡선추세 띠 매매 백테스트</h2><div class="row"><small id="bbSum"></small><button type="button" class="ghost collapse-btn" data-collapse="bb">간략히</button></div></div>
+        <div class="row" data-body="bb" style="gap:8px;flex-wrap:wrap"><div class="tabs" id="bbTfTabs" role="group" aria-label="봉 단위"><button type="button" data-t="D">일봉</button><button type="button" data-t="W">주봉</button><button type="button" data-t="M">월봉</button></div><div class="tabs" id="bbTabs" role="group" aria-label="백테스트 기간"><button type="button" data-y="1">1년</button><button type="button" data-y="2">2년</button><button type="button" data-y="3">3년</button><button type="button" data-y="5">5년</button><button type="button" data-y="0">전체</button><button type="button" data-y="c">직접 입력</button></div><span class="row" id="bbCustom" style="gap:6px" hidden><input type="date" id="bbFrom" aria-label="시작일"><span class="muted">~</span><input type="date" id="bbTo" aria-label="종료일"><button type="button" id="bbApply" class="ghost">적용</button></span><small class="muted" id="bbRange"></small></div>
         <div data-body="bb" style="display:grid;gap:8px">
           <div class="tablewrap"><table id="bbTable" class="tctable bbtable"></table></div>
           <div class="tablewrap"><table id="bbLog" class="bbtable"></table></div>
@@ -1631,41 +1631,44 @@ function renderFcBacktest(){const A=curA;if(!A||!A.ok){$('#fbTable').innerHTML='
   $('#fbNote').innerHTML=`<ol class="pnote"><li><b>검증 방법</b> = 과거 각 시점에서 그때까지 데이터로만 예상 경로를 그려 실제 주가와 비교</li><li><b>방향 적중률</b> = 오르내림을 맞힌 비율 (50% = 동전 던지기) · <b>범위 안</b> = 실제 주가가 ±2σ 점선 안에 있던 비율</li><li><b>예상선 신뢰율</b> = "주가가 지금 그대로일 것"이라고 본 것보다 예상선이 끝값을 더 가깝게 맞힌 비율 (50% 넘어야 믿을 만함)</li></ol>`}
 // 곡선추세 띠 매매 백테스트 (대표님 요청 2026-11-12): 일봉 종가가 곡선추세 하한 1% 이내면 그날 종가에 전량 매수, 상한 1% 이내면 전량 매도 (수수료 0.1%씩)
 // A안 = 매일 그날까지의 최근 250일로 띠를 다시 계산(미래 정보 없음) · B안 = 지금 차트에 그려진 띠(최근 250일 전체로 한 번에 계산 → 미래 정보 포함, 참고용)
-function bandTrade(c,dates,bands,from,end){const n=end==null?c.length:Math.min(c.length,end+1);if(from<1||from>=n-1)return null;
+function bandTrade(c,dates,bands,from,end,ppy){const n=end==null?c.length:Math.min(c.length,end+1);if(from<1||from>=n-1)return null;
   let pos=0,eq=1,pk=1,mdd=0,entry=0,ent=-1,inD=0,days=0;const tr=[];
   for(let i=from;i<n;i++){if(i>from){if(pos)eq*=c[i]/c[i-1];days++;if(pos)inD++}
     const b=bands[i];if(b&&b.lo>0){if(!pos&&c[i]<=b.lo*(1+RULE.touch)){pos=1;eq*=1-RULE.cost;entry=c[i];ent=i}
       else if(pos&&c[i]>=b.up*(1-RULE.touch)){pos=0;eq*=1-RULE.cost;tr.push({d0:dates[ent],d1:dates[i],p0:entry,p1:c[i],r:c[i]/entry*(1-RULE.cost)**2-1,hold:i-ent})}}
     pk=Math.max(pk,eq);mdd=Math.max(mdd,1-eq/pk)}
   if(pos)tr.push({d0:dates[ent],d1:null,p0:entry,p1:c[n-1],r:c[n-1]/entry*(1-RULE.cost)-1,hold:n-1-ent,open:true});
-  const yrs=days/252,done=tr.filter(t=>!t.open);
+  const yrs=days/(ppy||252),done=tr.filter(t=>!t.open);
   return{eq,mdd,trades:tr,done:done.length,win:done.length?done.filter(t=>t.r>0).length/done.length*100:null,avgHold:done.length?done.reduce((a,t)=>a+t.hold,0)/done.length:null,
     expo:days?inD/days*100:0,bh:c[n-1]/c[from],cagr:yrs>.5?Math.pow(eq,1/yrs)-1:null,from:dates[from],to:dates[n-1],holding:!!pos}}
-function bandBT(D,N){const n=D.b.length,c=D.c,dates=D.b.map(b=>b.d);if(n<N+30)return{ok:false,need:N+30,have:n};
-  const cache={},A=c.map((_,i)=>i>=N?causalBand(c,i-1,N,c[i],cache):null),tr=trendCalc(D,n-N),B=c.map((_,i)=>tr&&tr.up[i]!=null?{up:tr.up[i],lo:tr.dn[i]}:null);
-  return{ok:true,A,dates,c,N,aAll:bandTrade(c,dates,A,N),a1:bandTrade(c,dates,A,n-N),b1:bandTrade(c,dates,B,n-N)}}
+// 봉 단위별 설정: 띠 계산 구간 N(차트와 같음) · A안 시작 S(띠를 계산할 이력) · 1년 봉 수 ppy · 단위
+const BB_TF={D:{N:250,S:250,ppy:252,u:'일',lb:'일봉',bp:'최근 1년'},W:{N:156,S:156,ppy:52,u:'주',lb:'주봉',bp:'최근 3년'},M:{N:120,S:60,ppy:12,u:'개월',lb:'월봉',bp:'최근 10년'}};
+function bandBT(D,N,S,ppy){S=S||N;const n=D.b.length,c=D.c,dates=D.b.map(b=>b.d);if(n<S+12)return{ok:false,need:S+12,have:n};
+  const cache={},A=c.map((_,i)=>i>=S?causalBand(c,i-1,N,c[i],cache):null),Nb=Math.min(N,n),tr=trendCalc(D,n-Nb),B=c.map((_,i)=>tr&&tr.up[i]!=null?{up:tr.up[i],lo:tr.dn[i]}:null);
+  return{ok:true,A,dates,c,N,S,ppy,aAll:bandTrade(c,dates,A,S,null,ppy),a1:bandTrade(c,dates,A,Math.max(S,n-Nb),null,ppy),b1:bandTrade(c,dates,B,Math.max(S,n-Nb),null,ppy)}} // B안과 비교 줄은 같은 기간
 // 기간 선택: 1·2·3·5년·전체 또는 직접 입력(시작일~종료일) → A안을 그 기간으로 다시 계산 (B안은 차트 띠가 있는 최근 1년만)
-let bbPer=store.get('bbPer','0'),bbCus=store.get('bbCus',{from:'',to:''});
+let bbPer=store.get('bbPer','0'),bbCus=store.get('bbCus',{from:'',to:''}),bbTf=['D','W','M'].includes(store.get('bbTf','D'))?store.get('bbTf','D'):'D';
 function bbIdx(dates,d,after){let lo=0,hi=dates.length-1,k=after?dates.length-1:0;while(lo<=hi){const m=(lo+hi)>>1;if(after?dates[m]<=d:dates[m]>=d){k=m;after?lo=m+1:hi=m-1}else after?hi=m-1:lo=m+1}return k}
-function bbSel(r){const n=r.dates.length,last=r.dates[n-1];let f=r.N,e=n-1,lb='전체 기간';
-  if(bbPer==='c'){if(bbCus.from)f=Math.max(r.N,bbIdx(r.dates,bbCus.from,false));if(bbCus.to)e=bbIdx(r.dates,bbCus.to,true);lb='직접 입력'}
-  else if(+bbPer>0){const d=new Date(last+'T00:00:00');d.setFullYear(d.getFullYear()-(+bbPer));f=Math.max(r.N,bbIdx(r.dates,ymd(d),false));lb=`최근 ${bbPer}년`}
-  return{f,e,lb,clamped:f===r.N&&bbPer!=='0'}}
+function bbSel(r){const n=r.dates.length,last=r.dates[n-1];let f=r.S,e=n-1,lb='전체 기간';
+  if(bbPer==='c'){if(bbCus.from)f=Math.max(r.S,bbIdx(r.dates,bbCus.from,false));if(bbCus.to)e=bbIdx(r.dates,bbCus.to,true);lb='직접 입력'}
+  else if(+bbPer>0){const d=new Date(last.slice(0,10)+'T00:00:00');d.setFullYear(d.getFullYear()-(+bbPer));f=Math.max(r.S,bbIdx(r.dates,ymd(d),false));lb=`최근 ${bbPer}년`}
+  return{f,e,lb,clamped:f===r.S&&bbPer!=='0'}}
 function renderBandBT(){const A=curA;if(!A||!A.ok){$('#bbTable').innerHTML='';$('#bbLog').innerHTML='';$('#bbSum').textContent='';$('#bbNote').innerHTML='';return}
-  if(!A._bb)A._bb=bandBT(A.D,NVIEW.D);const r=A._bb,m=cur.market;
-  if(!r.ok){$('#bbTable').innerHTML=`<tbody><tr><td class="muted">이력 부족 (일봉 ${r.need}개 필요 · 지금 ${r.have}개)</td></tr></tbody>`;$('#bbLog').innerHTML='';$('#bbSum').textContent='';return}
-  const sel=bbSel(r),aSel=sel.e>sel.f?bandTrade(r.c,r.dates,r.A,sel.f,sel.e):null;
+  const G=BB_TF[bbTf];A._bb=A._bb||{};if(!A._bb[bbTf])A._bb[bbTf]=bandBT(A[bbTf],G.N,G.S,G.ppy);const r=A._bb[bbTf],m=cur.market;
+  document.querySelectorAll('#bbTfTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===bbTf)));
+  if(!r.ok){$('#bbTable').innerHTML=`<tbody><tr><td class="muted">이력 부족 (${G.lb} ${r.need}개 필요 · 지금 ${r.have}개)</td></tr></tbody>`;$('#bbLog').innerHTML='';$('#bbSum').textContent='';$('#bbRange').textContent='';return}
+  const sel=bbSel(r),aSel=sel.e>sel.f?bandTrade(r.c,r.dates,r.A,sel.f,sel.e,r.ppy):null;
   document.querySelectorAll('#bbTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.y===bbPer)));$('#bbCustom').hidden=bbPer!=='c';
   if(bbPer==='c'){$('#bbFrom').value=bbCus.from||r.dates[r.N];$('#bbTo').value=bbCus.to||r.dates.at(-1);$('#bbFrom').min=$('#bbTo').min=r.dates[r.N];$('#bbFrom').max=$('#bbTo').max=r.dates.at(-1)}
-  $('#bbRange').textContent=aSel?`${aSel.from} ~ ${aSel.to}${sel.clamped?' · 띠 계산에 250일이 필요해 시작일을 당김':''}`:'기간이 너무 짧아요';
-  const P=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',row=(lb,x,ref)=>x?`<tr${ref?' class="ref"':''}><td>${lb}</td><td class="num">${x.from} ~ ${x.to}</td><td class="num"><b class="${cls(x.eq-1)}">${P(x.eq-1)}</b></td><td class="num">${P(x.cagr)}</td><td class="num"><span class="down">${P(-x.mdd)}</span></td><td class="num">${x.done}회${x.holding?' + 보유 중':''}</td><td class="num">${x.win==null?'—':x.win.toFixed(0)+'%'}</td><td class="num">${x.avgHold==null?'—':Math.round(x.avgHold)+'일'}</td><td class="num">${x.expo.toFixed(0)}%</td><td class="num"><span class="${cls(x.bh-1)}">${P(x.bh-1)}</span></td></tr>`:'';
+  $('#bbRange').textContent=aSel?`${aSel.from} ~ ${aSel.to}${sel.clamped?` · 띠 계산에 ${G.lb} ${r.S}개가 먼저 필요해 시작일을 당김`:''}`:'기간이 너무 짧아요';
+  const P=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',row=(lb,x,ref)=>x?`<tr${ref?' class="ref"':''}><td>${lb}</td><td class="num">${x.from} ~ ${x.to}</td><td class="num"><b class="${cls(x.eq-1)}">${P(x.eq-1)}</b></td><td class="num">${P(x.cagr)}</td><td class="num"><span class="down">${P(-x.mdd)}</span></td><td class="num">${x.done}회${x.holding?' + 보유 중':''}</td><td class="num">${x.win==null?'—':x.win.toFixed(0)+'%'}</td><td class="num">${x.avgHold==null?'—':Math.round(x.avgHold)+G.u}</td><td class="num">${x.expo.toFixed(0)}%</td><td class="num"><span class="${cls(x.bh-1)}">${P(x.bh-1)}</span></td></tr>`:'';
   $('#bbTable').innerHTML=`<thead><tr><th>구분</th><th>기간</th><th>누적 수익</th><th>연평균</th><th>최대 낙폭</th><th>매매(왕복)</th><th>승률</th><th>평균 보유</th><th>투자 비중</th><th>단순 보유</th></tr></thead><tbody>`+
-    (aSel?row(`<b>A안</b> 그날까지 데이터 · ${sel.lb}`,aSel):`<tr><td>A안 · ${sel.lb}</td><td colspan="9" class="muted">기간이 너무 짧아요 (띠 계산에 일봉 250개가 먼저 필요)</td></tr>`)+row('<b>A안</b> 그날까지 데이터 · 최근 1년 <small>(B안과 비교)</small>',r.a1)+row('<b>B안</b> 지금 차트 띠 · 최근 1년 <small>(참고용)</small>',r.b1,true)+'</tbody>';
+    (aSel?row(`<b>A안</b> 그날까지 데이터 · ${sel.lb}`,aSel):`<tr><td>A안 · ${sel.lb}</td><td colspan="9" class="muted">기간이 너무 짧아요 (띠 계산에 ${G.lb} ${r.S}개가 먼저 필요)</td></tr>`)+row(`<b>A안</b> 그날까지 데이터 · B안과 같은 기간`,r.a1)+row(`<b>B안</b> 지금 차트 띠 · ${G.bp} 띠 <small>(참고용)</small>`,r.b1,true)+'</tbody>';
   const t=[...(aSel||r.aAll).trades].reverse().slice(0,8);
   $('#bbLog').innerHTML=`<thead><tr><th colspan="6" style="text-align:left">A안 최근 매매 (${aSel?sel.lb:'전체 기간'})</th></tr><tr><th>매수일</th><th>매수가</th><th>매도일</th><th>매도가</th><th>수익</th><th>보유</th></tr></thead><tbody>`+
-    (t.map(x=>`<tr><td class="num">${x.d0}</td><td class="num">${fmtPx(x.p0,m)}</td><td class="num">${x.open?'<b>보유 중</b>':x.d1}</td><td class="num">${fmtPx(x.p1,m)}</td><td class="num"><b class="${cls(x.r)}">${P(x.r)}</b></td><td class="num">${x.hold}일</td></tr>`).join('')||'<tr><td colspan="6" class="muted">매매가 없었습니다.</td></tr>')+'</tbody>';
+    (t.map(x=>`<tr><td class="num">${x.d0}</td><td class="num">${fmtPx(x.p0,m)}</td><td class="num">${x.open?'<b>보유 중</b>':x.d1}</td><td class="num">${fmtPx(x.p1,m)}</td><td class="num"><b class="${cls(x.r)}">${P(x.r)}</b></td><td class="num">${x.hold}${G.u}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">매매가 없었습니다.</td></tr>')+'</tbody>';
   const sx=aSel||r.aAll;$('#bbSum').textContent=`A안 ${P(sx.eq-1)} · 단순 보유 ${P(sx.bh-1)}`;
-  $('#bbNote').innerHTML=`<ol class="pnote"><li><b>매매 규칙</b> = 일봉 종가가 곡선추세 하한 1% 이내면 그날 종가에 전량 매수, 상한 1% 이내면 전량 매도 (수수료 0.1%씩 · 세금 미반영)</li><li><b>A안</b> = 매일 그날까지의 최근 250일로 띠를 다시 계산 → 실제로 그날 알 수 있었던 값 · <b>B안</b> = 지금 차트의 띠(최근 1년 전체로 계산) → 미래 정보가 섞여 실제보다 좋게 나옴</li></ol>`}
+  $('#bbNote').innerHTML=`<ol class="pnote"><li><b>매매 규칙</b> = ${G.lb} 종가가 곡선추세 하한 1% 이내면 그 봉 종가에 전량 매수, 상한 1% 이내면 전량 매도 (수수료 0.1%씩 · 세금 미반영)</li><li><b>A안</b> = 봉마다 그때까지의 최근 ${G.N}${G.u}로 띠를 다시 계산 → 실제로 그때 알 수 있었던 값${bbTf==='M'?' (월봉은 5년치부터 시작해 계산 구간을 10년까지 늘려 감)':''} · <b>B안</b> = 지금 차트의 띠(${G.bp} 전체로 계산) → 미래 정보가 섞여 실제보다 좋게 나옴</li></ol>`}
 function renderStrategy(){
   const A=curA;
   if(!A.ok){$('#verdict').innerHTML=`<span class="pill na"><span class="dot"></span>판정 불가</span><span>${esc(A.reason)} · 신호를 추측하지 않습니다.</span>`;$('#checks').innerHTML='';$('#stageTxt').textContent='';[...$('#stages').children].forEach(d=>d.classList.remove('on','part','today'));return}
@@ -2198,6 +2201,7 @@ function openMinMenu(){const m=$('#minMenu'),b=$('#tfMin').getBoundingClientRect
 $('#tfTabs').addEventListener('click',e=>{const t=e.target.dataset.tf;if(!t)return;if(t==='N'){const m=$('#minMenu');if(m.hidden)openMinMenu();else m.hidden=true;return}$('#minMenu').hidden=true;setTf(t)});
 // 버튼 하나로 화면 전체 깜빡임: 보조 차트 ▲▼ 숨김 + 판정 상자·예상선 신뢰율 깜빡임 멈춤 (대표님 결정 2026-11-12)
 function syncSubMk(){const b=$('#btnSubMk');b.setAttribute('aria-pressed',String(subMk));b.textContent=subMk?'깜빡임 켜짐':'깜빡임 꺼짐';document.documentElement.classList.toggle('noblink',!subMk)}syncSubMk();
+$('#bbTfTabs').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;bbTf=t;store.set('bbTf',t);renderBandBT()});
 $('#bbTabs').addEventListener('click',e=>{const y=e.target.closest('button')?.dataset.y;if(y==null)return;bbPer=y;store.set('bbPer',y);renderBandBT()});
 $('#bbApply').addEventListener('click',()=>{bbCus={from:$('#bbFrom').value,to:$('#bbTo').value};if(bbCus.from&&bbCus.to&&bbCus.from>bbCus.to)[bbCus.from,bbCus.to]=[bbCus.to,bbCus.from];store.set('bbCus',bbCus);renderBandBT()});
 $('#zoomTabs').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset.z;if(d)setZoom(d)});

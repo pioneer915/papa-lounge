@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),bandBT:(D,N)=>bandBT(D,N),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -475,6 +475,24 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if ((await vis()).some(([, n]) => n)) return '다시 그려도 접힌 상태가 유지 안 됨';
     for (const g of ['buy', 'filter', 'sell', 'risk']) await page.click(`#checks [data-ckcol="${g}"]`);
     const open = await vis(); return open.every(([, n]) => n) ? true : '펼치기가 안 됨: ' + JSON.stringify(open);
+  });
+
+  // 6-19. 띠 매매 백테스트: 주봉·월봉
+  await check('띠 매매 백테스트 · 일봉/주봉/월봉', async () => {
+    await page.click('#bbTabs [data-y="0"]');
+    const res = {};
+    for (const [t, bp, u] of [['W', '최근 3년', '주'], ['M', '최근 10년', '개월'], ['D', '최근 1년', '일']]) {
+      await page.click(`#bbTfTabs [data-t="${t}"]`); await page.waitForTimeout(150);
+      const rows = await page.$$eval('#bbTable tbody tr', a => a.map(e => e.textContent)), note = await page.$eval('#bbNote', e => e.textContent), pressed = await page.$eval(`#bbTfTabs [data-t="${t}"]`, e => e.getAttribute('aria-pressed'));
+      if (pressed !== 'true') return `${t} 탭이 선택 표시 안 됨`;
+      if (rows.length === 1 && /이력 부족/.test(rows[0])) { res[t] = '이력 부족'; continue; }
+      if (rows.length !== 3 || !rows[1].includes('B안과 같은 기간') || !rows[2].includes(bp) || rows[1].match(/\d{4}-\d\d(-\d\d)? ~ \d{4}-\d\d(-\d\d)?/)[0] !== rows[2].match(/\d{4}-\d\d(-\d\d)? ~ \d{4}-\d\d(-\d\d)?/)[0]) return `${t}: 표 이상 ${rows.join(' | ').slice(0, 160)}`;
+      const hold = await page.$$eval('#bbLog tbody td:last-child', a => a.map(e => e.textContent));
+      if (hold.length && !hold.every(h => h.endsWith(u))) return `${t}: 보유 단위 이상 ${hold.join(',')}`;
+      res[t] = rows[0].slice(0, 30);
+    }
+    if (res.W === '이력 부족' || res.D === '이력 부족') return '주봉·일봉이 이력 부족: ' + JSON.stringify(res);
+    return true;
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
