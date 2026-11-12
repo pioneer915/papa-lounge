@@ -505,6 +505,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  // 7-2. 계산기 · 두 숫자 등락률
+  await check('계산기 · 두 숫자 등락률', async () => {
+    const run = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.evaluate(() => [document.querySelector('#calcVal').textContent, document.querySelector('#calcExp').textContent, document.querySelector('#calcVal').className]); };
+    let r = await run(['C', '1', '00', 'R', '1', '2', '5', '=']); if (r[0] !== '+25%' || !/100 → 125 · 상승 \+25/.test(r[1]) || !r[2].includes('rup')) return '100→125: ' + r.join(' / ');
+    r = await run(['C', '8', '0', 'R', '6', '0', 'R']); if (r[0] !== '-25%' || !/하락 -20/.test(r[1]) || !r[2].includes('rdn')) return '80→60: ' + r.join(' / ');
+    r = await run(['C', '3', '*', '4', 'R', '1', '5', '=']); if (r[0] !== '+25%' || !/^12 → 15/.test(r[1])) return '계산 중(3×4) → 15: ' + r.join(' / ');
+    r = await run(['C', '0', 'R']); if (!/0에서는/.test(r[1])) return '0 시작 안내 없음: ' + r[1];
+    r = await run(['C', '1', '5', '0', 'R', '1', '2', '0', '=', '*', '2', '=']); if (r[0] !== '-40') return '결과 이어서 계산: ' + r[0];
+    r = await run(['C']); return r[2].includes('rup') || r[2].includes('rdn') ? '지운 뒤에도 색이 남음' : true;
+  });
+
   // 8. 계산기 · 환율 변환 (예시 환율 1,400)
   await check('계산기 · 원화↔달러 환율 변환', async () => {
     const a = await calc(['C', '1', '000', '000', 'X']); if (a !== '714.29') return '₩1,000,000 → ' + a;
