@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -58,11 +58,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
 
   // 2. 전략 신호
-  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 10줄 · 매수 첫 줄 500일선)', async () => {
+  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 13줄 · 매수 첫 줄 500일선)', async () => {
     const v = await page.$eval('#verdict', e => e.textContent.trim());
     const n = await page.$$eval('#checks .ckrow', a => a.length), g = await page.$$eval('#checks .ckgrp', a => a.length), c = await page.$$eval('#checks .ckchip', a => a.length);
     const first = await page.$eval('#checks .ckgrp.buy .ckrow .ckt', e => e.textContent);
-    return v && n === 10 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
+    return v && n === 13 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
   });
 
   // 3. 차트 (월·주·일 모두 그려지는지)
@@ -313,6 +313,44 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
+
+  // 6-13. 매매 타점: 추세전환 하방 터치/이탈 매수 · 상방 터치/이탈 단계 매도 · MACD 두 방식
+  await check('매매 타점 · 추세전환 상·하방 터치/이탈', () => page.evaluate(() => {
+    const base = __t.bars(), n = base.length;
+    // 마지막 날 종가를 원하는 위치(하한·상한의 몇 배)로 맞춤: 띠는 그날 종가도 넣어 계산하므로 몇 번 반복해 맞춤
+    const shape = (side, k) => { const b = base.map(x => ({ ...x })); for (let it = 0; it < 6; it++) { const T = __t.run(b, 'conf', true).today, band = T.bW; if (!band) return null;
+        const v = (side === 'lo' ? band.lo : band.up) * k; b[n - 1].c = v; b[n - 1].o = b[n - 2].c; b[n - 1].h = Math.max(v, b[n - 1].o); b[n - 1].l = Math.min(v, b[n - 1].o); } return b; };
+    const t1 = __t.run(shape('lo', 1.005), 'conf', true).today; if (!t1.lowTW || t1.lowW || !(t1.trT >= 30)) return '하방 터치 인식 실패: ' + JSON.stringify({ lowTW: t1.lowTW, lowW: t1.lowW, trT: t1.trT });
+    const t2 = __t.run(shape('lo', .97), 'conf', true).today; if (!t2.lowW || !(t2.trT >= 60)) return '하방 이탈 목표 이상: ' + JSON.stringify({ lowW: t2.lowW, trT: t2.trT });
+    const t3 = __t.run(shape('up', .995), 'conf', true).today; if (!t3.hiTW || t3.upLv < 1) return '상방 터치 인식 실패: ' + JSON.stringify({ hiTW: t3.hiTW, upLv: t3.upLv });
+    const t4 = __t.run(shape('up', 1.03), 'conf', true).today; if (!t4.hiW || t4.upLv < 2) return '상방 이탈 단계 이상: ' + JSON.stringify({ hiW: t4.hiW, upLv: t4.upLv });
+    const t5 = __t.run(shape('up', 1.03), 'conf', false).today; if (t5.upLv !== 0) return '상방 매도를 꺼도 작동함';
+    // 실제 매도 실행: 전 기간에서 상방 터치·이탈 매도가 비중을 줄였는지 (켬) / 하나도 없는지 (끔)
+    const on = __t.run(base, 'conf', true).log.filter(l => /추세전환 상방/.test(l.act || '')), off = __t.run(base, 'conf', false).log.filter(l => /추세전환 상방/.test(l.act || ''));
+    if (off.length) return '상방 매도 끔인데 상방 매도 기록 있음';
+    if (on.some(l => !(l.to < l.from))) return '상방 매도가 비중을 줄이지 않음';
+    if (on.some(l => /30% 익절/.test(l.act) && Math.abs(l.to - Math.max(l.from * .7, 0)) > .21)) return '30% 익절 비율 이상';
+    return true;
+  }));
+  await check('매매 타점 · MACD 반등 확인형 / 역추세 분할형', async () => {
+    const r = await page.evaluate(() => { const b = __t.bars(), c = __t.run(b, 'conf', true), v = __t.run(b, 'rev', true);
+      const rb = v.log.filter(l => /역추세 분할 매수/.test(l.act || '')), rs = v.log.filter(l => /역추세 분할 매도/.test(l.act || ''));
+      return { cRev: c.log.filter(l => /역추세/.test(l.act || '')).length, vPeak: v.log.filter(l => /주봉 고점 둔화|바닥 반등/.test(l.act || '')).length, rb: rb.length, rs: rs.length,
+        rbUp: rb.every(l => l.to > l.from), rsDn: rs.every(l => l.to < l.from), step: [...rb, ...rs].every(l => Math.abs(l.to - l.from) <= .4 + 1e-9) }; });
+    if (r.cRev) return '반등 확인형인데 역추세 매매가 섞임';
+    if (r.vPeak) return '역추세 분할형인데 고점 둔화 축소·바닥 반등 매매가 섞임';
+    if (!r.rb || !r.rs) return `역추세 분할 매수 ${r.rb}회 · 매도 ${r.rs}회 (둘 다 있어야 함)`;
+    if (!r.rbUp || !r.rsDn || !r.step) return '역추세 매수·매도 방향 또는 한 번에 40%p 제한 이상';
+    // 화면: 방식 바꾸기 → 체크리스트 '사용 안 함' 줄 · 백테스트 비교 3줄
+    await page.click('#stModeTabs [data-m="rev"]'); await page.waitForTimeout(200);
+    const na1 = await page.$$eval('#checks .ckrow.na', a => a.map(e => e.querySelector('.ckt').textContent));
+    const cmp = await page.$$eval('#btStats .cmp', a => a.length);
+    await page.click('#stModeTabs [data-m="conf"]'); await page.waitForTimeout(200);
+    const na2 = await page.$$eval('#checks .ckrow.na', a => a.map(e => e.querySelector('.ckt').textContent));
+    if (na1.join(',') !== '일봉 MACD 바닥,월봉 MACD,주봉 MACD 필터,주봉 고점 둔화 축소') return '역추세형 사용 안 함 줄: ' + na1.join(',');
+    if (na2.join(',') !== 'MACD 역추세 분할 매수,MACD 역추세 분할 매도') return '확인형 사용 안 함 줄: ' + na2.join(',');
+    return cmp === 3 ? true : `백테스트 방식 비교 ${cmp}줄`;
+  });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
