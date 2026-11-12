@@ -83,13 +83,12 @@ header.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{padding:3px 10px;font-size:12px;border-radius:999px}
 
-.grid-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
+.grid-main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 .side{display:grid;gap:12px;min-width:0}
-/* 화면 꽉 채우기 (대표님 요청 2026-11-12): 넓은 화면에서는 차트 아래·맨 아래 패널을 2열(아주 넓으면 3열) 기둥으로 채움 */
-.areabox{display:grid;gap:12px;min-width:0}
-@media (min-width:1500px){#mainArea{display:block;columns:2;column-gap:12px}#mainArea>section{break-inside:avoid;margin-bottom:12px} #cvMain{height:500px}}
-@media (min-width:1760px){#leftArea{display:block;columns:2;column-gap:12px}#leftArea>section{break-inside:avoid;margin-bottom:12px} .grid-main{grid-template-columns:minmax(0,1fr) 420px}}
-@media (min-width:2400px){#mainArea{columns:3}}
+/* 화면 꽉 채우기·좌우 맞춤 (대표님 요청 2026-11-12): 차트는 폭 전체, 나머지 패널은 같은 폭 기둥(1~4열)에 순서대로 넣되 항상 가장 짧은 기둥에 넣어 좌우 끝을 맞춤 */
+.grid-main{grid-template-columns:minmax(0,1fr)!important} aside.side,#leftArea,#mainArea{display:none!important}
+.board{display:grid;gap:12px;align-items:start;min-width:0} .bcol{display:grid;gap:12px;align-content:start;min-width:0}
+@media (min-width:1300px){#cvMain{height:480px}} @media (min-width:1800px){#cvMain{height:540px}}
 
 /* quote */
 .quote{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end}
@@ -188,6 +187,10 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 section[data-sec="nw"] h2,section[data-sec="dg"] h2,section[data-sec="tg"] h2,section[data-sec="memo"] h2,section[data-sec="fg"] h2{color:#fff}
 .ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
 .qext{font-family:var(--f-mono);font-size:13px;font-weight:700;margin-top:2px} .qext .lb{color:var(--fc);margin-right:6px} .qext small{color:var(--muted);font-weight:400;margin-left:6px}
+.mkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} @media (min-width:600px){.mkgrid{grid-template-columns:repeat(3,minmax(0,1fr))}} @media (min-width:800px){.mkgrid{grid-template-columns:repeat(4,minmax(0,1fr))}} @media (min-width:1000px){.mkgrid{grid-template-columns:repeat(6,minmax(0,1fr))}} @media (min-width:1800px){.mkgrid{grid-template-columns:repeat(12,minmax(0,1fr))}}
+.mkc{border:1px solid var(--line);border-radius:8px;padding:5px 8px;display:grid;gap:1px;min-width:0;background:var(--panel2)}
+.mkc .n{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .mkc .v{font-family:var(--f-mono);font-weight:700;font-size:14px;color:var(--ink)}
+.mkc .c{font-family:var(--f-mono);font-size:11.5px;font-weight:600} .mkc svg{width:100%;height:24px;display:block}
 .ckchips{display:flex;flex-wrap:wrap;gap:6px}
 .ckchip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)} .ckchip b{color:var(--ink);font-weight:700;margin-left:2px}
 .ckchip.buy.hot{border-color:var(--neon-buy);color:var(--neon-buy)} .ckchip.buy.hot b{color:var(--neon-buy)}
@@ -316,6 +319,11 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       <div class="chips" id="chips" style="flex:1 1 auto;min-width:0"></div>
       <button type="button" class="ghost collapse-btn" id="recentClear" hidden>초기화</button>
     </div>
+  </section>
+
+  <section class="panel mktp" id="mktPanel" aria-label="시장 한눈에">
+    <div class="row between"><h2>시장 한눈에</h2><div class="row"><small class="muted" id="mkSrc"></small><button type="button" class="ghost collapse-btn" data-collapse="mk">간략히</button></div></div>
+    <div class="mkgrid" id="mkGrid" data-body="mk"></div>
   </section>
 
   <div class="grid-main">
@@ -475,6 +483,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       </section>
     </aside>
   </div>
+  <div id="board" class="board"></div>
 
   <section class="panel" data-sec="pf">
     <div class="row between">
@@ -1184,7 +1193,7 @@ async function query(q){
     if(pxMode==='raw'){const r=await loadSplits(info);if(!r.ok){pxMode='adj';store.set('pxMode','adj');document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px==='adj'))}}
     $('#pxNote').textContent=pxNoteText();
     if(tf==='N')await ensureMinute(true);
-    showExt(null);renderQuote();refreshExt();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();
+    showExt(null);renderQuote();refreshExt();if(!mkData||(c.live&&!mkData.live))loadMk();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();
     const sample=!c.live;
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
     $('#srcTime').textContent=(sample?'':c.source+' · ')+c.ts;
@@ -1209,6 +1218,21 @@ function showExt(e){const el=$('#qExt');if(!e||e.px==null){el.hidden=true;el.inn
 let extNow=null;
 function setExt(e,sym){const old=extNow;extNow=e&&e.px!=null?{...e,sym}:null;showExt(e);if(cur&&JSON.stringify(old)!==JSON.stringify(extNow))renderChart()}
 async function refreshExt(){if(!cur||cur.market!=='US'||!PROXY||!cache[cur.sym]||!cache[cur.sym].live){if(extNow)setExt(null);else showExt(null);return}const sym=cur.sym,e=await loadExt(cur);if(cur&&cur.sym===sym)setExt(e,sym)}
+// 시장 한눈에 (지니 추천 2026-11-12): 주요 지수·변동성·금리·달러·유가·금·비트코인 — 최근 1개월 흐름 + 전일 대비, 5분마다 갱신 (야후 · 바탕화면 앱)
+const MK=[['^GSPC','S&P 500'],['^NDX','나스닥 100'],['^DJI','다우존스'],['^SOX','필라델피아 반도체'],['^VIX','VIX 변동성'],['^TNX','미 10년물 금리'],['DX-Y.NYB','달러 인덱스'],['^KS11','코스피'],['^KQ11','코스닥'],['CL=F','WTI 유가'],['GC=F','금'],['BTC-USD','비트코인']];
+const MK_BASE={'^GSPC':6800,'^IXIC':23000,'^NDX':25000,'^DJI':47000,'^SOX':7000,'^VIX':17,'^TNX':4.1,'DX-Y.NYB':99,'^KS11':4000,'^KQ11':900,'CL=F':60,'GC=F':4000,'BTC-USD':100000};
+let mkData=null;
+async function loadMk(){const live=PROXY&&!!(cur&&cache[cur.sym]&&cache[cur.sym].live);const out=[];
+  for(const[sym,nm]of MK){let row=null;
+    if(live){for(const h of ['query1','query2']){try{const j=await fetchJSON(`https://${h}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1mo&interval=1d`,8000),r=j.chart.result[0],c=r.indicators.quote[0].close.filter(v=>v!=null);if(c.length>=2){let k=sym==='^TNX'&&c.at(-1)>20?.1:1;row={sym,nm,c:c.map(v=>v*k),last:(r.meta.regularMarketPrice??c.at(-1))*k,prev:c.at(-2)*k};break}}catch(e){}}}
+    else{const r=rng(hash(sym+ymd(new Date()))),c=[];let v=MK_BASE[sym];for(let i=0;i<22;i++){v*=1+(r()-.49)*(sym==='^VIX'?.06:sym==='BTC-USD'?.03:.012);c.push(v)}row={sym,nm,c,last:c.at(-1),prev:c.at(-2),sample:true}}
+    out.push(row||{sym,nm,c:[],last:null})}
+  mkData={rows:out,live,ts:now()};renderMk()}
+function renderMk(){if(!mkData)return;const g=$('#mkGrid'),dg=v=>v>=1000?0:v>=100?1:2;
+  g.innerHTML=mkData.rows.map(r=>{if(r.last==null)return `<div class="mkc"><span class="n">${r.nm}</span><span class="v">—</span><span class="c muted">받지 못함</span></div>`;
+    const ch=r.last-r.prev,pc=ch/r.prev*100,lo=Math.min(...r.c),hi=Math.max(...r.c),pts=r.c.map((v,i)=>`${(i/(r.c.length-1)*100).toFixed(1)},${(22-(v-lo)/(hi-lo||1)*20).toFixed(1)}`).join(' '),col=ch>=0?'var(--up)':'var(--down)';
+    return `<div class="mkc" title="${r.sym} · 최근 1개월"><span class="n">${r.nm}</span><span class="v">${fmtN(r.last,dg(r.last))}${r.sym==='^TNX'?'%':''}</span><span class="c" style="color:${col}">${ch>=0?'▲':'▼'} ${fmtN(Math.abs(ch),dg(r.last))} (${pc>=0?'+':''}${pc.toFixed(2)}%)</span><svg viewBox="0 0 100 24" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg></div>`}).join('');
+  $('#mkSrc').textContent=mkData.live?`Yahoo Finance · ${mkData.ts}`:'예시 데이터'}
 function renderQuote(){
   const c=cache[cur.sym],p=priceOf(cur.sym),pv=prevOf(cur.sym),ch=p-pv,cp=ch/pv*100;
   $('#qName').textContent=cur.name;
@@ -2026,9 +2050,20 @@ let layout=(()=>{const all=Object.values(AREA_DEF).flat();let L=store.get('secLa
   for(const a2 of AREAS)for(const k of AREA_DEF[a2])if(!seen.has(k)){const st2=L[a2].indexOf('st');if(k==='tc'&&st2>=0)L[a2].splice(st2,0,k);else if(k==='tc'){const a3=AREAS.find(x=>L[x].includes('st'));if(a3){L[a3].splice(L[a3].indexOf('st'),0,k)}else L[a2].push(k)}else L[a2].push(k);seen.add(k)}
   if(store.get('secLayoutV',1)<2){for(const k of ['sc','wl','dg','nw']){for(const a2 of AREAS){const i=L[a2].indexOf(k);if(i>=0)L[a2].splice(i,1)}L.side.push(k)}store.set('secLayoutV',2);store.set('secLayout',L)} // 2026-11-12: 좁아도 되는 패널을 오른쪽 칸으로 (한 번만)
   return L})(); // 새 '터치·이탈 통계'는 전략 신호 바로 위에
+// 기둥 배치: 폭에 따라 1~4열, 순서대로 가장 짧은 기둥에 넣음 (좌우 끝 맞춤)
+let boardN=0,boardW=0,boardBusy=0;
+function boardCols(){const w=$('#board').clientWidth||innerWidth;return w>=2300?4:w>=1650?3:w>=980?2:1}
+function relayoutBoard(force){const bd=$('#board');if(!bd)return;const n=boardCols(),w=bd.clientWidth;boardBusy=Date.now();
+  const flat=AREAS.flatMap(a2=>layout[a2]).map(k=>document.querySelector(`section[data-sec="${k}"]`)).filter(Boolean);
+  if(n!==boardN||!bd.children.length){bd.innerHTML='';for(let i=0;i<n;i++){const c=document.createElement('div');c.className='bcol';bd.appendChild(c)}bd.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;boardN=n}
+  const cols=[...bd.children],h=cols.map(()=>0);
+  for(const el of flat){let k=0;for(let i=1;i<n;i++)if(h[i]<h[k]-1)k=i;cols[k].appendChild(el);h[k]+=el.offsetHeight+12}
+  const wc=w!==boardW;boardW=w;return wc}
+let boardT=0;const boardSoon=()=>{clearTimeout(boardT);boardT=setTimeout(()=>{if(relayoutBoard()&&cur){renderChart();renderBacktest()}},120)};
+addEventListener('resize',boardSoon);
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(Date.now()-boardBusy>400)boardSoon()});setTimeout(()=>document.querySelectorAll('section[data-sec]').forEach(el=>ro.observe(el)),0)}
 function applySecOrder(){
-  for(const a2 of AREAS){const box=AREA_EL[a2](),anchor=null;
-    for(const k of layout[a2]){const el=document.querySelector(`section[data-sec="${k}"]`);if(!el)continue;anchor?box.insertBefore(el,anchor):box.appendChild(el);el.dataset.area=a2}}
+  relayoutBoard();
   const flat=AREAS.flatMap(a2=>layout[a2]);
   document.querySelectorAll('section[data-sec]').forEach(el=>{const i=flat.indexOf(el.dataset.sec);el.querySelector('.mv-up').disabled=i===0;el.querySelector('.mv-dn').disabled=i===flat.length-1});
   if(cur)setTimeout(()=>{renderChart();renderBacktest()},0)} // 폭이 바뀐 차트·캔버스 다시 그리기
@@ -2048,7 +2083,7 @@ const COL=store.get('collapse',{});
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','dg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb','bb'].forEach(applyCollapse);
+['bt','tg','dg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb','bb','mk'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};
@@ -2313,7 +2348,7 @@ new MutationObserver(redraw).observe(document.documentElement,{attributes:true,a
 
 // 60s price refresh (live data only), 15min Fear & Greed refresh
 let tick=0;
-setInterval(async()=>{if(++tick%5===0&&PROXY){const syms=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>s!==cur?.sym&&cache[s]?.live);for(const s of syms)await loadBars(cache[s].info,true);renderPortfolio();renderTarget();checkAlerts()}
+setInterval(async()=>{if(tick%5===4)loadMk();if(++tick%5===0&&PROXY){const syms=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>s!==cur?.sym&&cache[s]?.live);for(const s of syms)await loadBars(cache[s].info,true);renderPortfolio();renderTarget();checkAlerts()}
   if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);if(tf==='N')await ensureMinute(true);renderQuote();refreshExt();renderChart();renderStrategy();renderTarget();renderPortfolio();checkAlerts()}else $('#srcTime').textContent='확인 '+now()},60000);
 setInterval(loadFg,15*60000);
 // keep the local server alive while this window is open (it exits a few minutes after the window closes)

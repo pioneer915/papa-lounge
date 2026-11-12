@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -535,6 +535,32 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  // 6-22. 기둥 배치: 폭에 따라 열 수 · 좌우 끝 맞춤 · 순서 이동 반영
+  await check('화면 배치 · 기둥 좌우 맞춤', async () => {
+    const res = [];
+    for (const [w, n] of [[1170, 2], [1920, 3], [2560, 4], [800, 1]]) {
+      await page.setViewportSize({ width: w, height: 1000 }); await page.waitForTimeout(400);
+      const b = await page.evaluate(() => __t.board()); if (b.length !== n) return `${w}px: 기둥 ${b.length}개 (기대 ${n})`;
+      const total = b.reduce((a, x) => a + x[0], 0); if (total !== 15) return `${w}px: 패널 ${total}개`;
+      const hs = b.map(x => x[1]), gap = Math.max(...hs) - Math.min(...hs), big = await page.$eval('section[data-sec="bt"]', e => e.offsetHeight);
+      if (n > 1 && gap > big + 20) return `${w}px: 기둥 높이 차 ${Math.round(gap)}px (가장 큰 패널 ${big}px보다 큼)`;
+      res.push(`${w}:${Math.round(gap)}`);
+    }
+    await page.setViewportSize({ width: 1400, height: 1000 }); await page.waitForTimeout(400);
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth); return sw <= 1400 ? true : '가로 넘침 ' + sw;
+  });
+
+  // 6-23. 시장 한눈에 (주요 지수·금리·달러·유가·금·비트코인)
+  await check('시장 한눈에', async () => {
+    const r = await page.evaluate(() => { const cs = [...document.querySelectorAll('#mkGrid .mkc')]; return { n: cs.length, names: cs.map(c => c.querySelector('.n').textContent).join(','), svg: cs.filter(c => c.querySelector('polyline')).length, src: document.querySelector('#mkSrc').textContent, cols: cs.map(c => getComputedStyle(c.querySelector('.c')).color) }; });
+    if (r.n !== 12 || r.svg !== 12) return `카드 ${r.n}개 · 흐름선 ${r.svg}개`;
+    if (!/S&P 500.*나스닥 100.*VIX.*미 10년물 금리.*달러 인덱스.*코스피.*WTI 유가.*금.*비트코인/.test(r.names)) return '항목 이상: ' + r.names;
+    if (r.src !== '예시 데이터') return '출처 표시 이상: ' + r.src;
+    if (r.cols.some(c => c !== 'rgb(255, 77, 109)' && c !== 'rgb(47, 184, 255)')) return '등락 색 이상';
+    await page.click('[data-collapse="mk"]'); const hid = await page.$eval('#mkGrid', e => e.hidden); await page.click('[data-collapse="mk"]');
+    return hid ? true : '간략히 안 됨';
+  });
+
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
   await page.click('#calcFab');
   const calc = async keys => { for (const k of keys) await page.click(`#calcKeys [data-k="${k}"]`); return page.$eval('#calcVal', e => e.textContent); };
@@ -593,7 +619,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('[data-collapse="tc"]'); const hid = await page.$eval(body, e => e.hidden);
     await page.click('[data-collapse="tc"]'); const shown = await page.$eval(body, e => !e.hidden);
     if (!hid || !shown) return '간략히/펼치기 안 됨';
-    const order = () => page.$$eval('section[data-sec]', a => a.map(e => e.dataset.sec).join(','));
+    const order = () => page.evaluate(() => __t.order());
     const before = await order(); await page.click('section[data-sec="st"] .mv-up'); const after = await order();
     await page.click('section[data-sec="st"] .mv-dn'); const back = await order();
     return before !== after && back === before ? true : '순서 이동 이상';
