@@ -140,7 +140,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .mclose{position:absolute;top:2px;right:2px;border:0;background:transparent;color:var(--muted);padding:0 6px;font-size:15px;line-height:1.2}
 .mclose:hover{color:var(--ink)}
 #cvMain{cursor:crosshair}
-.clabel.cur{color:var(--neon-cur)} .clabel.buy{color:var(--neon-buy)} .clabel.sell{color:var(--neon-sell)}
+.clabel.cur{color:var(--neon-cur)} .clabel.buy{color:var(--neon-buy)} .clabel.sell{color:var(--neon-sell)} .clabel.fc{color:var(--fc)}
 .vline{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--neon-cur);opacity:.7;pointer-events:none;z-index:1}
 .vval{position:absolute;top:4px;left:6px;font-family:var(--f-mono);font-size:11px;white-space:normal;width:max-content;max-width:min(560px,70vw);background:#03060a;color:var(--neon-cur);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
 .vval.flip{left:auto;right:6px}
@@ -1371,9 +1371,7 @@ x.strokeStyle=C.muted;x.lineWidth=1.2;x.beginPath();let st=false;for(let i=off;i
     x.strokeStyle=C.line;x.setLineDash([2,4]);x.lineWidth=1;x.beginPath();x.moveTo(X(last)+.5,T);x.lineTo(X(last)+.5,T+ph);x.stroke();
     const path=(arr,first,wd,dash,al)=>{x.globalAlpha=al;x.strokeStyle=fcol;x.lineWidth=wd;x.setLineDash(dash);x.beginPath();x.moveTo(X(last),Y(first));arr.forEach((v,k)=>x.lineTo(xs(k+1),Y(v)));x.stroke();x.globalAlpha=1};
     path(fc.up,fc.start*fcTr.band,1,[3,4],.55);path(fc.dn,fc.start/fcTr.band,1,[3,4],.55);path(fc.mid,fc.start,2,[7,5],1);x.setLineDash([]);x.restore();
-    const ev=fc.mid[fc.mid.length-1],np=priceOf(cur.sym)||I.c[last],pc=(ev/np-1)*100,txt=`예상 ${fmtPx(ev,cur.market)} (${pc>=0?'+':''}${pc.toFixed(1)}%)`;
-    x.font='11px IBM Plex Mono, monospace';const tw=x.measureText(txt).width+10,ex=Math.min(L+pw-tw-2,xs(F)-tw),ey=Math.max(T+10,Math.min(T+ph-10,Y(ev)-14));
-    x.fillStyle='#03060a';x.fillRect(ex,ey-9,tw,18);x.strokeStyle=fcol;x.lineWidth=1;x.strokeRect(ex+.5,ey-8.5,tw-1,17);x.fillStyle=fcol;x.textBaseline='middle';x.fillText(txt,ex+5,ey)}
+    const ev=fc.mid[fc.mid.length-1],np=priceOf(cur.sym)||I.c[last];fc.ev=ev;fc.pc=(ev/np-1)*100} // 끝 값 라벨은 다른 라벨처럼 끌어 옮기기·크기 조절 (positionLabels)
   geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,I.b.length-N0),fc,F};hideHover();syncZoom();
   renderSub();positionLabels();drawMeasure();
 }
@@ -1451,6 +1449,7 @@ function positionLabels(){
   if(geoHL&&!HID.has('hl')){const g=geoHL; // 최고·최저: 드래그·크기 조절, 끌지 않고 누르면 숨김
     if(!HID.has('hlHi'))items.push({k:'hi',cls:'hl',ax:X(g.hiI),ay:Y(g.hv),txt:`최고 ${fmtPx(g.hv,m)} · 현재 ${g.dn.toFixed(1)}%`,def:[-90,-40],hide:'hlHi'});
     if(!HID.has('hlLo'))items.push({k:'lo',cls:'hl',ax:X(g.loI),ay:Y(g.lv),txt:`최저 ${fmtPx(g.lv,m)} · 현재 +${g.up.toFixed(1)}%`,def:[-90,24],hide:'hlLo'})}
+  if(geo.fc&&geo.fc.ev!=null)items.push({k:'fc',cls:'fc',ax:X(n+geo.F),ay:Y(geo.fc.ev),txt:`예상 ${fmtPx(geo.fc.ev,m)} (${geo.fc.pc>=0?'+':''}${geo.fc.pc.toFixed(1)}%)`,def:[-175,-40]});
   const saved=labelPos[labelKey()]||{};const W=box.clientWidth,H=$('#cvMain').clientHeight;const placed=[];
   for(const it of items){
     const el=document.createElement('div');el.className='clabel '+it.cls;el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',it.txt+' 라벨, 방향키로 이동, +/- 키로 크기 조절');
@@ -1463,8 +1462,8 @@ function positionLabels(){
       for(let t=0;t<8;t++){const p=r();if(!placed.some(q=>p.x<q.x+q.w+6&&p.x+lw+6>q.x&&p.y<q.y+q.h+4&&p.y+lh+4>q.y))break;dy+=dy<0?-(lh+6):(lh+6)}
       off={dx,dy,s:1};
     }
-    const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke',it.cls==='hl'?'#cfd8e3':css(it.cls==='cur'?'--neon-cur':it.cls==='buy'?'--neon-buy':'--neon-sell'));line.setAttribute('stroke-width','1.4');line.setAttribute('marker-end','url(#ah)');ov.appendChild(line);
-    if(it.cls!=='hl'){ // 차트 지점 깜빡임: 퍼지는 고리 + 깜빡이는 점
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke',it.cls==='hl'?'#cfd8e3':css(it.cls==='cur'?'--neon-cur':it.cls==='buy'?'--neon-buy':it.cls==='fc'?'--fc':'--neon-sell'));line.setAttribute('stroke-width','1.4');line.setAttribute('marker-end','url(#ah)');ov.appendChild(line);
+    if(it.cls!=='hl'&&it.cls!=='fc'&&subMk){ // 차트 지점 깜빡임: 퍼지는 고리 + 깜빡이는 점 (깜빡임 꺼짐이면 그리지 않음)
       const col=line.getAttribute('stroke'),g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pulse');
       g.innerHTML=`<circle cx="${it.ax}" cy="${it.ay}" r="4" fill="none" stroke="${col}" stroke-width="2"><animate attributeName="r" values="4;13" dur="1.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="1.1s" repeatCount="indefinite"/></circle><circle cx="${it.ax}" cy="${it.ay}" r="4.5" fill="${col}"><animate attributeName="opacity" values="1;0.2;1" dur="1.1s" repeatCount="indefinite"/></circle><circle cx="${it.ax}" cy="${it.ay}" r="1.6" fill="#ffffff"><animate attributeName="opacity" values="1;0.3;1" dur="1.1s" repeatCount="indefinite"/></circle>`;
       ov.appendChild(g);
@@ -2141,7 +2140,7 @@ function reStrat(){syncStrat();if(!cur||!cache[cur.sym])return;curA=analyze(cach
 syncStrat();
 $('#stModeTabs').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;store.set('stMode',m);reStrat()});
 $('#btnUpSell').addEventListener('click',()=>{store.set('upSell',!stratOpts().upSell);reStrat()});
-$('#btnSubMk').addEventListener('click',()=>{subMk=!subMk;store.set('subMk',subMk);syncSubMk();if(geo)renderSub()});
+$('#btnSubMk').addEventListener('click',()=>{subMk=!subMk;store.set('subMk',subMk);syncSubMk();if(cur)renderChart()});
 $('#minMenu').addEventListener('click',e=>{const n=+e.target.dataset.min;if(!n)return;minN=n;store.set('minN',n);$('#minMenu').hidden=true;setTf('N')});
 document.addEventListener('click',e=>{const m=$('#minMenu');if(!m.hidden&&!e.target.closest('#minMenu,#tfMin'))m.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')$('#minMenu').hidden=true});

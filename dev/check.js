@@ -255,6 +255,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (off[0] !== 0 || !off[1].includes('꺼짐')) return `끄기 버튼: 표시 ${off[0]}개 · "${off[1]}"`;
     const still = await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => getComputedStyle(e).animationName !== 'none' && e.getClientRects().length).map(e => e.id || e.className));
     if (still.length) return '깜빡임 꺼짐인데 아직 깜빡이는 곳: ' + still.slice(0, 4).join(', ');
+    if (await page.$$eval('#ov animate', a => a.length)) return '깜빡임 꺼짐인데 라벨 지점 고리가 계속 깜빡임';
     const vb = await page.$eval('.verdict > *', e => getComputedStyle(e).animationName); if (vb !== 'none') return '판정 상자가 계속 깜빡임';
     await page.reload(); await page.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0); await page.waitForTimeout(300);
     const rl = await page.evaluate(() => [document.querySelector('#btnSubMk').textContent, document.documentElement.classList.contains('noblink'), document.querySelectorAll('#subMarks .smk').length, getComputedStyle(document.querySelector('.verdict > *')).animationName]);
@@ -385,6 +386,22 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#subTabs [data-sub="RSI"]'); await page.click('#chartLegend [data-lg="dv"]'); await page.waitForTimeout(100);
     const off = await page.$$eval('#dvSub .dvg, #dvMain .dvg', a => a.length); await page.click('#chartLegend [data-lg="dv"]'); await page.click('#subTabs [data-sub="MACD"]');
     return off ? '범례로 꺼도 남아 있음' : true;
+  });
+
+  // 6-15. 예상경로 끝 값 라벨: 다른 라벨처럼 끌어 옮기기·크기 조절·저장·범례로 숨김
+  await check('예상경로 라벨 · 끌기·크기 조절', async () => {
+    await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(150);
+    const el = await page.$('#chartBox .clabel.fc'); if (!el) return '예상경로 라벨이 없음';
+    const t = await el.textContent(); if (!/^예상 .+ \([+-]\d+\.\d%\)/.test(t)) return '라벨 글자: ' + t;
+    await el.scrollIntoViewIfNeeded(); const b0 = await el.boundingBox();
+    await page.mouse.move(b0.x + 12, b0.y + b0.height / 2); await page.mouse.down(); await page.mouse.move(b0.x - 120, b0.y + 70, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(80);
+    const e1 = await page.$('#chartBox .clabel.fc'), b1 = await e1.boundingBox(); if (Math.abs(b1.x - b0.x) < 50 || Math.abs(b1.y - b0.y) < 30) return `끌어도 안 움직임 (${Math.round(b1.x - b0.x)},${Math.round(b1.y - b0.y)})`;
+    const rz = await e1.$('.rz'), rb = await rz.boundingBox(); await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2); await page.mouse.down(); await page.mouse.move(rb.x + 60, rb.y + 25, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(80);
+    const e2 = await page.$('#chartBox .clabel.fc'), b2 = await e2.boundingBox(); if (b2.width <= b1.width + 5) return `크기 조절 안 됨 (${Math.round(b1.width)}→${Math.round(b2.width)})`;
+    await page.click('#tfTabs [data-tf="D"]'); await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(120);
+    const b3 = await (await page.$('#chartBox .clabel.fc')).boundingBox(); if (Math.abs(b3.x - b2.x) > 3 || Math.abs(b3.width - b2.width) > 3) return '위치·크기가 저장 안 됨';
+    await page.click('#chartLegend [data-lg="fc"]'); await page.waitForTimeout(80); const gone = !(await page.$('#chartBox .clabel.fc')); await page.click('#chartLegend [data-lg="fc"]');
+    return gone ? true : '예상경로를 꺼도 라벨이 남음';
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
