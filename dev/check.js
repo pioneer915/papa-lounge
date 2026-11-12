@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -495,6 +495,27 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     }
     if (res.W === '이력 부족' || res.D === '이력 부족') return '주봉·일봉이 이력 부족: ' + JSON.stringify(res);
     return true;
+  });
+
+  // 6-20. 미국 프리마켓·애프터마켓 가격 (야후 응답을 가짜로 넣어 점검)
+  await check('프리마켓·애프터마켓 가격', async () => {
+    const mk = (now, ses) => { const day = Math.floor(now / 86400) * 86400, pre = { start: now - 3600, end: now + 3600 }, reg = { start: now + 3600, end: now + 27000 }, post = { start: now + 27000, end: now + 41400 };
+      const tp = ses === 'pre' ? { pre, regular: reg, post } : ses === 'post' ? { pre: { start: now - 41400, end: now - 27000 }, regular: { start: now - 27000, end: now - 3600 }, post: { start: now - 3600, end: now + 3600 } } : { pre: { start: now - 30000, end: now - 27000 }, regular: { start: now - 3600, end: now + 3600 }, post: { start: now + 3600, end: now + 9000 } };
+      const P = tp[ses === 'reg' ? 'regular' : ses]; return { chart: { result: [{ meta: { regularMarketPrice: 100, currentTradingPeriod: tp }, timestamp: [P.start + 60, P.start + 120, now - 30], indicators: { quote: [{ close: [101, 102, ses === 'pre' ? 103.5 : 97.25] }] } }] } }; };
+    const r = await page.evaluate((m) => { const now = Date.now() / 1000, f = new Function('return ' + m)(); return ['pre', 'post', 'reg'].map(x => __t.parseExt(f(now, x), now)); }, mk.toString());
+    if (!r[0] || r[0].ses !== 'pre' || r[0].px !== 103.5 || Math.abs(r[0].pct - 3.5) > 1e-9) return '프리마켓 계산 이상: ' + JSON.stringify(r[0]);
+    if (!r[1] || r[1].ses !== 'post' || r[1].px !== 97.25 || !(r[1].chg < 0)) return '애프터마켓 계산 이상: ' + JSON.stringify(r[1]);
+    if (r[2] !== null) return '정규장인데 시간외로 판단: ' + JSON.stringify(r[2]);
+    // 화면 표시: 프리마켓 → 표시(빨강), 없음 → 숨김
+    await page.evaluate(() => __t.showExt({ ses: 'pre', px: 103.5, t: Date.now() / 1000, ref: 100, chg: 3.5, pct: 3.5 }));
+    const v = await page.$eval('#qExt', e => [e.hidden, e.textContent, getComputedStyle(e.querySelector('span:nth-child(2)')).color]);
+    if (v[0] || !/^프리마켓\$103\.50 ▲ 3\.50 \(\+3\.50%\)뉴욕 .+ · 한국 .+ 체결 · 정규장 종가 \$100\.00 대비$/.test(v[1]) || v[2] !== 'rgb(255, 77, 109)') return '표시 이상: ' + v.join(' / ');
+    await page.evaluate(() => __t.showExt(null)); if (!(await page.$eval('#qExt', e => e.hidden))) return '없을 때 안 숨겨짐';
+    // 야후 주소로 요청하는지 (가짜 응답)
+    await page.route('https://query1.finance.yahoo.com/v8/finance/chart/**', rt => { const u = rt.request().url(); const now = Date.now() / 1000; rt.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(new Function('return ' + mk.toString())()(now, 'post')) }); });
+    const e = await page.evaluate(() => __t.loadExt({ sym: 'QLD', market: 'US' })); await page.unroute('https://query1.finance.yahoo.com/v8/finance/chart/**');
+    const kr = await page.evaluate(() => __t.loadExt({ sym: '005930', market: 'KR' }));
+    return e && e.ses === 'post' && e.px === 97.25 && kr === null ? true : '야후 요청·국내 제외 이상: ' + JSON.stringify([e, kr]);
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기

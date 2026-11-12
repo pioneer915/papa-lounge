@@ -182,6 +182,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 /* 대표님 결정 2026-11-12: 관련 뉴스·연결 진단·텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
 section[data-sec="nw"] h2,section[data-sec="dg"] h2,section[data-sec="tg"] h2,section[data-sec="memo"] h2,section[data-sec="fg"] h2{color:#fff}
 .ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
+.qext{font-family:var(--f-mono);font-size:13px;font-weight:700;margin-top:2px} .qext .lb{color:var(--fc);margin-right:6px} .qext small{color:var(--muted);font-weight:400;margin-left:6px}
 .ckchips{display:flex;flex-wrap:wrap;gap:6px}
 .ckchip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)} .ckchip b{color:var(--ink);font-weight:700;margin-left:2px}
 .ckchip.buy.hot{border-color:var(--neon-buy);color:var(--neon-buy)} .ckchip.buy.hot b{color:var(--neon-buy)}
@@ -323,6 +324,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <div style="text-align:right">
             <div class="qprice" id="qPrice">—</div>
             <div class="qchg" id="qChg"></div>
+            <div class="qext" id="qExt" hidden></div>
             <div class="muted" style="font-size:12px" id="qKrw"></div>
           </div>
         </div>
@@ -1169,7 +1171,7 @@ async function query(q){
     if(pxMode==='raw'){const r=await loadSplits(info);if(!r.ok){pxMode='adj';store.set('pxMode','adj');document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px==='adj'))}}
     $('#pxNote').textContent=pxNoteText();
     if(tf==='N')await ensureMinute(true);
-    renderQuote();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();
+    showExt(null);renderQuote();refreshExt();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();
     const sample=!c.live;
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
     $('#srcTime').textContent=(sample?'':c.source+' · ')+c.ts;
@@ -1179,6 +1181,19 @@ async function query(q){
   }finally{$('#btnQuery').disabled=false;$('#btnQuery').textContent='시세 조회'}
 }
 
+// 미국 종목 프리마켓(장 전)·애프터마켓(장 후) 가격 (대표님 요청 2026-11-12): 야후 1분봉(시간외 포함)의 마지막 체결가를 정규장 종가와 비교
+// 차트·전략 신호는 정규장 기준 그대로 · 바탕화면 앱(실제 시세)에서만 표시
+function parseExt(j,now){now=now||Date.now()/1000;const r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r)return null;const m=r.meta||{},tp=m.currentTradingPeriod;if(!tp||!tp.pre||!tp.post)return null;
+  const ses=now>=tp.pre.start&&now<tp.pre.end?'pre':now>=tp.post.start&&now<tp.post.end?'post':null;if(!ses)return null;
+  const P=tp[ses],ts=r.timestamp||[],q=(r.indicators&&r.indicators.quote&&r.indicators.quote[0])||{close:[]},ref=m.regularMarketPrice;let px=null,t=null;
+  for(let i=ts.length-1;i>=0;i--)if(ts[i]>=P.start&&ts[i]<P.end&&q.close[i]!=null){px=q.close[i];t=ts[i];break}
+  if(px==null||!(ref>0))return{ses,px:null};return{ses,px,t,ref,chg:px-ref,pct:(px/ref-1)*100}}
+async function loadExt(info){if(!info||info.market!=='US')return null;
+  for(const h of ['query1','query2']){try{const j=await fetchJSON(`https://${h}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(info.sym)}?range=1d&interval=1m&includePrePost=true`,8000);return parseExt(j)}catch(e){}}return null}
+function showExt(e){const el=$('#qExt');if(!e||e.px==null){el.hidden=true;el.innerHTML='';return}
+  const et=new Date(e.t*1000).toLocaleTimeString('ko-KR',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'}),kt=new Date(e.t*1000).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'numeric',minute:'2-digit'});
+  el.className='qext';el.innerHTML=`<span class="lb">${e.ses==='pre'?'프리마켓':'애프터마켓'}</span><span class="${cls(e.chg)}">${fmtPx(e.px,'US')} ${e.chg>=0?'▲':'▼'} ${fmtN(Math.abs(e.chg),2)} (${pct(e.pct)})</span><small>뉴욕 ${et} · 한국 ${kt} 체결 · 정규장 종가 ${fmtPx(e.ref,'US')} 대비</small>`;el.hidden=false}
+async function refreshExt(){if(!cur||cur.market!=='US'||!PROXY||!cache[cur.sym]||!cache[cur.sym].live){showExt(null);return}const sym=cur.sym,e=await loadExt(cur);if(cur&&cur.sym===sym)showExt(e)}
 function renderQuote(){
   const c=cache[cur.sym],p=priceOf(cur.sym),pv=prevOf(cur.sym),ch=p-pv,cp=ch/pv*100;
   $('#qName').textContent=cur.name;
@@ -2274,7 +2289,7 @@ new MutationObserver(redraw).observe(document.documentElement,{attributes:true,a
 // 60s price refresh (live data only), 15min Fear & Greed refresh
 let tick=0;
 setInterval(async()=>{if(++tick%5===0&&PROXY){const syms=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>s!==cur?.sym&&cache[s]?.live);for(const s of syms)await loadBars(cache[s].info,true);renderPortfolio();renderTarget();checkAlerts()}
-  if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);if(tf==='N')await ensureMinute(true);renderQuote();renderChart();renderStrategy();renderTarget();renderPortfolio();checkAlerts()}else $('#srcTime').textContent='확인 '+now()},60000);
+  if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);if(tf==='N')await ensureMinute(true);renderQuote();refreshExt();renderChart();renderStrategy();renderTarget();renderPortfolio();checkAlerts()}else $('#srcTime').textContent='확인 '+now()},60000);
 setInterval(loadFg,15*60000);
 // keep the local server alive while this window is open (it exits a few minutes after the window closes)
 if(PROXY){const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,30000)}
