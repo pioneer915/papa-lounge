@@ -2019,11 +2019,13 @@ $('#btnDiag').addEventListener('click',async()=>{
 // 영역 순서: left(차트 아래) → side(오른쪽 사이드) → main(아래쪽)
 const AREAS=['left','side','main'];
 const AREA_EL={left:()=>$('#leftArea'),side:()=>document.querySelector('aside.side'),main:()=>$('#mainArea')};
-const AREA_DEF={left:['tc','st','bt','fb','bb'],side:['fg','tgt','sim','memo'],main:['pf','sc','wl','tg','dg','nw']};
+const AREA_DEF={left:['tc','st','bt','fb','bb'],side:['fg','tgt','sim','memo','sc','wl','dg','nw'],main:['pf','tg']};
 let layout=(()=>{const all=Object.values(AREA_DEF).flat();let L=store.get('secLayout',null);
   if(!L){L={left:store.get('secOrderLeft',AREA_DEF.left),side:store.get('secOrderSide',AREA_DEF.side),main:store.get('secOrder',AREA_DEF.main)}} // 이전 순서 이어받기
   const seen=new Set();for(const a2 of AREAS){L[a2]=(L[a2]||[]).filter(k=>all.includes(k)&&!seen.has(k)&&seen.add(k))}
-  for(const a2 of AREAS)for(const k of AREA_DEF[a2])if(!seen.has(k)){const st2=L[a2].indexOf('st');if(k==='tc'&&st2>=0)L[a2].splice(st2,0,k);else if(k==='tc'){const a3=AREAS.find(x=>L[x].includes('st'));if(a3){L[a3].splice(L[a3].indexOf('st'),0,k)}else L[a2].push(k)}else L[a2].push(k);seen.add(k)}return L})(); // 새 '터치·이탈 통계'는 전략 신호 바로 위에
+  for(const a2 of AREAS)for(const k of AREA_DEF[a2])if(!seen.has(k)){const st2=L[a2].indexOf('st');if(k==='tc'&&st2>=0)L[a2].splice(st2,0,k);else if(k==='tc'){const a3=AREAS.find(x=>L[x].includes('st'));if(a3){L[a3].splice(L[a3].indexOf('st'),0,k)}else L[a2].push(k)}else L[a2].push(k);seen.add(k)}
+  if(store.get('secLayoutV',1)<2){for(const k of ['sc','wl','dg','nw']){for(const a2 of AREAS){const i=L[a2].indexOf(k);if(i>=0)L[a2].splice(i,1)}L.side.push(k)}store.set('secLayoutV',2);store.set('secLayout',L)} // 2026-11-12: 좁아도 되는 패널을 오른쪽 칸으로 (한 번만)
+  return L})(); // 새 '터치·이탈 통계'는 전략 신호 바로 위에
 function applySecOrder(){
   for(const a2 of AREAS){const box=AREA_EL[a2](),anchor=null;
     for(const k of layout[a2]){const el=document.querySelector(`section[data-sec="${k}"]`);if(!el)continue;anchor?box.insertBefore(el,anchor):box.appendChild(el);el.dataset.area=a2}}
