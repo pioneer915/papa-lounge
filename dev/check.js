@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -317,7 +317,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const g = [...document.querySelectorAll('#chartLegend .lgg > em')].map(e => e.textContent).join(',');
     if (g !== '봉,신호,가격,선,추세,예상·환율') return '묶음: ' + g;
     if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 18) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 19) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
@@ -446,8 +446,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!r.w || r.w.b < 2 || r.w.bw < 70 || r.w.fa !== 'x250' || r.w.f1 !== 'x450') return '물결 주가(B안) 결과 이상: ' + JSON.stringify(r.w);
     if (r.sa.n < 3 || !r.sa.okR) return 'A안(예시 시세) 결과 이상: ' + JSON.stringify(r.sa);
     const rows = await page.$$eval('#bbTable tbody tr', a => a.map(e => e.textContent));
-    if (rows.length !== 3 || !/A안.*전체/.test(rows[0]) || !/B안/.test(rows[2])) return '표 이상: ' + rows.join(' | ');
-    return (await page.$$eval('#bbNote li', a => a.length)) === 2 ? true : '설명 줄 수 이상';
+    if (rows.length !== 4 || !/A안.*전체/.test(rows[0]) || !/B안/.test(rows[2]) || !/가우시안 채널 추세추종 · 전체 기간/.test(rows[3])) return '표 이상: ' + rows.join(' | ');
+    return (await page.$$eval('#bbNote li', a => a.length)) === 3 ? true : '설명 줄 수 이상';
   });
 
   // 6-18. 띠 매매 백테스트 기간 설정 · 체크리스트 묶음 간략히
@@ -488,7 +488,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       const rows = await page.$$eval('#bbTable tbody tr', a => a.map(e => e.textContent)), note = await page.$eval('#bbNote', e => e.textContent), pressed = await page.$eval(`#bbTfTabs [data-t="${t}"]`, e => e.getAttribute('aria-pressed'));
       if (pressed !== 'true') return `${t} 탭이 선택 표시 안 됨`;
       if (rows.length === 1 && /이력 부족/.test(rows[0])) { res[t] = '이력 부족'; continue; }
-      if (rows.length !== 3 || !rows[1].includes('B안과 같은 기간') || !rows[2].includes(bp) || rows[1].match(/\d{4}-\d\d(-\d\d)? ~ \d{4}-\d\d(-\d\d)?/)[0] !== rows[2].match(/\d{4}-\d\d(-\d\d)? ~ \d{4}-\d\d(-\d\d)?/)[0]) return `${t}: 표 이상 ${rows.join(' | ').slice(0, 160)}`;
+      if (rows.length !== 4 || !rows[1].includes('B안과 같은 기간') || !rows[2].includes(bp) || rows[1].match(/\d{4}-\d\d(-\d\d)? ~ \d{4}-\d\d(-\d\d)?/)[0] !== rows[2].match(/\d{4}-\d\d(-\d\d)? ~ \d{4}-\d\d(-\d\d)?/)[0]) return `${t}: 표 이상 ${rows.join(' | ').slice(0, 160)}`;
       const hold = await page.$$eval('#bbLog tbody td:last-child', a => a.map(e => e.textContent));
       if (hold.length && !hold.every(h => h.endsWith(u))) return `${t}: 보유 단위 이상 ${hold.join(',')}`;
       res[t] = rows[0].slice(0, 30);
@@ -584,6 +584,24 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const nv = kr.find(x => x[1] === '네이버'); if (!nv || nv[0] !== '삼성전자 "HBM" 공급 확대' || nv[2] !== 'https://n.news.naver.com/mnews/article/015/0005000001') return '네이버 기사 이상: ' + JSON.stringify(kr);
     await page.fill('#q', 'QLD'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
     const pv = await page.$eval('#news', e => [e.textContent, e.querySelectorAll('.nlinks a').length]); return !/바탕화면 앱에서 표시/.test(pv[0]) && pv[1] === 3 ? true : '웹 미리보기: 안내 문구가 남았거나 검색 링크 이상 ' + JSON.stringify(pv);
+  });
+
+  // 6-25. 가우시안 채널: 필터 계산 · 차트 표시(범례) · 백테스트 규칙
+  await check('가우시안 채널 · 계산·표시·추세추종', async () => {
+    const f = await page.evaluate(() => { const flat = __t.gauss(Array(300).fill(50), 144, 4), ramp = __t.gauss(Array.from({ length: 600 }, (_, i) => i), 144, 4), step = __t.gauss(Array.from({ length: 400 }, (_, i) => i < 100 ? 10 : 20), 144, 4);
+      return { flat: Math.max(...flat.map(v => Math.abs(v - 50))), lag: 599 - ramp[599], mono: step.slice(100).every((v, i, a) => !i || v >= a[i - 1] - 1e-9), end: step[399] }; });
+    if (f.flat > 1e-9) return '일정한 값인데 필터가 흔들림: ' + f.flat;
+    if (!(f.lag > 5 && f.lag < 80)) return '추세 지연이 비정상: ' + f.lag;
+    if (!f.mono || Math.abs(f.end - 20) > .5) return '계단 반응 이상: ' + JSON.stringify(f);
+    await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(100);
+    if (await page.evaluate(() => __t.gcGeo())) return '처음에 꺼져 있어야 함';
+    await page.click('#chartLegend [data-lg="gc"]'); await page.waitForTimeout(150);
+    const g = await page.evaluate(() => __t.gcGeo()); await page.click('#chartLegend [data-lg="gc"]');
+    if (!g || !g.ok) return '켜도 표시·띠 순서 이상: ' + JSON.stringify(g);
+    // 추세추종 규칙: 오르다 꺾이는 가짜 주가 → 오르는 동안 사고, 꺾인 뒤 팖
+    const t = await page.evaluate(() => { const b = [], c = []; for (let i = 0; i < 700; i++) { const v = i < 450 ? 100 * Math.exp(i * .004) : 100 * Math.exp(450 * .004) * Math.exp(-(i - 450) * .006); c.push(v); b.push({ d: 'd' + i, h: v * 1.01, l: v * .99, c: v }); }
+      const r = __t.gcTrade(b, c, 150); return { n: r.done, open: r.holding, first: r.trades[0] && [+r.trades[0].d0.slice(1), r.trades[0].d1 && +r.trades[0].d1.slice(1)] }; });
+    return t.n >= 1 && !t.open && t.first[0] < 450 && t.first[1] > 450 ? true : '추세추종 규칙 이상: ' + JSON.stringify(t);
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기

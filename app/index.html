@@ -159,7 +159,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .tctable th:first-child,.tctable td:first-child{text-align:left}
 .tctable .tcg{border-left:1px solid var(--line)}
 .tctable .u{color:var(--neon-buy);font-weight:700} .tctable .d{color:var(--neon-red);font-weight:700} .cmpbox{display:grid;gap:4px;font-size:13px;margin-top:4px} .cmp{display:block;padding:4px 8px;border:1px solid var(--line);border-radius:6px} .cmp em{font-style:normal;font-weight:700;margin-right:6px;color:var(--muted)} .cmp.me{border-color:var(--neon-buy)} .cmp.me em{color:var(--neon-buy)}
-.fbtable td.num{font-weight:600} .bbtable td.num{font-weight:600} .bbtable tr.ref td{color:var(--muted)} .bbtable tr.ref td.num{font-weight:400} .fbtable .blink{animation:gniBlink 2.2s ease-in-out infinite}
+.fbtable td.num{font-weight:600} .bbtable td.num{font-weight:600} .bbtable tr.ref td{color:var(--muted)} .bbtable .gcl{color:var(--neon-buy)} .bbtable tr.ref td.num{font-weight:400} .fbtable .blink{animation:gniBlink 2.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.fbtable .blink{animation:none}} .fbtable .muted{color:var(--muted)}
 .tctable .z{color:var(--muted);opacity:.6}
 .tctable small{color:var(--muted);font-size:10.5px}
@@ -360,7 +360,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <small class="muted" id="pxNote"></small>
           </div>
           <div class="legend" id="chartLegend" title="항목을 누르면 차트에서 숨기거나 다시 보입니다">
-            <div class="lgg"><em>봉</em><span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span></div><div class="lgg"><em>신호</em><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span><span data-lg="dv" title="상승 다이버전스(노랑): 주가는 더 낮은 저점, 지표는 더 높은 저점 · 하락 다이버전스(보라): 주가는 더 높은 고점, 지표는 더 낮은 고점 — MACD·RSI·CCI 탭 기준"><i style="background:linear-gradient(90deg,var(--div-up) 50%,var(--div-dn) 50%)"></i>다이버전스</span></div><div class="lgg"><em>가격</em><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span><span data-lg="ext" title="미국 프리마켓·애프터마켓: 분봉의 시간외 봉(주황 배경)과 모든 차트의 시간외 가격선"><i style="background:var(--ext)"></i>시간외</span></div><div class="lgg"><em>선</em><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span></div><div class="lgg" id="lggTr"><em>추세</em><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span></div><div class="lgg"><em>예상·환율</em><span data-lg="fc" title="지금 시스템의 곡선추세를 이어 그린 향후 예상 경로 (참고선 · 실제 예측 아님)"><i style="background:var(--fc)"></i>예상경로</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span></div>
+            <div class="lgg"><em>봉</em><span data-lg="up"><i style="background:var(--up)"></i>상승</span><span data-lg="down"><i style="background:var(--down)"></i>하락</span></div><div class="lgg"><em>신호</em><span data-lg="buy"><i style="background:var(--neon-buy)"></i>매수</span><span data-lg="sell"><i style="background:var(--neon-sell)"></i>매도</span><span data-lg="dv" title="상승 다이버전스(노랑): 주가는 더 낮은 저점, 지표는 더 높은 저점 · 하락 다이버전스(보라): 주가는 더 높은 고점, 지표는 더 낮은 고점 — MACD·RSI·CCI 탭 기준"><i style="background:linear-gradient(90deg,var(--div-up) 50%,var(--div-dn) 50%)"></i>다이버전스</span></div><div class="lgg"><em>가격</em><span data-lg="cur"><i style="background:var(--neon-cur)"></i>현재가</span><span data-lg="hl"><i style="background:#cfd8e3"></i>최고·최저</span><span data-lg="ext" title="미국 프리마켓·애프터마켓: 분봉의 시간외 봉(주황 배경)과 모든 차트의 시간외 가격선"><i style="background:var(--ext)"></i>시간외</span></div><div class="lgg"><em>선</em><span data-lg="line"><i style="background:var(--neon-violet)"></i>선차트</span><span data-lg="psar"><i style="background:var(--neon-yellow)"></i>PSAR</span><span data-lg="ma1"><i style="background:var(--neon-orange)"></i><b id="lgMa1" style="font-weight:400">200일선</b></span><span data-lg="ma2"><i style="background:var(--neon-pink)"></i><b id="lgMa2" style="font-weight:400">500일선</b></span><span data-lg="gc" title="가우시안 채널 (기간 144 · 4극 · 띠 ×1.414): 가운데 선 상승 초록·하락 빨강 + 위·아래 띠 — 그날까지 데이터로 계산(다시 그려지지 않음)"><i style="background:linear-gradient(90deg,var(--neon-buy) 50%,var(--neon-red) 50%)"></i>가우시안 채널</span></div><div class="lgg" id="lggTr"><em>추세</em><span data-lg="trl" class="trlg" hidden><i style="background:var(--tr-line)"></i>직선추세</span><span data-lg="trc" class="trlg" hidden><i style="background:var(--tr-curve)"></i>곡선추세·상하한</span><span data-lg="trx" class="trlg" hidden title="선차트에서 상방·하방에 닿거나 벗어난 구간을 초록으로 표시"><i style="background:var(--tr-lo)"></i>선차트 상·하방</span><span data-lg="fxtr" class="trlg" hidden title="환율 추세전환 (범례 환율이 켜져 있을 때)"><i style="background:var(--fx-tr)"></i>환율 추세</span></div><div class="lgg"><em>예상·환율</em><span data-lg="fc" title="지금 시스템의 곡선추세를 이어 그린 향후 예상 경로 (참고선 · 실제 예측 아님)"><i style="background:var(--fc)"></i>예상경로</span><span data-lg="fx" title="USD/KRW 환율 (왼쪽 눈금)"><i style="background:var(--fx)"></i>환율</span></div>
           </div>
         </div>
         <div class="chartbox" id="chartBox">
@@ -1284,7 +1284,7 @@ async function loadFxHist(){if(fxHist)return fxHist;
   catch(e){fxHist=sampleFx();fxHistSrc='예시 환율'}
   return fxHist}
 function fxAt(d){const a=fxHist;if(!a||!a.length||d<a[0][0])return null;let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m][0]<=d)lo=m;else hi=m-1}return a[lo][1]}
-const HID=new Set(store.get('hidden',[]));let geoHL=null,geoFX=null,geoFXT=null; // 표시 기간 최고·최저 (차트 라벨)
+const HID=new Set(store.get('hidden',[]));if(!store.get('gcInit',false)){HID.add('gc');store.set('hidden',[...HID]);store.set('gcInit',true)} /* 가우시안 채널은 처음엔 꺼둠 */let geoHL=null,geoFX=null,geoFXT=null; // 표시 기간 최고·최저 (차트 라벨)
 function syncLegend(){document.querySelectorAll('#chartLegend span[data-lg]').forEach(e=>{const off=(e.dataset.lg==='fx'?!fxShow:HID.has(e.dataset.lg))||(e.dataset.lg==='hl'&&HID.has('hlHi')&&HID.has('hlLo'));e.classList.toggle('off',off);e.setAttribute('aria-pressed',String(!off));e.setAttribute('role','button');e.tabIndex=0})}
 let ctype=store.get('ctype','candle');
 let geo=null;
@@ -1345,6 +1345,13 @@ async function captureChart(){if(!cur||!geo)return;
   const name=`GNI_${cur.sym}_${tf==='N'?minN+'m':tf}_${stamp.replace(/[-:]/g,'').replace(' ','-')}.jpg` /* 파일 이름은 영문(한글이면 일부 브라우저가 'download'로 바꿈) · JPEG 저장(대표님 요청) */,blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.92)),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   let clip=false;try{if(navigator.clipboard&&window.ClipboardItem){const pb=await new Promise(res=>c.toBlob(res,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':pb})]);clip=true}}catch(e){}
   toast(`캡처 저장: ${name}${clip?' · 클립보드에도 복사됨 (Ctrl+V로 붙여넣기)':''}`);return name}
+// 가우시안 채널 (대표님 결정 2026-11-12, 1단계 표시·2단계 백테스트): Ehlers N극 가우시안 필터를 hlc3과 True Range에 적용 → 가운데 선 ± 필터된 TR × 배수
+// f = α^N·x + Σ(-1)^(k+1)·C(N,k)·(1-α)^k·f[k], β=(1-cos(2π/기간))/(1.414^(2/N)-1), α=-β+√(β²+2β) · 첫 값으로 시작해 처음 구간의 0에서 올라오는 왜곡을 없앰
+const GC={per:144,N:4,mult:1.414};
+function gaussFilt(x,per,N){const beta=(1-Math.cos(2*Math.PI/per))/(Math.pow(1.414,2/N)-1),a=-beta+Math.sqrt(beta*beta+2*beta),q=1-a,C=[1];for(let k=1;k<=N;k++)C[k]=C[k-1]*(N-k+1)/k;
+  const f=new Array(x.length);for(let i=0;i<x.length;i++){let v=Math.pow(a,N)*x[i];for(let k=1;k<=N;k++){const p=i-k>=0?f[i-k]:x[0];v+=(k%2?1:-1)*C[k]*Math.pow(q,k)*p}f[i]=v}return f}
+function gaussChannel(I,o){o=o||GC;const b=I.b,n=b.length;if(!n)return null;const src=b.map(x=>(x.h+x.l+x.c)/3),tr=b.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l);
+  const mid=gaussFilt(src,o.per,o.N),ft=gaussFilt(tr,o.per,o.N);return{mid,up:mid.map((m,i)=>m+ft[i]*o.mult),dn:mid.map((m,i)=>m-ft[i]*o.mult),rising:mid.map((m,i)=>i?m>=mid[i-1]:true)}}
 function renderChart(){
   if(!cur)return;
   const I0=tfInd(),Nz=Math.max(Math.min(20,I0.b.length),Math.min(Math.round(NVIEW[tf]*zoomF()),I0.b.length)),pan=Math.max(0,Math.min(panOf(),I0.b.length-Nz));panBars[tf]=pan;
@@ -1362,6 +1369,7 @@ function renderChart(){
   const geo0pan=pan;if(extNow&&extNow.sym===cur.sym&&extNow.px!=null&&!HID.has('ext')&&!pan){lo=Math.min(lo,extNow.px);hi=Math.max(hi,extNow.px)}
   if(tr)for(let i=off;i<I.b.length;i++){if(tr.up[i]!=null&&!HID.has('trc')){hi=Math.max(hi,tr.up[i]);lo=Math.min(lo,tr.dn[i])}}
   if(fc)for(const v of fc.mid){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const gc=HID.has('gc')?null:gaussChannel(I);if(gc)for(let i=off;i<I.b.length;i++){lo=Math.min(lo,gc.dn[i]);hi=Math.max(hi,gc.up[i])}
   const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
   const X=i=>L+(i-off+.5)*pw/NT,Y=v=>T+(hi-v)/(hi-lo)*ph;
   x.clearRect(0,0,w,h);x.font='11px IBM Plex Mono, monospace';
@@ -1386,6 +1394,12 @@ function renderChart(){
   if(false){ // MA20: 범례와 함께 표시 삭제 (대표님 요청)
 x.strokeStyle=C.muted;x.lineWidth=1.2;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){const v=I.ma20[i];if(v==null)continue;st?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v));st=true}x.stroke()}
   // candles or close-price line
+  if(gc){ // 가우시안 채널: 띠 사이 옅게 + 위·아래 띠 + 가운데 선(상승 초록·하락 빨강), 번짐 없음
+    const G=css('--neon-buy'),Rd=css('--neon-red');x.save();x.beginPath();x.rect(L,T,pw,ph);x.clip();
+    for(let i=off+1;i<I.b.length;i++){const col=gc.rising[i]?G:Rd,x0=X(i-1),x1=X(i);
+      x.globalAlpha=.07;x.fillStyle=col;x.beginPath();x.moveTo(x0,Y(gc.up[i-1]));x.lineTo(x1,Y(gc.up[i]));x.lineTo(x1,Y(gc.dn[i]));x.lineTo(x0,Y(gc.dn[i-1]));x.closePath();x.fill();
+      x.globalAlpha=.55;x.strokeStyle=col;x.lineWidth=1;x.beginPath();x.moveTo(x0,Y(gc.up[i-1]));x.lineTo(x1,Y(gc.up[i]));x.moveTo(x0,Y(gc.dn[i-1]));x.lineTo(x1,Y(gc.dn[i]));x.stroke();
+      x.globalAlpha=1;x.lineWidth=2;x.beginPath();x.moveTo(x0,Y(gc.mid[i-1]));x.lineTo(x1,Y(gc.mid[i]));x.stroke()}x.restore();x.lineWidth=1}
   if(I.intraday&&!HID.has('ext')){ // 분봉 시간외 구간 배경 (프리마켓·애프터마켓)
     let i=off;while(i<I.b.length){const ss=I.b[i].ses;if(!ss||ss==='reg'){i++;continue}let j=i;while(j+1<I.b.length&&I.b[j+1].ses===ss&&I.b[j+1].d.slice(0,10)===I.b[i].d.slice(0,10))j++;
       const x0=X(i)-pw/NT/2,x1=X(j)+pw/NT/2;x.fillStyle='rgba(255,184,107,.07)';x.fillRect(x0,T,x1-x0,ph);
@@ -1452,7 +1466,7 @@ x.strokeStyle=C.muted;x.lineWidth=1.2;x.beginPath();let st=false;for(let i=off;i
     const path=(arr,first,wd,dash,al)=>{x.globalAlpha=al;x.strokeStyle=fcol;x.lineWidth=wd;x.setLineDash(dash);x.beginPath();x.moveTo(X(last),Y(first));arr.forEach((v,k)=>x.lineTo(xs(k+1),Y(v)));x.stroke();x.globalAlpha=1};
     path(fc.up,fc.start*fcTr.band,1,[3,4],.55);path(fc.dn,fc.start/fcTr.band,1,[3,4],.55);path(fc.mid,fc.start,2,[7,5],1);x.setLineDash([]);x.restore();
     const ev=fc.mid[fc.mid.length-1],np=priceOf(cur.sym)||I.c[last];fc.ev=ev;fc.pc=(ev/np-1)*100} // 끝 값 라벨은 다른 라벨처럼 끌어 옮기기·크기 조절 (positionLabels)
-  geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,I.b.length-N0),fc,F,pan,len0:I0.b.length};hideHover();syncZoom();
+  geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,I.b.length-N0),fc,F,pan,len0:I0.b.length,gc};hideHover();syncZoom();
   renderSub();positionLabels();drawMeasure();
 }
 // 다이버전스 (대표님 요청 2026-11-12): 가격 저점·고점(양쪽 4봉보다 낮은/높은 봉, 확정된 것만)을 이어 보고 지표와 방향이 엇갈리면 표시
@@ -1712,6 +1726,18 @@ function bandTrade(c,dates,bands,from,end,ppy){const n=end==null?c.length:Math.m
   const yrs=days/(ppy||252),done=tr.filter(t=>!t.open);
   return{eq,mdd,trades:tr,done:done.length,win:done.length?done.filter(t=>t.r>0).length/done.length*100:null,avgHold:done.length?done.reduce((a,t)=>a+t.hold,0)/done.length:null,
     expo:days?inD/days*100:0,bh:c[n-1]/c[from],cagr:yrs>.5?Math.pow(eq,1/yrs)-1:null,from:dates[from],to:dates[n-1],holding:!!pos}}
+// 가우시안 채널 추세추종 (2단계 백테스트): 가운데 선 상승(초록) + 종가가 위 띠 위 → 전량 매수 · 가운데 선 하락(빨강) 전환 또는 종가가 가운데 선 아래 → 전량 매도 (그 봉 종가, 수수료 0.1%씩)
+function ruleTrade(c,dates,buy,sell,from,end,ppy){const n=end==null?c.length:Math.min(c.length,end+1);if(from<1||from>=n-1)return null;
+  let pos=0,eq=1,pk=1,mdd=0,entry=0,ent=-1,inD=0,days=0;const tr=[];
+  for(let i=from;i<n;i++){if(i>from){if(pos)eq*=c[i]/c[i-1];days++;if(pos)inD++}
+    if(!pos&&buy(i)){pos=1;eq*=1-RULE.cost;entry=c[i];ent=i}else if(pos&&sell(i)){pos=0;eq*=1-RULE.cost;tr.push({d0:dates[ent],d1:dates[i],p0:entry,p1:c[i],r:c[i]/entry*(1-RULE.cost)**2-1,hold:i-ent})}
+    pk=Math.max(pk,eq);mdd=Math.max(mdd,1-eq/pk)}
+  if(pos)tr.push({d0:dates[ent],d1:null,p0:entry,p1:c[n-1],r:c[n-1]/entry*(1-RULE.cost)-1,hold:n-1-ent,open:true});
+  const yrs=days/(ppy||252),done=tr.filter(t=>!t.open);
+  return{eq,mdd,trades:tr,done:done.length,win:done.length?done.filter(t=>t.r>0).length/done.length*100:null,avgHold:done.length?done.reduce((a,t)=>a+t.hold,0)/done.length:null,
+    expo:days?inD/days*100:0,bh:c[n-1]/c[from],cagr:yrs>.5?Math.pow(eq,1/yrs)-1:null,from:dates[from],to:dates[n-1],holding:!!pos}}
+function gcTrade(I,from,end,ppy){const g=gaussChannel(I),c=I.c,dates=I.b.map(b=>b.d);
+  return ruleTrade(c,dates,i=>g.rising[i]&&c[i]>g.up[i],i=>!g.rising[i]||c[i]<g.mid[i],from,end,ppy)}
 // 봉 단위별 설정: 띠 계산 구간 N(차트와 같음) · A안 시작 S(띠를 계산할 이력) · 1년 봉 수 ppy · 단위
 const BB_TF={D:{N:250,S:250,ppy:252,u:'일',lb:'일봉',bp:'최근 1년'},W:{N:156,S:156,ppy:52,u:'주',lb:'주봉',bp:'최근 3년'},M:{N:120,S:60,ppy:12,u:'개월',lb:'월봉',bp:'최근 10년'}};
 function bandBT(D,N,S,ppy){S=S||N;const n=D.b.length,c=D.c,dates=D.b.map(b=>b.d);if(n<S+12)return{ok:false,need:S+12,have:n};
@@ -1734,12 +1760,12 @@ function renderBandBT(){const A=curA;if(!A||!A.ok){$('#bbTable').innerHTML='';$(
   $('#bbRange').textContent=aSel?`${aSel.from} ~ ${aSel.to}${sel.clamped?` · 띠 계산에 ${G.lb} ${r.S}개가 먼저 필요해 시작일을 당김`:''}`:'기간이 너무 짧아요';
   const P=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',row=(lb,x,ref)=>x?`<tr${ref?' class="ref"':''}><td>${lb}</td><td class="num">${x.from} ~ ${x.to}</td><td class="num"><b class="${cls(x.eq-1)}">${P(x.eq-1)}</b></td><td class="num">${P(x.cagr)}</td><td class="num"><span class="down">${P(-x.mdd)}</span></td><td class="num">${x.done}회${x.holding?' + 보유 중':''}</td><td class="num">${x.win==null?'—':x.win.toFixed(0)+'%'}</td><td class="num">${x.avgHold==null?'—':Math.round(x.avgHold)+G.u}</td><td class="num">${x.expo.toFixed(0)}%</td><td class="num"><span class="${cls(x.bh-1)}">${P(x.bh-1)}</span></td></tr>`:'';
   $('#bbTable').innerHTML=`<thead><tr><th>구분</th><th>기간</th><th>누적 수익</th><th>연평균</th><th>최대 낙폭</th><th>매매(왕복)</th><th>승률</th><th>평균 보유</th><th>투자 비중</th><th>단순 보유</th></tr></thead><tbody>`+
-    (aSel?row(`<b>A안</b> 그날까지 데이터 · ${sel.lb}`,aSel):`<tr><td>A안 · ${sel.lb}</td><td colspan="9" class="muted">기간이 너무 짧아요 (띠 계산에 ${G.lb} ${r.S}개가 먼저 필요)</td></tr>`)+row(`<b>A안</b> 그날까지 데이터 · B안과 같은 기간`,r.a1)+row(`<b>B안</b> 지금 차트 띠 · ${G.bp} 띠 <small>(참고용)</small>`,r.b1,true)+'</tbody>';
+    (aSel?row(`<b>A안</b> 그날까지 데이터 · ${sel.lb}`,aSel):`<tr><td>A안 · ${sel.lb}</td><td colspan="9" class="muted">기간이 너무 짧아요 (띠 계산에 ${G.lb} ${r.S}개가 먼저 필요)</td></tr>`)+row(`<b>A안</b> 그날까지 데이터 · B안과 같은 기간`,r.a1)+row(`<b>B안</b> 지금 차트 띠 · ${G.bp} 띠 <small>(참고용)</small>`,r.b1,true)+(()=>{const gt=sel.e>sel.f?gcTrade(A[bbTf],sel.f,sel.e,r.ppy):null;return gt?row(`<b class="gcl">가우시안 채널</b> 추세추종 · ${sel.lb}`,gt):''})()+'</tbody>';
   const t=[...(aSel||r.aAll).trades].reverse().slice(0,8);
   $('#bbLog').innerHTML=`<thead><tr><th colspan="6" style="text-align:left">A안 최근 매매 (${aSel?sel.lb:'전체 기간'})</th></tr><tr><th>매수일</th><th>매수가</th><th>매도일</th><th>매도가</th><th>수익</th><th>보유</th></tr></thead><tbody>`+
     (t.map(x=>`<tr><td class="num">${x.d0}</td><td class="num">${fmtPx(x.p0,m)}</td><td class="num">${x.open?'<b>보유 중</b>':x.d1}</td><td class="num">${fmtPx(x.p1,m)}</td><td class="num"><b class="${cls(x.r)}">${P(x.r)}</b></td><td class="num">${x.hold}${G.u}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">매매가 없었습니다.</td></tr>')+'</tbody>';
   const sx=aSel||r.aAll;$('#bbSum').textContent=`A안 ${P(sx.eq-1)} · 단순 보유 ${P(sx.bh-1)}`;
-  $('#bbNote').innerHTML=`<ol class="pnote"><li><b>매매 규칙</b> = ${G.lb} 종가가 곡선추세 하한 1% 이내면 그 봉 종가에 전량 매수, 상한 1% 이내면 전량 매도 (수수료 0.1%씩 · 세금 미반영)</li><li><b>A안</b> = 봉마다 그때까지의 최근 ${G.N}${G.u}로 띠를 다시 계산 → 실제로 그때 알 수 있었던 값${bbTf==='M'?' (월봉은 5년치부터 시작해 계산 구간을 10년까지 늘려 감)':''} · <b>B안</b> = 지금 차트의 띠(${G.bp} 전체로 계산) → 미래 정보가 섞여 실제보다 좋게 나옴</li></ol>`}
+  $('#bbNote').innerHTML=`<ol class="pnote"><li><b>매매 규칙</b> = ${G.lb} 종가가 곡선추세 하한 1% 이내면 그 봉 종가에 전량 매수, 상한 1% 이내면 전량 매도 (수수료 0.1%씩 · 세금 미반영)</li><li><b>가우시안 채널</b> = 가운데 선이 오르는 중(초록)이고 종가가 위 띠 위면 매수, 가운데 선이 내리기 시작(빨강)하거나 종가가 가운데 선 아래면 매도 (기간 144봉 · 그때까지 데이터로 계산 · A안과 같은 기간)</li><li><b>A안</b> = 봉마다 그때까지의 최근 ${G.N}${G.u}로 띠를 다시 계산 → 실제로 그때 알 수 있었던 값${bbTf==='M'?' (월봉은 5년치부터 시작해 계산 구간을 10년까지 늘려 감)':''} · <b>B안</b> = 지금 차트의 띠(${G.bp} 전체로 계산) → 미래 정보가 섞여 실제보다 좋게 나옴</li></ol>`}
 function renderStrategy(){
   const A=curA;
   if(!A.ok){$('#verdict').innerHTML=`<span class="pill na"><span class="dot"></span>판정 불가</span><span>${esc(A.reason)} · 신호를 추측하지 않습니다.</span>`;$('#checks').innerHTML='';$('#stageTxt').textContent='';[...$('#stages').children].forEach(d=>d.classList.remove('on','part','today'));return}
