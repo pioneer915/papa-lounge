@@ -590,7 +590,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
             <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="-" class="cop">−</button>
             <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="+" class="cop">+</button>
             <button type="button" data-k="N" class="cfn" aria-label="부호 바꾸기">±</button><button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="=" class="ceq">=</button>
-            <button type="button" data-k="00" class="c2">00</button><button type="button" data-k="000" class="c2">000</button>
+            <button type="button" data-k="00">00</button><button type="button" data-k="000">000</button><button type="button" data-k="H" class="c2 cop" title="지금 숫자에 100을 곱함 (예: 0.035 → 3.5)">×100</button>
             <button type="button" data-k="X" class="cfx" id="calcFxKey" title="현재 환율로 원화 ↔ 달러 즉시 변환">₩ ⇄ $ 환율 변환</button>
           </div>
           <div class="chist" id="calcHist"></div>
@@ -1960,6 +1960,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]'
   let lastV=0;
   const key=k=>{
     if(k==='00'||k==='000'){for(const ch of k)key('0');return}
+    if(k==='H'){const v=num!==''?parseFloat(num):done?lastV:exp.length&&typeof exp.at(-1)==='number'?exp.at(-1):lastV;if(!isFinite(v))return;if(done){exp=[];done=false}else if(num===''&&exp.length&&typeof exp.at(-1)==='number')exp.pop();num=String(Number((v*100).toPrecision(12)));render();return} // ×100
     if(/^[0-9]$/.test(k)){if(done){exp=[];done=false;num=''}if(num.replace(/[-.]/g,'').length>=15)return;num=num==='0'?k:num==='-0'?'-'+k:num+k}
     else if(k==='.'){if(done){exp=[];done=false;num=''}if(!num.includes('.'))num=(num===''||num==='-'?num+'0':num)+'.'}
     else if(k in OPS){if(done){exp=[lastV];done=false}else if(num!==''){exp.push(parseFloat(num));num=''}else if(!exp.length)exp=[lastV];
