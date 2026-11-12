@@ -181,7 +181,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
 /* 대표님 결정 2026-11-12: 관련 뉴스·연결 진단·텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
 section[data-sec="nw"] h2,section[data-sec="dg"] h2,section[data-sec="tg"] h2,section[data-sec="memo"] h2,section[data-sec="fg"] h2{color:#fff}
-.ckeys .crate{font-family:inherit;font-size:13px;font-weight:700} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
+.ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
 .ckchips{display:flex;flex-wrap:wrap;gap:6px}
 .ckchip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)} .ckchip b{color:var(--ink);font-weight:700;margin-left:2px}
 .ckchip.buy.hot{border-color:var(--neon-buy);color:var(--neon-buy)} .ckchip.buy.hot b{color:var(--neon-buy)}
@@ -604,7 +604,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
             <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="-" class="cop">−</button>
             <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="+" class="cop">+</button>
             <button type="button" data-k="N" class="cfn" aria-label="부호 바꾸기">±</button><button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="=" class="ceq">=</button>
-            <button type="button" data-k="00">00</button><button type="button" data-k="000">000</button><button type="button" data-k="H" class="cop" title="지금 숫자에 100을 곱함 (예: 0.035 → 3.5)">×100</button><button type="button" data-k="R" class="cop crate" title="두 숫자의 상승·하락률: 첫 숫자 → 등락률 → 두 번째 숫자 → = (예: 100 → 125 = +25%)">등락률</button>
+            <button type="button" data-k="00">00</button><button type="button" data-k="000">000</button><button type="button" data-k="H" class="cop" title="지금 숫자에 100을 곱함 (예: 0.035 → 3.5)">×100</button><button type="button" data-k="R" class="cop crate" title="등락률 모드 켜기/끄기 — 켜면 숫자 → Enter → 숫자 → Enter 만으로 상승·하락률 (예: 100 → 125 = +25%)">등락률</button>
             <button type="button" data-k="X" class="cfx" id="calcFxKey" title="현재 환율로 원화 ↔ 달러 즉시 변환">₩ ⇄ $ 환율 변환</button>
           </div>
           <div class="chist" id="calcHist"></div>
@@ -2013,21 +2013,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]'
     $('#calcUnit').textContent=unit==='KRW'?'₩ 원화':'$ 달러';$('#calcFxKey').textContent=unit==='KRW'?'₩ → $ 환율 변환':'$ → ₩ 환율 변환';
     $('#calcHist').innerHTML=hist.map((h,i)=>`<div data-i="${i}" title="이 결과 다시 쓰기"><span>${esc(h.e)} =</span><b>${esc(fmt(h.v))}</b></div>`).join('');
     const cv=$('#calcVal');cv.classList.remove('rup','rdn');
-    if(rate)$('#calcExp').textContent=`${fmt(rate.a)} → ${num!==''?numDisp(num):'?'} · 두 번째 숫자 입력 후 =`;
+    if(rate)$('#calcExp').textContent=`${fmt(rate.a)} → ${num!==''?numDisp(num):'?'} · 두 번째 숫자 입력 후 Enter(=)`;
     if(rv){$('#calcExp').textContent=rv.e;cv.textContent=rv.v;cv.classList.add(rv.c)}
-    const rb=document.querySelector('#calcKeys [data-k="R"]');if(rb)rb.setAttribute('aria-pressed',String(!!rate))};
-  let lastV=0,rate=null,rv=null; // 등락률: rate = 첫 숫자 기다림 상태 · rv = 결과 화면
+    const rb=document.querySelector('#calcKeys [data-k="R"]');if(rb){rb.setAttribute('aria-pressed',String(rMode));rb.textContent='등락률';rb.title=rMode?'등락률 모드 켜짐 (초록) — 숫자 → Enter → 숫자 → Enter · 누르면 꺼짐':'등락률 모드 켜기 — 숫자 → Enter → 숫자 → Enter 만으로 상승·하락률'}
+    if(rMode&&!rate&&!rv&&!exp.length&&!done)$('#calcExp').textContent=`등락률 모드 · 첫 번째 숫자 입력 후 Enter${num!==''?'':''}`};
+  let lastV=0,rate=null,rv=null,rMode=store.get('calcRate',false); // 등락률: rate = 첫 숫자 기다림 상태 · rv = 결과 화면
   const rateDone=b=>{const a=rate.a,pct=(b/a-1)*100,df=b-a;rate=null;exp=[];num='';done=true;lastV=Number(pct.toPrecision(12));
     hist.unshift({e:`${fmt(a)} → ${fmt(b)} 등락률(%)`,v:lastV});hist=hist.slice(0,10);store.set('calcHist',hist);
     rv={e:`${fmt(a)} → ${fmt(b)} · ${df>=0?'상승':'하락'} ${df>=0?'+':''}${fmt(df)}`,v:`${pct>=0?'+':''}${fmt(Number(pct.toFixed(2)))}%`,c:pct>=0?'rup':'rdn'}};
   const key=k=>{
     rv=null;
-    if(k==='R'){ // 두 숫자 등락률: 첫 숫자 → 등락률 → 두 번째 숫자 → = (또는 등락률 한 번 더)
-      if(rate){if(num===''){render();return}rateDone(parseFloat(num));render();return}
-      if(exp.length&&!done&&num!==''){key('=')}
-      const a=num!==''?parseFloat(num):done?lastV:exp.length&&typeof exp.at(-1)==='number'?exp.at(-1):NaN;
-      if(!isFinite(a)||a===0){render();$('#calcExp').textContent=a===0?'0에서는 등락률을 계산할 수 없어요':'먼저 첫 번째 숫자를 넣어 주세요';return}
-      rate={a};exp=[];num='';done=false;render();return}
+    // 등락률 모드 (대표님 결정 2026-11-12): 버튼으로 켜두면 숫자 → Enter → 숫자 → Enter 만으로 등락률. 다시 누르면 꺼짐(켜짐 상태 저장)
+    const startRate=()=>{const a=num!==''?parseFloat(num):done?lastV:NaN;
+      if(!isFinite(a)||a===0){render();$('#calcExp').textContent=a===0?'0에서는 등락률을 계산할 수 없어요':'첫 번째 숫자를 넣고 Enter';return}
+      rate={a};exp=[];num='';done=false;render()};
+    if(k==='R'){
+      if(rate&&num!==''){rateDone(parseFloat(num));render();return}
+      if(!rMode){rMode=true;store.set('calcRate',true);if(exp.length&&!done&&num!=='')key('=');if(num!==''||done){startRate();return}render();return}
+      if(!rate&&exp.length&&!done&&num!==''){key('=');startRate();return}
+      if(!rate&&(num!==''||done)){startRate();return}
+      rMode=false;rate=null;store.set('calcRate',false);render();return}
+    if(rMode&&k==='='&&!rate&&!exp.length&&(num!==''||done)){startRate();return} // 모드 중 숫자 + Enter = 첫 숫자로
     if(rate&&k==='='){if(num!=='')rateDone(parseFloat(num));render();return}
     if(rate&&(k in OPS||k==='X'||k==='%'))rate=null;
     if(k==='00'||k==='000'){for(const ch of k)key('0');return}

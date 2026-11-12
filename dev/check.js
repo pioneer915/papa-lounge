@@ -513,7 +513,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     r = await run(['C', '3', '*', '4', 'R', '1', '5', '=']); if (r[0] !== '+25%' || !/^12 → 15/.test(r[1])) return '계산 중(3×4) → 15: ' + r.join(' / ');
     r = await run(['C', '0', 'R']); if (!/0에서는/.test(r[1])) return '0 시작 안내 없음: ' + r[1];
     r = await run(['C', '1', '5', '0', 'R', '1', '2', '0', '=', '*', '2', '=']); if (r[0] !== '-40') return '결과 이어서 계산: ' + r[0];
-    r = await run(['C']); return r[2].includes('rup') || r[2].includes('rdn') ? '지운 뒤에도 색이 남음' : true;
+    r = await run(['C']); if (r[2].includes('rup') || r[2].includes('rdn')) return '지운 뒤에도 색이 남음';
+    // 등락률 모드 켜둔 채 키보드만: 숫자 → Enter → 숫자 → Enter (연속)
+    if ((await page.$eval('#calcKeys [data-k="R"]', e => e.getAttribute('aria-pressed'))) !== 'true') return '등락률 모드가 켜짐 표시 안 됨';
+    await page.click('#calcVal'); await page.keyboard.press('Escape');
+    for (const [a, b2, want] of [['100', '125', '+25%'], ['200', '150', '-25%'], ['64', '80', '+25%']]) {
+      await page.keyboard.type(a); await page.keyboard.press('Enter'); await page.keyboard.type(b2); await page.keyboard.press('Enter');
+      const v = await page.$eval('#calcVal', e => e.textContent); if (v !== want) return `키보드 ${a}→${b2}: ${v} (기대 ${want})`;
+    }
+    await run(['C', 'R']); const off = await page.$eval('#calcKeys [data-k="R"]', e => [e.getAttribute('aria-pressed'), e.textContent]);
+    if (off[0] !== 'false' || off[1] !== '등락률') return '등락률 모드 끄기 이상: ' + off.join(',');
+    r = await run(['1', '2', '=']); return r[0] === '12' ? true : '모드를 끈 뒤 = 이 일반 계산이 아님: ' + r[0];
   });
 
   // 8. 계산기 · 환율 변환 (예시 환율 1,400)
