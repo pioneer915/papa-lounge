@@ -155,7 +155,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .tctable th:first-child,.tctable td:first-child{text-align:left}
 .tctable .tcg{border-left:1px solid var(--line)}
 .tctable .u{color:var(--neon-buy);font-weight:700} .tctable .d{color:var(--neon-red);font-weight:700} .cmpbox{display:grid;gap:4px;font-size:13px;margin-top:4px} .cmp{display:block;padding:4px 8px;border:1px solid var(--line);border-radius:6px} .cmp em{font-style:normal;font-weight:700;margin-right:6px;color:var(--muted)} .cmp.me{border-color:var(--neon-buy)} .cmp.me em{color:var(--neon-buy)}
-.fbtable td.num{font-weight:600} .fbtable .blink{animation:gniBlink 2.2s ease-in-out infinite}
+.fbtable td.num{font-weight:600} .bbtable td.num{font-weight:600} .bbtable tr.ref td{color:var(--muted)} .bbtable tr.ref td.num{font-weight:400} .fbtable .blink{animation:gniBlink 2.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.fbtable .blink{animation:none}} .fbtable .muted{color:var(--muted)}
 .tctable .z{color:var(--muted);opacity:.6}
 .tctable small{color:var(--muted);font-size:10.5px}
@@ -407,6 +407,15 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         <div data-body="fb" style="display:grid;gap:8px">
           <div class="tablewrap"><table id="fbTable" class="tctable fbtable"></table></div>
           <div id="fbNote"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-sec="bb">
+        <div class="row between"><h2>곡선추세 띠 매매 백테스트 (일봉)</h2><div class="row"><small id="bbSum"></small><button type="button" class="ghost collapse-btn" data-collapse="bb">간략히</button></div></div>
+        <div data-body="bb" style="display:grid;gap:8px">
+          <div class="tablewrap"><table id="bbTable" class="tctable bbtable"></table></div>
+          <div class="tablewrap"><table id="bbLog" class="bbtable"></table></div>
+          <div id="bbNote"></div>
         </div>
       </section>
     </div>
@@ -1617,6 +1626,32 @@ function renderFcBacktest(){const A=curA;if(!A||!A.ok){$('#fbTable').innerHTML='
       :`<tr><td>${L[t]}</td><td class="num">${F}${U[t]}</td><td colspan="5" class="muted">이력 부족 (${r.need}봉 필요 · 지금 ${r.have}봉)</td></tr>`).join('')+'</tbody>';
   const d=A._fb.find(([,r])=>r.ok);$('#fbSum').textContent=d?`${L[d[0]]} 방향 적중 ${d[1].dir.toFixed(0)}% · 범위 안 ${d[1].inb.toFixed(0)}%`:'';
   $('#fbNote').innerHTML=`<ol class="pnote"><li><b>검증 방법</b> = 과거 각 시점에서 그때까지 데이터로만 예상 경로를 그려 실제 주가와 비교</li><li><b>방향 적중률</b> = 오르내림을 맞힌 비율 (50% = 동전 던지기) · <b>범위 안</b> = 실제 주가가 ±2σ 점선 안에 있던 비율</li><li><b>예상선 신뢰율</b> = "주가가 지금 그대로일 것"이라고 본 것보다 예상선이 끝값을 더 가깝게 맞힌 비율 (50% 넘어야 믿을 만함)</li></ol>`}
+// 곡선추세 띠 매매 백테스트 (대표님 요청 2026-11-12): 일봉 종가가 곡선추세 하한 1% 이내면 그날 종가에 전량 매수, 상한 1% 이내면 전량 매도 (수수료 0.1%씩)
+// A안 = 매일 그날까지의 최근 250일로 띠를 다시 계산(미래 정보 없음) · B안 = 지금 차트에 그려진 띠(최근 250일 전체로 한 번에 계산 → 미래 정보 포함, 참고용)
+function bandTrade(c,dates,bands,from){const n=c.length;if(from<1||from>=n-1)return null;
+  let pos=0,eq=1,pk=1,mdd=0,entry=0,ent=-1,inD=0,days=0;const tr=[];
+  for(let i=from;i<n;i++){if(i>from){if(pos)eq*=c[i]/c[i-1];days++;if(pos)inD++}
+    const b=bands[i];if(b&&b.lo>0){if(!pos&&c[i]<=b.lo*(1+RULE.touch)){pos=1;eq*=1-RULE.cost;entry=c[i];ent=i}
+      else if(pos&&c[i]>=b.up*(1-RULE.touch)){pos=0;eq*=1-RULE.cost;tr.push({d0:dates[ent],d1:dates[i],p0:entry,p1:c[i],r:c[i]/entry*(1-RULE.cost)**2-1,hold:i-ent})}}
+    pk=Math.max(pk,eq);mdd=Math.max(mdd,1-eq/pk)}
+  if(pos)tr.push({d0:dates[ent],d1:null,p0:entry,p1:c[n-1],r:c[n-1]/entry*(1-RULE.cost)-1,hold:n-1-ent,open:true});
+  const yrs=days/252,done=tr.filter(t=>!t.open);
+  return{eq,mdd,trades:tr,done:done.length,win:done.length?done.filter(t=>t.r>0).length/done.length*100:null,avgHold:done.length?done.reduce((a,t)=>a+t.hold,0)/done.length:null,
+    expo:days?inD/days*100:0,bh:c[n-1]/c[from],cagr:yrs>.5?Math.pow(eq,1/yrs)-1:null,from:dates[from],to:dates[n-1],holding:!!pos}}
+function bandBT(D,N){const n=D.b.length,c=D.c,dates=D.b.map(b=>b.d);if(n<N+30)return{ok:false,need:N+30,have:n};
+  const cache={},A=c.map((_,i)=>i>=N?causalBand(c,i-1,N,c[i],cache):null),tr=trendCalc(D,n-N),B=c.map((_,i)=>tr&&tr.up[i]!=null?{up:tr.up[i],lo:tr.dn[i]}:null);
+  return{ok:true,aAll:bandTrade(c,dates,A,N),a1:bandTrade(c,dates,A,n-N),b1:bandTrade(c,dates,B,n-N)}}
+function renderBandBT(){const A=curA;if(!A||!A.ok){$('#bbTable').innerHTML='';$('#bbLog').innerHTML='';$('#bbSum').textContent='';$('#bbNote').innerHTML='';return}
+  if(!A._bb)A._bb=bandBT(A.D,NVIEW.D);const r=A._bb,m=cur.market;
+  if(!r.ok){$('#bbTable').innerHTML=`<tbody><tr><td class="muted">이력 부족 (일봉 ${r.need}개 필요 · 지금 ${r.have}개)</td></tr></tbody>`;$('#bbLog').innerHTML='';$('#bbSum').textContent='';return}
+  const P=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',row=(lb,x,ref)=>x?`<tr${ref?' class="ref"':''}><td>${lb}</td><td class="num">${x.from} ~ ${x.to}</td><td class="num"><b class="${cls(x.eq-1)}">${P(x.eq-1)}</b></td><td class="num">${P(x.cagr)}</td><td class="num"><span class="down">${P(-x.mdd)}</span></td><td class="num">${x.done}회${x.holding?' + 보유 중':''}</td><td class="num">${x.win==null?'—':x.win.toFixed(0)+'%'}</td><td class="num">${x.avgHold==null?'—':Math.round(x.avgHold)+'일'}</td><td class="num">${x.expo.toFixed(0)}%</td><td class="num"><span class="${cls(x.bh-1)}">${P(x.bh-1)}</span></td></tr>`:'';
+  $('#bbTable').innerHTML=`<thead><tr><th>구분</th><th>기간</th><th>누적 수익</th><th>연평균</th><th>최대 낙폭</th><th>매매(왕복)</th><th>승률</th><th>평균 보유</th><th>투자 비중</th><th>단순 보유</th></tr></thead><tbody>`+
+    row('<b>A안</b> 그날까지 데이터 · 전체 기간',r.aAll)+row('<b>A안</b> 그날까지 데이터 · 최근 1년',r.a1)+row('<b>B안</b> 지금 차트 띠 · 최근 1년 <small>(참고용)</small>',r.b1,true)+'</tbody>';
+  const t=[...r.aAll.trades].reverse().slice(0,8);
+  $('#bbLog').innerHTML=`<thead><tr><th colspan="6" style="text-align:left">A안 최근 매매 (전체 기간)</th></tr><tr><th>매수일</th><th>매수가</th><th>매도일</th><th>매도가</th><th>수익</th><th>보유</th></tr></thead><tbody>`+
+    (t.map(x=>`<tr><td class="num">${x.d0}</td><td class="num">${fmtPx(x.p0,m)}</td><td class="num">${x.open?'<b>보유 중</b>':x.d1}</td><td class="num">${fmtPx(x.p1,m)}</td><td class="num"><b class="${cls(x.r)}">${P(x.r)}</b></td><td class="num">${x.hold}일</td></tr>`).join('')||'<tr><td colspan="6" class="muted">매매가 없었습니다.</td></tr>')+'</tbody>';
+  $('#bbSum').textContent=`A안 ${P(r.aAll.eq-1)} · 단순 보유 ${P(r.aAll.bh-1)}`;
+  $('#bbNote').innerHTML=`<ol class="pnote"><li><b>매매 규칙</b> = 일봉 종가가 곡선추세 하한 1% 이내면 그날 종가에 전량 매수, 상한 1% 이내면 전량 매도 (수수료 0.1%씩 · 세금 미반영)</li><li><b>A안</b> = 매일 그날까지의 최근 250일로 띠를 다시 계산 → 실제로 그날 알 수 있었던 값 · <b>B안</b> = 지금 차트의 띠(최근 1년 전체로 계산) → 미래 정보가 섞여 실제보다 좋게 나옴</li></ol>`}
 function renderStrategy(){
   const A=curA;
   if(!A.ok){$('#verdict').innerHTML=`<span class="pill na"><span class="dot"></span>판정 불가</span><span>${esc(A.reason)} · 신호를 추측하지 않습니다.</span>`;$('#checks').innerHTML='';$('#stageTxt').textContent='';[...$('#stages').children].forEach(d=>d.classList.remove('on','part','today'));return}
@@ -1629,7 +1664,7 @@ function renderStrategy(){
   $('#stageTxt').textContent=`권장 비중 ${A.rec}%${todayBuy?' · 오늘 매수':''}${A.stage?` · 이번 바닥 사이클 ${A.stage}차까지 진입`:''}`;
   renderChecklist(A);
   $('#stratBasis').textContent=`확정 봉 기준 · 월 ${A.M.b.at(-1).d.slice(0,7)} · 주 ${A.W.b.at(-1).d} · 일 ${A.D.b.at(-1).d}`;
-  renderBacktest();renderTouchCounts();renderFcBacktest();
+  renderBacktest();renderTouchCounts();renderFcBacktest();renderBandBT();
 }
 let btPeriod=store.get('btPeriod',0);
 function btFor(A,yrsBack,fresh){
@@ -1920,7 +1955,7 @@ $('#btnDiag').addEventListener('click',async()=>{
 // 영역 순서: left(차트 아래) → side(오른쪽 사이드) → main(아래쪽)
 const AREAS=['left','side','main'];
 const AREA_EL={left:()=>document.querySelector('.grid-main > div'),side:()=>document.querySelector('aside.side'),main:()=>document.querySelector('.wrap')};
-const AREA_DEF={left:['tc','st','bt','fb'],side:['fg','tgt','sim','memo'],main:['pf','sc','wl','tg','dg','nw']};
+const AREA_DEF={left:['tc','st','bt','fb','bb'],side:['fg','tgt','sim','memo'],main:['pf','sc','wl','tg','dg','nw']};
 let layout=(()=>{const all=Object.values(AREA_DEF).flat();let L=store.get('secLayout',null);
   if(!L){L={left:store.get('secOrderLeft',AREA_DEF.left),side:store.get('secOrderSide',AREA_DEF.side),main:store.get('secOrder',AREA_DEF.main)}} // 이전 순서 이어받기
   const seen=new Set();for(const a2 of AREAS){L[a2]=(L[a2]||[]).filter(k=>all.includes(k)&&!seen.has(k)&&seen.add(k))}
@@ -1947,7 +1982,7 @@ const COL=store.get('collapse',{});
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','dg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb'].forEach(applyCollapse);
+['bt','tg','dg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb','bb'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};

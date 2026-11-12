@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),bandBT:(D,N)=>bandBT(D,N),geoDv:()=>geo&&geo.dv,view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -424,6 +424,28 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#zoomLbl'); await page.waitForTimeout(80);
     { await c.scrollIntoViewIfNeeded(); const b2 = await c.boundingBox(); const [ax, ay] = await spot(b2, 'cvMain'); await page.mouse.click(ax, ay); await page.waitForTimeout(150); let q = null; for (const fx of [.15, .25, .1, .6]) for (const fy of [.8, .2, .6]) { const x = b2.x + b2.width * fx, y = b2.y + b2.height * fy; if (!q && await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id === 'cvMain', [x, y])) q = [x, y]; } if (q) await page.mouse.click(q[0], q[1]); await page.waitForTimeout(80); }
     const m = await v(); await page.keyboard.press('Escape'); return m.meas === 2 ? true : '끌기 추가 후 두 번 클릭 측정이 안 됨 (' + m.meas + ')';
+  });
+
+  // 6-17. 곡선추세 띠 매매 백테스트 (일봉 · A안 그날까지 데이터 / B안 차트 띠)
+  await check('곡선추세 띠 매매 백테스트', async () => {
+    const r = await page.evaluate(() => {
+      // 손으로 만든 경우: 하한 100 · 상한 120 고정 → 100에 매수, 119(상한 1% 이내)에 매도
+      const c = [105, 100, 110, 119, 112, 101, 104], d = c.map((_, i) => 'd' + i), b = c.map(() => ({ lo: 100, up: 120 }));
+      const h = __t.bandTrade(c, d, b, 1);
+      // 물결치며 오르는 가짜 주가 700일 → A안·B안 모두 매매가 생기고 대부분 이익이어야 함
+      const cc = [], bars = []; for (let i = 0; i < 700; i++) { const v = 100 * Math.exp(i * .0006) * (1 + .15 * Math.pow(Math.sin(i * 2 * Math.PI / 60), 9)); cc.push(v); bars.push({ d: 'x' + i, c: v }); }
+      const w = __t.bandBT({ b: bars, c: cc }, 250);
+      const sb = __t.bars(), sc = sb.map(x => x.c), sa = __t.bandBT({ b: sb, c: sc }, 250).aAll;   // A안: 예시 시세로 매매 발생·수익 계산 확인
+      const okR = sa.trades.every(t => Math.abs(t.r - (t.open ? t.p1 / t.p0 * .999 - 1 : t.p1 / t.p0 * .999 * .999 - 1)) < 1e-9);
+      return { h: { n: h.done, r: h.trades[0] && +h.trades[0].r.toFixed(5), open: h.holding, last: h.trades.at(-1).open }, w: w.ok && { b: w.b1.done, bw: w.b1.win, f1: w.a1.from, fa: w.aAll.from }, sa: { n: sa.done, okR } };
+    });
+    const want = +(119 / 100 * .999 * .999 - 1).toFixed(5);
+    if (r.h.n !== 1 || r.h.r !== want || !r.h.open || !r.h.last) return '손계산 경우 이상: ' + JSON.stringify(r.h) + ' 기대 수익 ' + want;
+    if (!r.w || r.w.b < 2 || r.w.bw < 70 || r.w.fa !== 'x250' || r.w.f1 !== 'x450') return '물결 주가(B안) 결과 이상: ' + JSON.stringify(r.w);
+    if (r.sa.n < 3 || !r.sa.okR) return 'A안(예시 시세) 결과 이상: ' + JSON.stringify(r.sa);
+    const rows = await page.$$eval('#bbTable tbody tr', a => a.map(e => e.textContent));
+    if (rows.length !== 3 || !/A안.*전체/.test(rows[0]) || !/B안/.test(rows[2])) return '표 이상: ' + rows.join(' | ');
+    return (await page.$$eval('#bbNote li', a => a.length)) === 2 ? true : '설명 줄 수 이상';
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
