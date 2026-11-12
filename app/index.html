@@ -341,7 +341,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           </div>
           <div class="tabs"><button type="button" id="btnTrend" aria-pressed="false" title="미래에셋증권 추세전환차트 방식(근사): 직선추세 · 곡선추세 · 곡선추세 상한/하한">추세전환</button></div>
           <div class="tabs zoomtabs" id="zoomTabs" role="group" aria-label="차트 확대·축소"><button type="button" data-z="out" title="축소 (더 긴 기간)" aria-label="축소">−</button><button type="button" data-z="reset" id="zoomLbl" title="눌러서 기본 크기로">100%</button><button type="button" data-z="in" title="확대 (더 짧은 기간)" aria-label="확대">+</button><button type="button" data-z="live" id="panLive" title="가장 최근 구간으로" hidden>최신 ▶</button></div>
-          <button type="button" class="capbtn" id="btnCap" title="차트 화면을 그림 파일(PNG)로 저장">📷 캡처</button>
+          <button type="button" class="capbtn" id="btnCap" title="차트 화면을 그림 파일(JPEG)로 저장">📷 캡처</button>
           <small class="muted" id="pxNote"></small>
           </div>
           <div class="legend" id="chartLegend" title="항목을 누르면 차트에서 숨기거나 다시 보입니다">
@@ -1288,8 +1288,8 @@ async function captureChart(){if(!cur||!geo)return;
   document.querySelectorAll('#subMarks .smk').forEach(el=>{const q=el.getBoundingClientRect(),cs=getComputedStyle(el),X0=P(q.left-sr.left);x.strokeStyle=cs.color;x.fillStyle=cs.color;x.globalAlpha=.6;x.setLineDash([P(3),P(3)]);x.beginPath();x.moveTo(X0+.5,sy);x.lineTo(X0+.5,sy+sb.height);x.stroke();x.setLineDash([]);x.globalAlpha=1;
     x.font=`${P(12)}px sans-serif`;x.textAlign='center';x.fillText(el.classList.contains('buy')?'▲':'▼',X0,el.classList.contains('buy')?sy+sb.height-P(7):sy+P(19));x.textAlign='left'});
   x.font=`${P(11)}px ${css('--f-mono')}`;x.fillStyle=css('--muted');x.fillText('GNI PAPA TRADING LOUNGE · 참고용 화면 (투자 판단의 책임은 본인에게 있음)',P(8),H-foot/2);
-  const name=`GNI_${cur.sym}_${tf==='N'?minN+'m':tf}_${stamp.replace(/[-:]/g,'').replace(' ','-')}.png` /* 파일 이름은 영문(한글이면 일부 브라우저가 'download'로 바꿈) */,blob=await new Promise(res=>c.toBlob(res,'image/png')),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  let clip=false;try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);clip=true}}catch(e){}
+  const name=`GNI_${cur.sym}_${tf==='N'?minN+'m':tf}_${stamp.replace(/[-:]/g,'').replace(' ','-')}.jpg` /* 파일 이름은 영문(한글이면 일부 브라우저가 'download'로 바꿈) · JPEG 저장(대표님 요청) */,blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.92)),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  let clip=false;try{if(navigator.clipboard&&window.ClipboardItem){const pb=await new Promise(res=>c.toBlob(res,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':pb})]);clip=true}}catch(e){}
   toast(`캡처 저장: ${name}${clip?' · 클립보드에도 복사됨 (Ctrl+V로 붙여넣기)':''}`);return name}
 function renderChart(){
   if(!cur)return;

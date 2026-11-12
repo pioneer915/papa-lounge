@@ -307,11 +307,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#zoomLbl'); await page.waitForTimeout(80); const n3 = await nv(), l3 = await lbl();
     return n1 < n0 && parseInt(l1) > 100 && n2 > n0 && parseInt(l2) < 100 && n3 === n0 && l3 === '100%' ? true : `봉 수 ${n0}→확대 ${n1}(${l1})→축소 ${n2}(${l2})→기본 ${n3}(${l3})`;
   });
-  await check('차트 · 화면 캡처(PNG 저장)', async () => {
+  await check('차트 · 화면 캡처(JPEG 저장)', async () => {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#btnCap')]);
     const f = await dl.path(); const b = fs.readFileSync(f); const name = dl.suggestedFilename();
-    const png = b.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
-    return png && b.length > 20000 && /^GNI_[A-Z0-9-]+_W_\d{8}-\d{4}\.png$/.test(name) ? true : `파일 ${name} · ${b.length}바이트 · PNG ${png}`;
+    const jpg = b.slice(0, 3).toString('hex') === 'ffd8ff';
+    return jpg && b.length > 20000 && /^GNI_[A-Z0-9-]+_W_\d{8}-\d{4}\.jpg$/.test(name) ? true : `파일 ${name} · ${b.length}바이트 · JPEG ${jpg}`;
   });
   await check('범례 · 묶음 정리 · 예상 경로 백테스트 용어', () => page.evaluate(() => {
     const g = [...document.querySelectorAll('#chartLegend .lgg > em')].map(e => e.textContent).join(',');
