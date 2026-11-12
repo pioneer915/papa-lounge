@@ -583,7 +583,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.evaluate(() => { window.__NEWS_TEST = false; }); for (const u of ['https://news.google.com/rss/**', 'https://query1.finance.yahoo.com/v1/finance/search**', 'https://translate.googleapis.com/**', 'https://m.stock.naver.com/api/news/**']) await page.unroute(u);
     const nv = kr.find(x => x[1] === '네이버'); if (!nv || nv[0] !== '삼성전자 "HBM" 공급 확대' || nv[2] !== 'https://n.news.naver.com/mnews/article/015/0005000001') return '네이버 기사 이상: ' + JSON.stringify(kr);
     await page.fill('#q', 'QLD'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
-    const pv = await page.$eval('#news', e => e.textContent); return /바탕화면 앱에서 표시/.test(pv) ? true : '웹 미리보기 안내 이상';
+    const pv = await page.$eval('#news', e => [e.textContent, e.querySelectorAll('.nlinks a').length]); return !/바탕화면 앱에서 표시/.test(pv[0]) && pv[1] === 3 ? true : '웹 미리보기: 안내 문구가 남았거나 검색 링크 이상 ' + JSON.stringify(pv);
   });
 
   // 7. 계산기 · 사칙연산·%·00/000·0으로 나누기
