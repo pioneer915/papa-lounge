@@ -2105,14 +2105,19 @@ function boardCols(){const w=$('#board').clientWidth||innerWidth;return w>=2300?
 function relayoutBoard(force){const bd=$('#board');if(!bd)return;const n=boardCols(),w=bd.clientWidth;boardBusy=Date.now();
   const flat=AREAS.flatMap(a2=>layout[a2]).map(k=>document.querySelector(`section[data-sec="${k}"]`)).filter(Boolean);
   if(n!==boardN||!bd.children.length){bd.innerHTML='';for(let i=0;i<n;i++){const c=document.createElement('div');c.className='bcol';bd.appendChild(c)}bd.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;boardN=n}
-  const cols=[...bd.children],h=cols.map(()=>0);
+  const cols=[...bd.children],wc=w!==boardW;boardW=w;
+  // 이미 배치돼 있으면, 기둥 높이 차가 크게 벌어졌을 때만 다시 맞춤 (읽는 중에 패널이 자리를 옮기지 않게)
+  if(!force&&cols.length===n&&flat.every(el=>el.parentElement&&el.parentElement.parentElement===bd)){const hs=cols.map(c=>c.getBoundingClientRect().height);if(Math.max(...hs)-Math.min(...hs)<Math.max(500,innerHeight*.6))return wc}
+  const h=cols.map(()=>0);
   for(const el of flat){let k=0;for(let i=1;i<n;i++)if(h[i]<h[k]-1)k=i;cols[k].appendChild(el);h[k]+=el.offsetHeight+12}
-  const wc=w!==boardW;boardW=w;return wc}
-let boardT=0;const boardSoon=()=>{clearTimeout(boardT);boardT=setTimeout(()=>{if(relayoutBoard()&&cur){renderChart();renderBacktest()}},120)};
+  return wc}
+let boardT=0,lastInput=0;for(const ev of ['pointerdown','keydown','wheel','scroll'])addEventListener(ev,()=>{lastInput=Date.now()},{passive:true,capture:true});
+const boardSoon=()=>{clearTimeout(boardT);boardT=setTimeout(()=>{if(relayoutBoard(false)&&cur){renderChart();renderBacktest()}},120)}; /* 창 크기 바뀜: 열 수가 바뀌면 다시 배치 */
+let boardT2=0;const boardIdle=()=>{clearTimeout(boardT2);boardT2=setTimeout(()=>{if(Date.now()-lastInput<2500){boardIdle();return}if(relayoutBoard(false)&&cur){renderChart();renderBacktest()}},800)}; /* 패널 높이 바뀜: 손을 뗀 뒤에만 */
 addEventListener('resize',boardSoon);
-if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(Date.now()-boardBusy>400)boardSoon()});setTimeout(()=>document.querySelectorAll('section[data-sec]').forEach(el=>ro.observe(el)),0)}
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(Date.now()-boardBusy>400)boardIdle()});setTimeout(()=>document.querySelectorAll('section[data-sec]').forEach(el=>ro.observe(el)),0)}
 function applySecOrder(){
-  relayoutBoard();
+  relayoutBoard(true);
   const flat=AREAS.flatMap(a2=>layout[a2]);
   document.querySelectorAll('section[data-sec]').forEach(el=>{const i=flat.indexOf(el.dataset.sec);el.querySelector('.mv-up').disabled=i===0;el.querySelector('.mv-dn').disabled=i===flat.length-1});
   if(cur)setTimeout(()=>{renderChart();renderBacktest()},0)} // 폭이 바뀐 차트·캔버스 다시 그리기

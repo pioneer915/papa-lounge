@@ -549,6 +549,18 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.setViewportSize({ width: 1400, height: 1000 }); await page.waitForTimeout(400);
     const sw = await page.evaluate(() => document.documentElement.scrollWidth); return sw <= 1400 ? true : '가로 넘침 ' + sw;
   });
+  await check('화면 배치 · 펼쳐 볼 때 패널이 다른 기둥으로 옮겨가지 않음', async () => {
+    await page.setViewportSize({ width: 1170, height: 1000 }); await page.waitForTimeout(500);
+    const where = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#board .bcol')].flatMap((c, i) => [...c.children].map(s => [s.dataset.sec, i]))));
+    const w0 = await where();
+    const rows = await page.$$('#checks details.ckrow summary');
+    for (const r of rows.slice(0, 6)) { await r.scrollIntoViewIfNeeded(); await r.click(); await page.waitForTimeout(60); }
+    await page.waitForTimeout(2000); const w1 = await where();
+    for (const r of rows.slice(0, 6)) { await r.click(); await page.waitForTimeout(30); }
+    await page.setViewportSize({ width: 1400, height: 1000 }); await page.waitForTimeout(400);
+    const moved = Object.keys(w0).filter(k => w0[k] !== w1[k]);
+    return rows.length < 3 ? '체크리스트 상세 줄 없음' : moved.length ? '옮겨간 패널: ' + moved.join(',') : true;
+  });
 
   // 6-23. 시장 한눈에 (주요 지수·금리·달러·유가·금·비트코인)
   await check('시장 한눈에', async () => {
