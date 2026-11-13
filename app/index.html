@@ -198,7 +198,10 @@ section[data-sec="bt"] h2,section[data-sec="bb"] h2,section[data-sec="fb"] h2{co
 .artable td.rk{color:var(--muted);width:2.4em} .artable td.nm{text-align:left;font-family:inherit} .artable td.nm b{color:var(--ink);font-weight:700} .artable td.nm small{color:var(--muted);margin-left:5px}
 .artable col.c-rk{width:2.6em} .artable col.c-cap{width:5.6em} .artable col.c-px{width:6.4em} .artable col.c-ch{width:5em} .artable col.c-sp{width:64px}
 .artable tr[data-ar]{cursor:pointer} .artable tr[data-ar]:hover td{background:var(--panel2)} .artable tr.nogo{cursor:default}
-.artable svg{width:60px;height:16px;display:block;margin-left:auto}
+.artable svg{width:60px;height:16px;display:block;margin-left:auto} .artable tr.pad td{border-bottom-color:transparent}
+.arpager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px} .arpager button.ghost{padding:3px 10px;font-size:12px} .arpager button[disabled]{opacity:.35;cursor:default}
+.ardots{display:flex;gap:6px;flex:1;justify-content:center} .ardots button{width:9px;height:9px;padding:0;border-radius:50%;border:1px solid var(--muted);background:transparent;min-height:0;cursor:pointer} .ardots button[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy)}
+.arpos{font-family:var(--f-mono);font-size:12px;color:var(--ink);white-space:nowrap} .arpos small{color:var(--muted);font-weight:400}
 .artag{display:inline-block;font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-left:5px;vertical-align:1px;font-family:inherit}
 .artag.k-metal{color:var(--neon-yellow);border-color:var(--neon-yellow)} .artag.k-crypto{color:var(--div-dn);border-color:var(--div-dn)} .artag.k-etf{color:var(--fc);border-color:var(--fc)}
 @media (max-width:560px){.artable .ar-px,.artable .ar-sp{display:none}}
@@ -1284,22 +1287,26 @@ async function loadAR(){if(arBusy)return;arBusy=true;
     let rows=null,err='';try{rows=parseAR(await fetchRaw(AR_URL,20000));if(rows.length<10){err='순위 표를 읽지 못함 (사이트 구조가 바뀌었을 수 있음)';rows=null}}catch(e){err='사이트에 접속하지 못함'}
     if(rows)arData={rows,live:true,ts:now()};else if(arData&&arData.live)arData.err=err+' · 이전 값';else arData={rows:[],live:true,ts:now(),err}}
   finally{arBusy=false;renderAR()}}
-let arCols=0;const arColN=()=>{const w=($('#arPanel')||{}).clientWidth||innerWidth;return w>=1500?3:w>=900?2:1};
-function renderAR(){if(!arData)return;const g=$('#arGrid');arCols=arColN();
+const AR_PER=5;let arPage=0; /* 5개씩 넘겨 보기 (대표님 요청 2026-11-13) */
+function renderAR(){if(!arData)return;const g=$('#arGrid');
   $('#arSrc').textContent=arData.live?`companiesmarketcap.com · ${arData.ts}${arData.err?' · '+arData.err:''}`:'예시 데이터 (실제 순위·금액 아님)';
   if(!arData.rows.length){g.style.gridTemplateColumns='';g.innerHTML=`<p class="muted" style="margin:4px 0">자산 순위를 받지 못했어요 — ${esc(arData.err||'')}. 30분 뒤 다시 받아요.</p>`;return}
-  const cap=v=>'$'+(v/1e12).toFixed(2)+'조',px=v=>v==null?'—':'$'+fmtN(v,v>=1000?0:v>=1?2:4),per=Math.ceil(arData.rows.length/arCols),tbl=[];
-  for(let k=0;k<arCols;k++){const part=arData.rows.slice(k*per,(k+1)*per);if(!part.length)break;
+  const cap=v=>'$'+(v/1e12).toFixed(2)+'조',px=v=>v==null?'—':'$'+fmtN(v,v>=1000?0:v>=1?2:4),pages=Math.ceil(arData.rows.length/AR_PER),tbl=[];arPage=Math.max(0,Math.min(pages-1,arPage));
+  {const part=arData.rows.slice(arPage*AR_PER,(arPage+1)*AR_PER),r0=arPage*AR_PER+1,r1=r0+part.length-1;
     tbl.push(`<table class="artable"><colgroup><col class="c-rk"><col><col class="c-cap"><col class="c-px ar-px"><col class="c-ch"><col class="c-sp ar-sp"></colgroup><thead><tr><th>#</th><th class="l">이름</th><th>시가총액</th><th class="ar-px">가격</th><th>오늘</th><th class="ar-sp">30일</th></tr></thead><tbody>${part.map(r=>{
       const i=arData.rows.indexOf(r),t=arTarget(r),nm=AR_KO[r.code]||r.name,col=r.ch==null?'var(--muted)':r.ch>=0?'var(--up)':'var(--down)';
       let sv='';if(r.sp.length>2){const lo=Math.min(...r.sp),hi=Math.max(...r.sp),sc=r.sp.at(-1)>=r.sp[0]?'var(--up)':'var(--down)';sv=`<svg viewBox="0 0 100 16" preserveAspectRatio="none"><polyline points="${r.sp.map((v,j)=>`${(j/(r.sp.length-1)*100).toFixed(1)},${(15-(v-lo)/(hi-lo||1)*14).toFixed(1)}`).join(' ')}" fill="none" stroke="${sc}" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>`}
-      return `<tr ${t?`data-ar="${i}" title="${esc(nm)} · 클릭하면 시세조회"`:`class="nogo" title="${esc(nm)} · 해외 현지 상장 종목이라 시세조회는 지원하지 않아요"`}><td class="rk">${r.rank}</td><td class="nm"><b>${esc(nm)}</b>${AR_KIND[r.kind]?`<span class="artag k-${r.kind}">${AR_KIND[r.kind]}</span>`:''}<small>${esc(r.code)}</small></td><td>${cap(r.cap)}</td><td class="ar-px">${px(r.px)}</td><td style="color:${col}">${r.ch==null?'—':(r.ch>=0?'+':'')+r.ch.toFixed(2)+'%'}</td><td class="ar-sp">${sv}</td></tr>`}).join('')}</tbody></table>`)}
-  g.style.gridTemplateColumns=`repeat(${tbl.length},minmax(0,1fr))`;g.innerHTML=tbl.join('')}
-document.addEventListener('click',e=>{const tr=e.target.closest('#arGrid tr');if(!tr||!arData)return;
+      return `<tr ${t?`data-ar="${i}" title="${esc(nm)} · 클릭하면 시세조회"`:`class="nogo" title="${esc(nm)} · 해외 현지 상장 종목이라 시세조회는 지원하지 않아요"`}><td class="rk">${r.rank}</td><td class="nm"><b>${esc(nm)}</b>${AR_KIND[r.kind]?`<span class="artag k-${r.kind}">${AR_KIND[r.kind]}</span>`:''}<small>${esc(r.code)}</small></td><td>${cap(r.cap)}</td><td class="ar-px">${px(r.px)}</td><td style="color:${col}">${r.ch==null?'—':(r.ch>=0?'+':'')+r.ch.toFixed(2)+'%'}</td><td class="ar-sp">${sv}</td></tr>`}).join('')}${'<tr class="pad"><td colspan="6">&nbsp;</td></tr>'.repeat(AR_PER-part.length)}</tbody></table>`);
+    tbl.push(`<div class="arpager"><button type="button" class="ghost" data-arpg="-1" aria-label="이전 5개"${arPage?'':' disabled'}>◀ 이전</button><span class="ardots">${Array.from({length:pages},(_,k)=>`<button type="button" data-arpg-to="${k}" aria-label="${k*AR_PER+1}~${Math.min((k+1)*AR_PER,arData.rows.length)}위" aria-pressed="${k===arPage}"></button>`).join('')}</span><b class="arpos">${r0}~${r1}위 <small>/ ${arData.rows.length}</small></b><button type="button" class="ghost" data-arpg="1" aria-label="다음 5개"${arPage<pages-1?'':' disabled'}>다음 ▶</button></div>`)}
+  g.style.gridTemplateColumns='';g.innerHTML=tbl.join('')}
+function arGo(k){if(!arData||!arData.rows.length)return;const pages=Math.ceil(arData.rows.length/AR_PER);arPage=(k+pages)%pages;renderAR()}
+let arSwiped=0;{let x0=null;const gd=()=>$('#arGrid');document.addEventListener('pointerdown',e=>{x0=gd()&&gd().contains(e.target)?e.clientX:null},true);
+  document.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>50){arSwiped=Date.now();arGo(arPage+(dx<0?1:-1))}},true)} /* 휴대폰: 좌우로 밀어 넘기기 */
+document.addEventListener('click',e=>{const pg=e.target.closest('#arGrid [data-arpg],#arGrid [data-arpg-to]');if(pg){pg.dataset.arpgTo!=null?arGo(+pg.dataset.arpgTo):arGo(arPage+ +pg.dataset.arpg);return}
+  const tr=e.target.closest('#arGrid tbody tr');if(!tr||!arData||tr.classList.contains('pad')||Date.now()-arSwiped<400)return;
   if(!tr.dataset.ar){qMsg('해외 현지 상장 종목은 시세조회를 지원하지 않아요',true);return}
   const t=arTarget(arData.rows[+tr.dataset.ar]);if(!t)return;
   query(t.name,t).then(()=>{const c=$('#cvMain');if(c)c.closest('section,.panel').scrollIntoView({block:'start',behavior:'smooth'})})});
-addEventListener('resize',()=>{if(arData&&arColN()!==arCols)renderAR()});
 function renderQuote(){
   const c=cache[cur.sym],p=priceOf(cur.sym),pv=prevOf(cur.sym),ch=p-pv,cp=ch/pv*100;
   $('#qName').textContent=cur.name;

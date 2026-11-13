@@ -576,7 +576,15 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   // 6-23b. 자산 순위 TOP 30 (companiesmarketcap.com 표 읽기 · 예시 데이터 표시 · 클릭 → 시세조회)
   await check('자산 순위 TOP 30', async () => {
     const r = await page.evaluate(() => ({ n: document.querySelectorAll('#arGrid tbody tr').length, src: document.querySelector('#arSrc').textContent, first: (document.querySelector('#arGrid tbody tr .nm b') || {}).textContent }));
-    if (r.n !== 30) return `줄 ${r.n}개 (기대 30)`;
+    if (r.n !== 5) return `처음 보이는 줄 ${r.n}개 (기대 5)`;
+    const rk = () => page.$$eval('#arGrid tbody tr td.rk', a => a.map(e => e.textContent).join());
+    if (await rk() !== '1,2,3,4,5') return '첫 화면 순위 이상: ' + await rk();
+    await page.click('#arGrid [data-arpg="1"]'); if (await rk() !== '6,7,8,9,10') return '다음 넘김 이상: ' + await rk();
+    await page.click('#arGrid [data-arpg-to="5"]'); if (await rk() !== '26,27,28,29,30') return '마지막 쪽 이상: ' + await rk();
+    if (!(await page.$eval('#arGrid [data-arpg="1"]', e => e.disabled))) return '마지막 쪽에서 다음 버튼이 켜져 있음';
+    if (!/26~30위/.test(await page.textContent('#arGrid .arpos'))) return '위치 표시 이상';
+    await page.click('#arGrid [data-arpg="-1"]'); if (await rk() !== '21,22,23,24,25') return '이전 넘김 이상';
+    await page.click('#arGrid [data-arpg-to="0"]'); const dots = await page.$$eval('#arGrid .ardots button', a => a.length); if (dots !== 6) return `쪽 표시 ${dots}개 (기대 6)`;
     if (!/^예시 데이터/.test(r.src)) return '출처 표시 이상: ' + r.src;
     const row = (cls, rk, nm, code, cap, px, ch, d) => `<tr class="${cls}"><td class="rank-td td-right" data-sort="${rk}"> ${rk}</td><td class="name-td"><div class="name-div"><a href="#"><div class="company-name">${nm}</div><div class="company-code"><span class="rank d-none"></span>${code}</div></a></div></td><td class="td-right" data-sort="${cap}">$x T</td><td class="td-right" data-sort="1">${px}</td><td class="rh-sm" data-sort="1"><span class="percentage-green">${ch}</span></td><td class="p-0 sparkline-td red"><svg><path d="${d}" /></svg></td><td>USA</td></tr>`;
     const html = `<table><thead><tr><th>Rank</th></tr></thead><tbody>${row('', 2, 'Apple', 'AAPL', 5157180932096, '$354.88', '-0.14%', 'M0,41 L5,36 L10,37 L15,30')}${row('precious-metals-outliner', 1, 'Gold', 'GOLD', 27227633741000, '$3,916', ' 0.79%', 'M0,4 L5,8 L10,10')}${row('crypto-outliner', 14, 'Bitcoin', 'BTC', 1426032497085, '$70,909', '-3.72%', 'M0,1 L5,2 L10,3')}${row('', 17, 'Samsung', '005930.KS', 1050366254681, '$161.30', ' 2.76%', 'M0,1 L5,2 L10,3')}${row('etf-outliner', 18, 'Vanguard S&P 500 ETF', 'VOO', 1048658968576, '$696.00', '-0.34%', '')}${row('', 11, 'Saudi Aramco', '2222.SR', 1702619430648, '$7.04', ' 1.46%', 'M0,1 L5,2 L10,3')}</tbody></table>`;
