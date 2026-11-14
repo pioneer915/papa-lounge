@@ -100,12 +100,12 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   // 5-3. 패널 설명: 번호 목록(.pnote)으로 정리 · 핵심 단어 네온 그린
   await check('패널 설명 · 번호 목록 정리', () => page.evaluate(() => {
-    const ids = ['tcNote', 'btNote', 'spNote'];
+    const ids = ['tcNote', 'btNote'];
     for (const id of ids) { const ol = document.querySelector('#' + id + ' ol.pnote'); if (!ol) return id + ' 번호 목록 없음'; }
     if (document.querySelectorAll('#tcNote li').length !== 2) return '터치 통계 설명이 2줄이 아님';
     if (document.querySelectorAll('#btNote li').length !== 2) return '백테스트 설명이 2줄이 아님';
-    if (document.querySelectorAll('#spNote li').length !== 3) return '신호 성과 설명이 3줄이 아님';
-    const n = document.querySelectorAll('ol.pnote').length; if (n < 5) return `번호 목록 ${n}개 (5개 이상이어야 함)`;
+    if (document.querySelector('#spSig,#spTable')) return '신호 성과 분석이 남아 있음 (패턴분석으로 옮김)';
+    const n = document.querySelectorAll('ol.pnote').length; if (n < 4) return `번호 목록 ${n}개 (5개 이상이어야 함)`;
     if (document.body.textContent.includes('QLD 종합전략 기준을')) return '전략 신호 설명이 남아 있음';
     if (document.body.textContent.includes('두 지점의 차이·% 표시')) return '차트 설명이 남아 있음';
     const b = document.querySelector('ol.pnote b'); return getComputedStyle(b).color === 'rgb(57, 255, 136)' ? true : '핵심 단어 색 ' + getComputedStyle(b).color;
@@ -317,7 +317,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const g = [...document.querySelectorAll('#chartLegend .lgg > em')].map(e => e.textContent).join(',');
     if (g !== '봉,신호,가격,선,추세,예상·환율') return '묶음: ' + g;
     if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 19) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelector('#chartLegend [data-lg="psar"]')) return 'PSAR 범례가 남아 있음';
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 18) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
@@ -452,6 +453,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   // 6-18. 띠 매매 백테스트 기간 설정 · 체크리스트 묶음 간략히
   await check('띠 매매 백테스트 기간 · 직접 입력', async () => {
+    await page.click('#bkTabs [data-g="bb"]');
     const first = async () => (await page.$eval('#bbTable tbody tr', e => e.textContent));
     const span = async () => { const t = await page.$eval('#bbRange', e => e.textContent); const m = t.match(/(\d{4}-\d\d-\d\d) ~ (\d{4}-\d\d-\d\d)/); return m ? [m[1], m[2]] : null; };
     const yrs = ([a, b]) => (new Date(b) - new Date(a)) / 31557600000;
@@ -481,6 +483,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   // 6-19. 띠 매매 백테스트: 주봉·월봉
   await check('띠 매매 백테스트 · 일봉/주봉/월봉', async () => {
+    await page.click('#bkTabs [data-g="bb"]');
     await page.click('#bbTabs [data-y="0"]');
     const res = {};
     for (const [t, bp, u] of [['W', '최근 3년', '주'], ['M', '최근 10년', '개월'], ['D', '최근 1년', '일']]) {
@@ -494,6 +497,25 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       res[t] = rows[0].slice(0, 30);
     }
     if (res.W === '이력 부족' || res.D === '이력 부족') return '주봉·일봉이 이력 부족: ' + JSON.stringify(res);
+    return true;
+  });
+
+  await page.click('#bkTabs [data-g="bt"]');
+
+  // 6-19b. 패널 정리 (2026-11-14): 백테스트 3종·스캐너 2종 탭 묶음 · 목표 비중+시뮬레이션 한 패널 · 연결 진단 맨 아래·처음엔 접힘 · 공포·탐욕 처음엔 접힘
+  await check('패널 정리 · 묶음 탭', async () => {
+    const r = await page.evaluate(() => {
+      const vis = k => { const e = document.querySelector(`.gpane[data-pane="${k}"]`); return !!e && !e.hidden; };
+      const out = {};
+      for (const [g, ks] of [['bk', ['bt', 'bb', 'fb']], ['scan', ['sc', 'wl']]]) for (const k of ks) { document.querySelector(`#${g}Tabs [data-g="${k}"]`).click(); out[g + k] = ks.map(vis).join(); }
+      document.querySelector('#bkTabs [data-g="bt"]').click(); document.querySelector('#scanTabs [data-g="sc"]').click();
+      const pos = document.querySelector('section[data-sec="pos"]');
+      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#simQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
+    });
+    const want = { bkbt: 'true,false,false', bkbb: 'false,true,false', bkfb: 'false,false,true', scansc: 'true,false', scanwl: 'false,true' };
+    for (const k in want) if (r.out[k] !== want[k]) return `탭 전환 이상 ${k}: ${r.out[k]}`;
+    if (!r.pos) return '목표 비중·시뮬레이션이 한 패널에 없음';
+    if (r.old.length) return '예전 패널이 남아 있음: ' + r.old.join(',');
     return true;
   });
 
@@ -541,8 +563,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     for (const [w, n] of [[1170, 2], [1920, 3], [2560, 4], [800, 1]]) {
       await page.setViewportSize({ width: w, height: 1000 }); await page.waitForTimeout(400);
       const b = await page.evaluate(() => __t.board()); if (b.length !== n) return `${w}px: 기둥 ${b.length}개 (기대 ${n})`;
-      const total = b.reduce((a, x) => a + x[0], 0); if (total !== 15) return `${w}px: 패널 ${total}개`;
-      const hs = b.map(x => x[1]), gap = Math.max(...hs) - Math.min(...hs), big = await page.$eval('section[data-sec="bt"]', e => e.offsetHeight);
+      const total = b.reduce((a, x) => a + x[0], 0); if (total !== 11) return `${w}px: 패널 ${total}개`;
+      const hs = b.map(x => x[1]), gap = Math.max(...hs) - Math.min(...hs), big = await page.$eval('section[data-sec="bk"]', e => e.offsetHeight);
       if (n > 1 && gap > big + 20) return `${w}px: 기둥 높이 차 ${Math.round(gap)}px (가장 큰 패널 ${big}px보다 큼)`;
       res.push(`${w}:${Math.round(gap)}`);
     }
@@ -637,7 +659,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     for (const t of ['M', 'W', 'D', 'N']) {
       await page.click(`#patTabs [data-pt="${t}"]`); await page.waitForTimeout(t === 'N' ? 1500 : 300);
       const r = await page.evaluate(() => ({ tb: document.querySelectorAll('#patBody .pttable').length, sig: [...document.querySelectorAll('#patBody .pttable')][2]?.querySelectorAll('tbody tr').length, an: !!document.querySelector('#patBody .ptan'), txt: document.querySelector('#patBody').textContent }));
-      if (r.tb < 4 || r.sig !== 12) return `${t}: 표 ${r.tb}개 · 신호 ${r.sig}줄`;
+      if (r.tb < 4 || r.sig !== (t === 'D' ? 14 : 12)) return `${t}: 표 ${r.tb}개 · 신호 ${r.sig}줄`;
       if (!/예시 데이터/.test(r.txt + await page.textContent('#patSym'))) return `${t}: 예시 데이터 표시 없음`;
     }
     await page.selectOption('#patMinSel', '120'); await page.waitForTimeout(1500);
@@ -788,8 +810,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '.' + e.className)).join(', ');
     const c = getComputedStyle(document.querySelector('section[data-sec="st"] h2')).color; if (c !== 'rgb(57, 255, 136)') return '제목 색 ' + c;
     for (const k of ['nw', 'dg', 'tg', 'memo', 'fg']) { const w = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (w !== 'rgb(255, 255, 255)') return `${k} 제목이 흰색 아님: ${w}`; }
-    for (const k of ['bt', 'bb', 'fb']) { const y = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (y !== 'rgb(255, 225, 77)') return `${k} 제목이 노랑 아님: ${y}`; }
-    for (const k of ['pf', 'sc', 'wl', 'tgt', 'sim', 'tc']) { const g = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (g !== 'rgb(57, 255, 136)') return `${k} 제목이 초록 아님: ${g}`; }
+    for (const k of ['bk']) { const y = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (y !== 'rgb(255, 225, 77)') return `${k} 제목이 노랑 아님: ${y}`; }
+    for (const k of ['pf', 'scan', 'pos', 'tc']) { const g = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (g !== 'rgb(57, 255, 136)') return `${k} 제목이 초록 아님: ${g}`; }
     const col = q => { const e = document.querySelector(q); return e ? getComputedStyle(e).color : 'none'; };
     if (col('#fx') !== 'rgb(57, 255, 136)' || col('#qName') !== 'rgb(57, 255, 136)') return `환율 ${col('#fx')} · 종목명 ${col('#qName')} (네온 그린이어야 함)`;
     if (document.querySelector('#btnQuery').textContent.trim() !== '시세 조회') return '조회 버튼 문구: ' + document.querySelector('#btnQuery').textContent;
