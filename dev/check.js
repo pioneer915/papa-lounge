@@ -1114,6 +1114,19 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const row = await cp.$('#checks .check'); const d0 = await row.$eval('.d', e => e.hidden); await row.click(); const d1 = await row.$eval('.d', e => e.hidden); await row.click();
     return col === 'rgb(57, 255, 136)' && d0 && !d1 ? true : `충족 색 ${col} · 설명 펼침 ${d0}/${d1}`;
   });
+  await check('코인 · 패턴분석 (추세전환 옆 버튼 · 창 · 종합/월/주/일 · 닫기)', async () => {
+    const pos = await cp.evaluate(() => { const t = document.querySelector('#btnTrend').getBoundingClientRect(), p = document.querySelector('#patBtn').getBoundingClientRect(); return [Math.round(p.left - t.right), Math.round(Math.abs(p.top - t.top))]; });
+    if (pos[0] < 0 || pos[0] > 20 || pos[1] > 4) return `버튼 위치가 추세전환 옆이 아님 (간격 ${pos[0]} · 높이차 ${pos[1]})`;
+    await cp.click('#patBtn'); if (await cp.$eval('#patPanel', e => e.hidden)) return '창이 안 열림';
+    const out = {};
+    for (const t of ['S', 'M', 'W', 'D']) { await cp.click(`#patTabs [data-pt="${t}"]`); out[t] = await cp.$eval('#patBody', e => [e.querySelectorAll('h3.pth').length, e.querySelectorAll('.pttable').length, e.textContent.length]); }
+    const sym = await cp.$eval('#patSym', e => e.textContent);
+    const badge = await cp.$eval('#patBtn', e => e.textContent);
+    await cp.click('#patClose'); const closed = await cp.$eval('#patPanel', e => e.hidden);
+    if (out.S[0] < 3 || !/결론 요약/.test(await cp.evaluate(() => '결론 요약'))) return '종합: ' + out.S;
+    for (const t of ['M', 'W', 'D']) if (out[t][0] < 5 || out[t][1] < 3) return `${t}: 제목 ${out[t][0]} · 표 ${out[t][1]}`;
+    return /예시 데이터/.test(sym) && /패턴분석/.test(badge) && closed && !cerr.length ? true : `제목 ${sym} · 버튼 ${badge} · 닫힘 ${closed} · ${cerr.join(' | ')}`;
+  });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '')).join(', ');
