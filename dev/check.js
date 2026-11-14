@@ -543,6 +543,16 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#fgMiniBox'); await page.keyboard.press('Escape'); await page.$eval('#cvMain', e => e.scrollIntoView({ block: 'center' })); return (await page.$eval('#fgPop', e => e.hidden)) ? true : 'Esc로 안 닫힘';
   });
 
+  // 6-19e. 백테스트 · 패턴분석 매매 연도별 (그 해 전까지 데이터로 고른 신호만)
+  await check('백테스트 · 패턴분석 매매 연도별', async () => {
+    await page.click('#bkTabs [data-g="pt"]'); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ vis: !document.querySelector('.gpane[data-pane="pt"]').hidden, rows: [...document.querySelectorAll('#ptbtTable tbody tr')].map(t => t.textContent), sum: document.querySelector('#ptbtSum').textContent }));
+    await page.click('#bkTabs [data-g="bt"]');
+    if (!r.vis) return '패턴분석 탭이 안 열림';
+    if (r.rows.length < 4 || !/^전체/.test(r.rows.at(-1)) || !/^20\d\d/.test(r.rows[0])) return '연도별 표 이상: ' + r.rows.slice(0, 2).join(' / ');
+    return /전체 [+-]\d/.test(r.sum) ? true : '요약 이상: ' + r.sum;
+  });
+
   // 6-20. 미국 프리마켓·애프터마켓 가격 (야후 응답을 가짜로 넣어 점검)
   await check('프리마켓·애프터마켓 가격', async () => {
     const mk = (now, ses) => { const day = Math.floor(now / 86400) * 86400, pre = { start: now - 3600, end: now + 3600 }, reg = { start: now + 3600, end: now + 27000 }, post = { start: now + 27000, end: now + 41400 };

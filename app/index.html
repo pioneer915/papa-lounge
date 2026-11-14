@@ -187,7 +187,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .tctable th:first-child,.tctable td:first-child{text-align:left}
 .tctable .tcg{border-left:1px solid var(--line)}
 .tctable .u{color:var(--neon-buy);font-weight:700} .tctable .d{color:var(--neon-red);font-weight:700} .cmpbox{display:grid;gap:4px;font-size:13px;margin-top:4px} .cmp{display:block;padding:4px 8px;border:1px solid var(--line);border-radius:6px} .cmp em{font-style:normal;font-weight:700;margin-right:6px;color:var(--muted)} .cmp.me{border-color:var(--neon-buy)} .cmp.me em{color:var(--neon-buy)}
-.fbtable td.num{font-weight:600} .bbtable td.num{font-weight:600} .bbtable tr.ref td{color:var(--muted)} .bbtable .gcl{color:var(--neon-buy)} .bbtable tr.ref td.num{font-weight:400} .fbtable .blink{animation:gniBlink 2.2s ease-in-out infinite}
+.fbtable td.num{font-weight:600} .bbtable td.num{font-weight:600} .bbtable tr.ref td{color:var(--muted)} #ptbtTable .ok{color:var(--neon-buy)} #ptbtTable .bad{color:var(--neon-red)} .bbtable .gcl{color:var(--neon-buy)} .bbtable tr.ref td.num{font-weight:400} .fbtable .blink{animation:gniBlink 2.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.fbtable .blink{animation:none}} .fbtable .muted{color:var(--muted)}
 .tctable .z{color:var(--muted);opacity:.6}
 .tctable small{color:var(--muted);font-size:10.5px}
@@ -449,7 +449,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       <section class="panel" data-sec="bk">
         <div class="row between"><h2>백테스트</h2><div class="row"><button type="button" class="ghost collapse-btn" data-collapse="bk">간략히</button></div></div>
         <div class="gbody" data-body="bk">
-        <div class="tabs gtabs" id="bkTabs" role="group" aria-label="백테스트 종류"><button type="button" data-g="bt">전략</button><button type="button" data-g="bb">곡선추세 띠 매매</button><button type="button" data-g="fb">예상 경로</button></div>
+        <div class="tabs gtabs" id="bkTabs" role="group" aria-label="백테스트 종류"><button type="button" data-g="bt">전략</button><button type="button" data-g="bb">곡선추세 띠 매매</button><button type="button" data-g="fb">예상 경로</button><button type="button" data-g="pt">패턴분석</button></div>
         <div class="gpane" data-pane="bt">
         <div class="row between"><div class="row"><div class="tabs" id="btTabs" role="group" aria-label="백테스트 기간"><button type="button" data-p="1">최근 1년</button><button type="button" data-p="3">3년</button><button type="button" data-p="5">5년</button><button type="button" data-p="0" aria-pressed="true">전체</button></div><small class="muted" id="btRange"></small></div></div>
         <div class="muted" id="btSummary" hidden style="font-size:13px"></div>
@@ -468,6 +468,11 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <div id="bbNote"></div>
         </div>
       </div>
+        <div class="gpane" data-pane="pt">
+          <div class="row between"><small class="muted">일봉 · 연도별 · 그 해 전까지 데이터로 고른 신호로만 매매</small><small id="ptbtSum"></small></div>
+          <div class="tablewrap"><table id="ptbtTable" class="tctable bbtable"></table></div>
+          <ol class="pnote"><li><b>신호 고르기</b> = 해마다 그 전 해까지 성적이 <b>잘 맞음</b>(5번 이상 · 5일 뒤 적중이 평소보다 10%p 이상)인 신호만</li><li><b>매매</b> = 잘 맞는 매수 신호 → 종가 매수 · 5일 보유 · 잘 맞는 매도 신호 나오면 바로 매도 · 수수료 0.1%</li></ol>
+        </div>
         <div class="gpane" data-pane="fb">
         <div class="row between"><div class="row"><small id="fbSum"></small></div></div>
         <div data-body="fb" style="display:grid;gap:8px">
@@ -1882,15 +1887,16 @@ function btFor(A,yrsBack,fresh){
   return A[key]=runStrategy(A.F,ymd(d),fresh)}
 $('#btTabs').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)return;btPeriod=+v;store.set('btPeriod',btPeriod);renderBacktest()});
 /* 패널 묶음 탭 (2026-11-14 정리): 백테스트 3종 · 스캐너 2종 — 고른 탭 기억 */
-const GTAB={bk:['bt','bb','fb'],scan:['sc','wl']};
+const GTAB={bk:['bt','bb','fb','pt'],scan:['sc','wl']};
 function gtabShow(g,k){const P=document.querySelector(`section[data-sec="${g}"]`);if(!P)return;if(!GTAB[g].includes(k))k=GTAB[g][0];store.set('gtab_'+g,k);
   P.querySelectorAll('.gtabs [data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===k)));P.querySelectorAll('.gpane[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k);
-  if(k==='bt'&&cur&&curA)renderBacktest();gtabBlink()}
+  if(k==='bt'&&cur&&curA)renderBacktest();if(k==='pt')renderPatBT();gtabBlink()}
 function gtabBlink(){document.querySelectorAll('.gtabs [data-g]').forEach(b=>{const x=document.querySelector(`.gpane[data-pane="${b.dataset.g}"]`);b.classList.toggle('tblink',!!(x&&x.hidden&&x.querySelector('.blink')))})}
 document.addEventListener('click',e=>{const b=e.target.closest('.gtabs [data-g]');if(!b)return;gtabShow(b.closest('section[data-sec]').dataset.sec,b.dataset.g)});
 for(const g in GTAB)gtabShow(g,store.get('gtab_'+g,GTAB[g][0]));
 {const fbp=document.querySelector('.gpane[data-pane="fb"]');if(fbp&&window.MutationObserver)new MutationObserver(()=>gtabBlink()).observe(fbp,{childList:true,subtree:true})} /* 예상선 신뢰율 깜빡임이 다른 탭에 가려지면 탭 이름이 깜빡임 */
 function renderBacktest(){
+  if(!document.querySelector('.gpane[data-pane="pt"]').hidden)renderPatBT();
   document.querySelectorAll('#btTabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===btPeriod));
   const A=curA,bt=A&&A.ok?btFor(A,btPeriod,true):null,btCarry=A&&A.ok&&btPeriod?btFor(A,btPeriod,false):null;
   if(!bt||!bt.ok){$('#btStats').innerHTML='<div><span>백테스트</span><b class="muted" style="font-size:14px">이력 부족</b></div>';$('#btLog').innerHTML='';$('#btRange').textContent='';$('#btNote').innerHTML='';setupCanvas($('#cvBt')).x.clearRect(0,0,9999,9999);return}
@@ -2271,6 +2277,44 @@ const PT_NM={M:'월봉',W:'주봉',D:'일봉',N:'분봉'};
 function ptStat(a){const n=a.length;if(!n)return{n:0,up:null,dn:null,avg:null,ups:0};let u=0,d=0,s=0;for(const v of a){if(v>0)u++;else if(v<0)d++;s+=v}return{n,up:u/n*100,dn:d/n*100,avg:s/n*100,ups:u}}
 function ptFwd(c,i,h){return i+h<c.length&&c[i]>0?c[i+h]/c[i]-1:null}
 function ptQuant(a,q){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),p=(s.length-1)*q,lo=Math.floor(p);return s[lo]+(s[Math.min(s.length-1,lo+1)]-s[lo])*(p-lo)}
+function ptSignals(I,k){const c=I.c,n=c.length;
+  const cb={},up=Array(n).fill(null),lo=Array(n).fill(null);for(let i=30;i<n;i++){const r=causalBand(c,i-1,PT.band[k],c[i],cb);if(r){up[i]=r.up;lo[i]=r.lo}}
+  const m=I.macd.m,s=I.macd.s,h=I.macd.h,R=I.rsi,C=I.cci,ok=v=>v!=null&&isFinite(v);
+  const SG=[['buy','추세전환 하방 터치 (1% 이내)',i=>ok(lo[i])&&c[i]<=lo[i]*1.01],['buy','추세전환 하방 이탈',i=>ok(lo[i])&&c[i]<lo[i]],
+    ['buy','MACD 골든크로스',i=>ok(m[i])&&ok(s[i])&&m[i]>s[i]],['buy','MACD 0선 아래 반등',i=>ok(h[i])&&ok(h[i-1])&&h[i]<0&&h[i]>h[i-1]],
+    ['buy','RSI 30 이하',i=>ok(R[i])&&R[i]<=30],['buy','CCI -100 아래 → 복귀',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]<-100&&C[i]>=-100],
+    ...(k==='D'?(()=>{const a2=sma(c,200),a5=sma(c,500);return[['buy','200일선 터치·이탈 (1% 이내)',i=>ok(a2[i])&&(I.b[i].l<=a2[i]*1.01||c[i]<a2[i])],['buy','500일선 터치·이탈 (1% 이내)',i=>ok(a5[i])&&(I.b[i].l<=a5[i]*1.01||c[i]<a5[i])]]})():[]),
+    ['sell','추세전환 상방 터치 (1% 이내)',i=>ok(up[i])&&c[i]>=up[i]*.99],['sell','추세전환 상방 이탈',i=>ok(up[i])&&c[i]>up[i]],
+    ['sell','MACD 데드크로스',i=>ok(m[i])&&ok(s[i])&&m[i]<s[i]],['sell','MACD 0선 위 꺾임',i=>ok(h[i])&&ok(h[i-1])&&h[i]>0&&h[i]<h[i-1]],
+    ['sell','RSI 70 이상',i=>ok(R[i])&&R[i]>=70],['sell','CCI +100 위 → 하락',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]>100&&C[i]<=100]];
+  return SG}
+/* 패턴분석 매매 백테스트 (대표님 요청 2026-11-14): 일봉 · 해마다 '그 해 1월 1일 전까지' 데이터로 신호 성적을 매기고(5번 이상 · 평소보다 10%p 이상 = 잘 맞음)
+   그 해에는 잘 맞는 매수 신호가 켜지면 종가에 전량 매수 → 5일(성적 기준 기간) 보유, 그 사이 잘 맞는 매도 신호가 켜지면 바로 매도 · 수수료 0.1%씩 · 미래 데이터 안 씀 */
+function patTradeBT(I){const c=I.c,b=I.b,n=c.length,H=5,SG=ptSignals(I,'D'),cost=.001;if(n<600)return null;
+  const ev=SG.map(([,,f])=>{const e=new Uint8Array(n);for(let i=2;i<n;i++)if(f(i)&&!f(i-1))e[i]=1;return e});
+  const years=[...new Set(b.map(x=>x.d.slice(0,4)))],rows=[];let eqAll=1,bhAll=1;
+  for(const y of years){const y0=b.findIndex(x=>x.d.slice(0,4)===y);let y1=y0;while(y1+1<n&&b[y1+1].d.slice(0,4)===y)y1++;if(y0<500)continue;
+    let bu=0,bt=0;for(let i=30;i+H<y0;i++){bt++;if(c[i+H]>c[i])bu++}const bUp=bu/bt*100;
+    const good=SG.map(([side],q)=>{let nn=0,hit=0;for(let i=30;i+H<y0;i++)if(ev[q][i]){nn++;const r=c[i+H]/c[i]-1;if(side==='buy'?r>0:r<0)hit++}
+      if(nn<PT.minN)return false;const e=hit/nn*100-(side==='buy'?bUp:100-bUp);return e>=PT.edge});
+    const gb=SG.map((x,q)=>q).filter(q=>good[q]&&SG[q][0]==='buy'),gs=SG.map((x,q)=>q).filter(q=>good[q]&&SG[q][0]==='sell');
+    let pos=0,until=-1,eq=1,tr=0,win=0,ent=0;
+    for(let i=y0;i<=y1;i++){if(i>y0&&pos)eq*=c[i]/c[i-1];
+      const buy=gb.some(q=>ev[q][i]),sell=gs.some(q=>ev[q][i]);
+      if(pos&&(sell||i>=until)&&!buy){pos=0;eq*=1-cost;tr++;if(c[i]>ent)win++}
+      if(buy){if(!pos){pos=1;eq*=1-cost;ent=c[i]}until=i+H}}
+    if(pos){tr++;if(c[y1]>ent)win++}
+    const bh=c[y1]/c[y0-1];eqAll*=eq;bhAll*=bh;
+    rows.push({y,ret:eq-1,bh:bh-1,tr,win:tr?win/tr*100:null,buy:gb.map(q=>SG[q][1]),sell:gs.map(q=>SG[q][1]),part:b[y1].d.slice(5,7)!=='12'})}
+  return{rows,eq:eqAll-1,bh:bhAll-1}}
+let ptbtKey='';
+function renderPatBT(){const el=$('#ptbtTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
+  const I=A.D,key=cur.sym+'|'+I.c.length+'|'+I.c[I.c.length-1];if(key===ptbtKey)return;ptbtKey=key;
+  const r=patTradeBT(I),pc=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>0?'up':v<0?'down':'muted';
+  if(!r||!r.rows.length){el.innerHTML='<tbody><tr><td class="muted">일봉 이력이 부족해요 (2년 이상 필요)</td></tr></tbody>';$('#ptbtSum').textContent='';return}
+  el.innerHTML=`<thead><tr><th>연도</th><th>패턴 매매</th><th>단순 보유</th><th>매매</th><th>승률</th><th style="text-align:left">그 해 쓴 신호 (잘 맞음)</th></tr></thead><tbody>${r.rows.slice().reverse().map(x=>`<tr><td class="num">${x.y}${x.part?'<small class="muted"> (진행 중)</small>':''}</td><td class="num ${cl(x.ret)}">${pc(x.ret)}</td><td class="num ${cl(x.bh)}">${pc(x.bh)}</td><td class="num">${x.tr}회</td><td class="num">${x.win==null?'—':Math.round(x.win)+'%'}</td><td style="text-align:left;white-space:normal;font-size:12px">${x.buy.length?'<span class="ok">매수</span> '+x.buy.join(' · '):'<span class="muted">매수 신호 없음 → 쉼</span>'}${x.sell.length?' / <span class="bad">매도</span> '+x.sell.join(' · '):''}</td></tr>`).join('')}
+    <tr class="ref"><td>전체</td><td class="num ${cl(r.eq)}">${pc(r.eq)}</td><td class="num ${cl(r.bh)}">${pc(r.bh)}</td><td colspan="3"></td></tr></tbody>`;
+  $('#ptbtSum').textContent=`전체 ${pc(r.eq)} · 보유 ${pc(r.bh)}`}
 function patAnalyze(I,k){
   const b=I.b,c=I.c,n=c.length,H=PT.H[k],out={k,n,H,from:n?b[0].d:null,to:n?b[n-1].d:null,ok:n>=40};if(!out.ok)return out;
   const st=Math.min(30,Math.floor(n/4)),fw=(i,q)=>ptFwd(c,i,H[q]);
@@ -2285,15 +2329,7 @@ function patAnalyze(I,k){
   out.streak=[];for(const side of ['dn','up'])for(let s=1;s<=5;s++){const arr=side==='dn'?dn:us,r=H.map(()=>[]);for(let i=st;i<n;i++)if(arr[i]===s)H.forEach((h,q)=>{const f=fw(i,q);if(f!=null)r[q].push(f)});out.streak.push({side,s,r:r.map(ptStat),now:arr[n-1]===s})}
   out.streakNow={dn:dn[n-1],up:us[n-1]};
   /* ③ 내 신호 성적표: 신호가 새로 켜진 봉 기준 (계속 켜져 있는 봉은 한 번만) · 매수 신호 적중 = h봉 뒤 상승 · 매도 신호 적중 = 하락 */
-  const cb={},up=Array(n).fill(null),lo=Array(n).fill(null);for(let i=30;i<n;i++){const r=causalBand(c,i-1,PT.band[k],c[i],cb);if(r){up[i]=r.up;lo[i]=r.lo}}
-  const m=I.macd.m,s=I.macd.s,h=I.macd.h,R=I.rsi,C=I.cci,ok=v=>v!=null&&isFinite(v);
-  const SG=[['buy','추세전환 하방 터치 (1% 이내)',i=>ok(lo[i])&&c[i]<=lo[i]*1.01],['buy','추세전환 하방 이탈',i=>ok(lo[i])&&c[i]<lo[i]],
-    ['buy','MACD 골든크로스',i=>ok(m[i])&&ok(s[i])&&m[i]>s[i]],['buy','MACD 0선 아래 반등',i=>ok(h[i])&&ok(h[i-1])&&h[i]<0&&h[i]>h[i-1]],
-    ['buy','RSI 30 이하',i=>ok(R[i])&&R[i]<=30],['buy','CCI -100 아래 → 복귀',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]<-100&&C[i]>=-100],
-    ...(k==='D'?(()=>{const a2=sma(c,200),a5=sma(c,500);return[['buy','200일선 터치·이탈 (1% 이내)',i=>ok(a2[i])&&(I.b[i].l<=a2[i]*1.01||c[i]<a2[i])],['buy','500일선 터치·이탈 (1% 이내)',i=>ok(a5[i])&&(I.b[i].l<=a5[i]*1.01||c[i]<a5[i])]]})():[]),
-    ['sell','추세전환 상방 터치 (1% 이내)',i=>ok(up[i])&&c[i]>=up[i]*.99],['sell','추세전환 상방 이탈',i=>ok(up[i])&&c[i]>up[i]],
-    ['sell','MACD 데드크로스',i=>ok(m[i])&&ok(s[i])&&m[i]<s[i]],['sell','MACD 0선 위 꺾임',i=>ok(h[i])&&ok(h[i-1])&&h[i]>0&&h[i]<h[i-1]],
-    ['sell','RSI 70 이상',i=>ok(R[i])&&R[i]>=70],['sell','CCI +100 위 → 하락',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]>100&&C[i]<=100]];
+  const SG=ptSignals(I,k);
   out.sig=SG.map(([side,lab,f])=>{const r=H.map(()=>[]);let last=null,cnt=0;for(let i=Math.max(st,2);i<n;i++){if(!f(i)||f(i-1))continue;cnt++;last=b[i].d;H.forEach((hh,q)=>{const v=fw(i,q);if(v!=null)r[q].push(v)})}
     const S=r.map(ptStat),hit=S.map(x=>x.n?(side==='buy'?x.up:x.dn):null),bh=out.base.map(x=>side==='buy'?x.up:x.dn),edge=hit.map((v,q)=>v==null||bh[q]==null?null:v-bh[q]);
     const e=edge[1],nn=S[1].n,grade=nn<PT.minN?'few':e>=PT.edge?'good':e<=-PT.edge?'bad':'mid';
