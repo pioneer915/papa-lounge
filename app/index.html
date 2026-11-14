@@ -1628,7 +1628,8 @@ function renderSubOne(box,mainDv){
   }
   for(const[s,col]of series){x.strokeStyle=col;x.lineWidth=sub==='MACD'?1.7:1.5;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
   const dv=HID.has('dv')?[]:findDiv(I,off,sub);if(mainDv)geo.dv=dv;drawDiv(dv,Y,box,mainDv);
-  {const sv=box.querySelector('.dvs'),NS='http://www.w3.org/2000/svg',col=css('--neon-cur');for(const f of subFix[sub]||[]){const i=measIdx(f.d);if(i<off||i>=I.b.length)continue;const xx=X(i),yy=Y(f.v); /* 보조 차트 클릭 고정선 */
+  {const sv=box.querySelector('.dvs'),NS='http://www.w3.org/2000/svg',col=css('--neon-cur');const own=new Set((subFix[sub]||[]).map(f=>f.d));for(const d of new Set([...meas.map(q=>q.d),...Object.values(subFix).flat().map(f=>f.d)]))if(!own.has(d)){const i=measIdx(d);if(i<off||i>=I.b.length)continue;const l=document.createElementNS(NS,'line');for(const[k2,v2]of Object.entries({x1:X(i),y1:0,x2:X(i),y2:h,stroke:col,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);sv.appendChild(l)} /* 다른 차트에서 고정한 세로선도 이어서 */
+    for(const f of subFix[sub]||[]){const i=measIdx(f.d);if(i<off||i>=I.b.length)continue;const xx=X(i),yy=Y(f.v); /* 보조 차트 클릭 고정선 */
     for(const[a1,b1,a2,b2]of[[0,yy,w,yy],[xx,0,xx,h]]){const l=document.createElementNS(NS,'line');for(const[k2,v2]of Object.entries({x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);sv.appendChild(l)}
     const t=document.createElementNS(NS,'text');t.setAttribute('x',Math.min(xx+5,w-70));t.setAttribute('y',Math.max(10,yy-4));t.setAttribute('fill',col);t.setAttribute('font-size','10.5');t.setAttribute('font-family','IBM Plex Mono, monospace');t.textContent=subFmt(sub,f.v);sv.appendChild(t)}}
   box.querySelector('.smarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
@@ -1716,6 +1717,7 @@ let meas=[];
 function measIdx(d){const b=geo.I.b;let lo=0,hi=b.length-1,k=-1;while(lo<=hi){const m=(lo+hi)>>1;if(b[m].d>=d){k=m;hi=m-1}else lo=m+1}return k<0?b.length-1:k}
 function drawMeasure(){
   const box=$('#chartBox'),ov=$('#ov');ov.querySelectorAll('.meas').forEach(e=>e.remove());box.querySelectorAll('.mlabel').forEach(e=>e.remove());
+  if(geo){const NS0='http://www.w3.org/2000/svg';for(const d of new Set(Object.values(subFix).flat().map(f=>f.d))){const i=measIdx(d);if(i<geo.off||i>=geo.I.b.length)continue;const l=document.createElementNS(NS0,'line');for(const[k2,v2]of Object.entries({class:'meas',x1:geo.X(i),y1:0,x2:geo.X(i),y2:geo.T+geo.ph,stroke:css('--neon-cur'),'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);ov.appendChild(l)}} /* 보조 차트에서 고정한 세로선도 위 차트에 */
   if(!geo||!meas.length)return;const{X,Y}=geo,NS='http://www.w3.org/2000/svg';
   const pts=meas.map(p=>{const i=measIdx(p.d);return{x:X(i),y:Y(p.v),i,...p}});
   if(pts.some(p=>p.i<geo.off||p.d>geo.I.b[geo.I.b.length-1].d))return; // 측정 지점이 화면 밖이면 숨김
@@ -1745,7 +1747,7 @@ for(const cv of [$('#cvMain'),...document.querySelectorAll('.subbox .cvs')]){
 addEventListener('keydown',e=>{if(!geo||e.target.closest&&e.target.closest('input,textarea,select,.clabel,.cwin'))return;if(e.key==='Home'&&geo.pan){panBars[tf]=0;renderChart()}});
 $('#cvMain').addEventListener('click',e=>{if(!geo||panDrag.moved){panDrag.moved=false;return}const r=e.currentTarget.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const{I,off,N,L,pw,T,ph,lo,hi}=geo;
   const i=Math.floor((mx-L)/pw*N)+off;if(i<off||i>=I.b.length||my<T||my>T+ph)return;const v=hi-(my-T)/ph*(hi-lo);
-  if(meas.length>=2)meas=[];meas.push({d:I.b[i].d,v});drawMeasure()});
+  if(meas.length>=2)meas=[];meas.push({d:I.b[i].d,v});drawMeasure();renderSub()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(meas.length||Object.values(subFix).some(f=>f.length))){meas=[];for(const k in subFix)delete subFix[k];drawMeasure();if(geo)renderSub()}});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.chartbox')&&!e.target.closest('input,textarea,button')){e.preventDefault();const s=getSelection();if(s&&!s.isCollapsed)s.removeAllRanges()}});
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const r=s.getRangeAt(0);if(document.querySelector('.chartbox')&&[...document.querySelectorAll('.chartbox')].some(b=>b.contains(r.startContainer)||b.contains(r.endContainer)))s.removeAllRanges()});
@@ -1753,7 +1755,7 @@ const subFix={};function subFmt(s,v){return s==='TREND'?fmtPx(v,cur.market):s===
 function subVal(sub,i,I){return sub==='MACD'?`히스토그램 ${fmtN(I.macd.h[i],2)} · MACD ${fmtN(I.macd.m[i],2)} · 시그널 ${fmtN(I.macd.s[i],2)}`:sub==='RSI'?`RSI ${fmtN(I.rsi[i],1)}`:sub==='TREND'?(geo.tr&&geo.tr.curve[i]!=null?`곡선추세 ${fmtPx(geo.tr.curve[i],cur.market)} (${i>0&&geo.tr.curve[i-1]!=null&&geo.tr.curve[i]<geo.tr.curve[i-1]?'하락':'상승'}) · 상한 ${fmtPx(geo.tr.up[i],cur.market)} · 하한 ${fmtPx(geo.tr.dn[i],cur.market)} · 직선 ${fmtPx(geo.tr.line[i],cur.market)}`:'추세 계산 구간 밖'):`CCI ${fmtN(I.cci[i],0)}`}
 function hideHover(){$('#tip').hidden=true;$('#vlMain').hidden=true;$('#hlMain').hidden=true;document.querySelectorAll('.subbox .vline,.subbox .hline').forEach(v=>v.hidden=true)}
 for(const cv of document.querySelectorAll('.subbox .cvs'))cv.addEventListener('click',e=>{if(!geo||panDrag.moved){panDrag.moved=false;return}const bx=cv.closest('.subbox'),s2=bx.dataset.s,sc=bx._sc,r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const{I,off,N,L,pw}=geo;
-  const i=Math.floor((mx-L)/pw*N)+off;if(!sc||i<off||i>=I.b.length||my<sc.T||my>sc.T+sc.ph)return;const f=subFix[s2]=subFix[s2]||[];if(f.length>=2)f.length=0;f.push({d:I.b[i].d,v:sc.hi-(my-sc.T)/sc.ph*(sc.hi-sc.lo)});renderSub()}); /* 보조 차트 클릭 → 가로·세로 선 고정 (2개까지, 세 번째 클릭 = 새로 · Esc = 지우기) */
+  const i=Math.floor((mx-L)/pw*N)+off;if(!sc||i<off||i>=I.b.length||my<sc.T||my>sc.T+sc.ph)return;const f=subFix[s2]=subFix[s2]||[];if(f.length>=2)f.length=0;f.push({d:I.b[i].d,v:sc.hi-(my-sc.T)/sc.ph*(sc.hi-sc.lo)});renderSub();drawMeasure()}); /* 보조 차트 클릭 → 가로·세로 선 고정 (2개까지, 세 번째 클릭 = 새로 · Esc = 지우기) */
 for(const cv of [$('#cvMain'),...document.querySelectorAll('.subbox .cvs')]){const fromSub=cv.id!=='cvMain';
   cv.addEventListener('pointermove',e=>hoverAt(e.clientX,e.clientY,fromSub));
   cv.addEventListener('pointerleave',hideHover);
