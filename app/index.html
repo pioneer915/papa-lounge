@@ -34,7 +34,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cwin .ckeys{gap:calc(6px * var(--cs,1))} .cwin .cwin-head button{font-size:calc(12px * var(--cs,1))} .cwin .ckeys button{padding:calc(9px * var(--cs,1)) 0;font-size:calc(15px * var(--cs,1))} .cwin .ckeys .cfx{font-size:calc(13.5px * var(--cs,1))}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
-.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.cap-fab{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .pwin{position:fixed;z-index:61;display:flex;flex-direction:column;gap:8px;border-color:var(--neon-buy);padding:12px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)} .pwin.drag{opacity:.92} .pwin #patSym{font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;margin-left:6px}
 .pwin .cwin-head{flex-wrap:nowrap} .pwin .cwin-head h2{min-width:0;overflow:hidden;text-overflow:ellipsis} .pwin #patTabs{align-self:flex-start;flex-wrap:wrap} .pbody{flex:1;min-height:0;overflow:auto;padding-right:4px}
 .pth{font-size:13px;font-weight:700;color:var(--neon-buy);margin:14px 0 6px} .pth:first-child{margin-top:2px} .pth small{font-weight:400;margin-left:6px}
@@ -401,7 +401,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           </div>
           <div class="tabs"><button type="button" id="btnTrend" aria-pressed="false" title="미래에셋증권 추세전환차트 방식(근사): 직선추세 · 곡선추세 · 곡선추세 상한/하한">추세전환</button></div>
           <div class="tabs zoomtabs" id="zoomTabs" role="group" aria-label="차트 확대·축소"><button type="button" data-z="out" title="축소 (더 긴 기간)" aria-label="축소">−</button><button type="button" data-z="reset" id="zoomLbl" title="눌러서 기본 크기로">100%</button><button type="button" data-z="in" title="확대 (더 짧은 기간)" aria-label="확대">+</button><button type="button" data-z="live" id="panLive" title="가장 최근 구간으로" hidden>최신 ▶</button></div>
-          <button type="button" class="capbtn" id="btnCap" title="차트 화면을 그림 파일(JPEG)로 저장">📷 캡처</button>
+          
           <small class="muted" id="pxNote"></small>
           </div>
           <div class="legend" id="chartLegend" title="항목을 누르면 차트에서 숨기거나 다시 보입니다">
@@ -646,6 +646,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 <div id="diagBox" hidden aria-hidden="true"><button type="button" id="btnDiag">진단 실행</button><p id="diagMode"></p><table id="diagTable"></table></div>
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
+<button type="button" class="calc-fab cap-fab" id="btnCap" title="차트 화면을 그림 파일(JPEG)로 저장">📷 캡처</button>
 <button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
 <section class="panel pwin" id="patPanel" tabindex="-1" role="dialog" aria-label="패턴분석" hidden>
   <div class="row between cwin-head" id="patHead" title="여기를 끌어서 옮기세요"><h2>⠿ 패턴분석 <small id="patSym"></small></h2><button type="button" class="ghost collapse-btn" id="patClose" title="패턴분석 닫기" aria-label="패턴분석 닫기">✕</button></div>
