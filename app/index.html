@@ -471,7 +471,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         <div class="gpane" data-pane="pt">
           <div class="row between"><small class="muted">일봉 · 연도별 · 그 해 전까지 데이터로 고른 신호로만 매매</small><small id="ptbtSum"></small></div>
           <div class="tablewrap"><table id="ptbtTable" class="tctable bbtable"></table></div>
-          <ol class="pnote"><li><b>신호 고르기</b> = 해마다 그 전 해까지 성적이 <b>잘 맞음</b>(5번 이상 · 5일 뒤 적중이 평소보다 10%p 이상)인 신호만</li><li><b>매매</b> = 잘 맞는 매수 신호 → 종가 매수 · 5일 보유 · 잘 맞는 매도 신호 나오면 바로 매도 · 수수료 0.1%</li></ol>
+          <ol class="pnote"><li><b>신호 고르기</b> = 해마다 그 전 해까지 성적이 <b>잘 맞음</b>(5번 이상 · 5일 뒤 적중이 평소보다 10%p 이상)인 신호만</li><li><b>매매</b> = 잘 맞는 매수 신호 → 종가 매수 · <b>잘 맞는 매도 신호가 나올 때까지 보유</b>(해를 넘겨도 이어감) · 수수료 0.1%</li></ol>
         </div>
         <div class="gpane" data-pane="fb">
         <div class="row between"><div class="row"><small id="fbSum"></small></div></div>
@@ -2289,30 +2289,30 @@ function ptSignals(I,k){const c=I.c,n=c.length;
     ['sell','RSI 70 이상',i=>ok(R[i])&&R[i]>=70],['sell','CCI +100 위 → 하락',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]>100&&C[i]<=100]];
   return SG}
 /* 패턴분석 매매 백테스트 (대표님 요청 2026-11-14): 일봉 · 해마다 '그 해 1월 1일 전까지' 데이터로 신호 성적을 매기고(5번 이상 · 평소보다 10%p 이상 = 잘 맞음)
-   그 해에는 잘 맞는 매수 신호가 켜지면 종가에 전량 매수 → 5일(성적 기준 기간) 보유, 그 사이 잘 맞는 매도 신호가 켜지면 바로 매도 · 수수료 0.1%씩 · 미래 데이터 안 씀 */
+   그 해에는 잘 맞는 매수 신호가 켜지면 종가에 전량 매수 → 잘 맞는 매도 신호가 켜질 때까지 보유(해를 넘겨도 이어감, 대표님 결정 2026-11-14) · 수수료 0.1%씩 · 미래 데이터 안 씀 */
 function patTradeBT(I){const c=I.c,b=I.b,n=c.length,H=5,SG=ptSignals(I,'D'),cost=.001;if(n<600)return null;
   const ev=SG.map(([,,f])=>{const e=new Uint8Array(n);for(let i=2;i<n;i++)if(f(i)&&!f(i-1))e[i]=1;return e});
-  const years=[...new Set(b.map(x=>x.d.slice(0,4)))],rows=[];let eqAll=1,bhAll=1;
+  const years=[...new Set(b.map(x=>x.d.slice(0,4)))],rows=[];let eqAll=1,bhAll=1,pos=0,ent=0;
   for(const y of years){const y0=b.findIndex(x=>x.d.slice(0,4)===y);let y1=y0;while(y1+1<n&&b[y1+1].d.slice(0,4)===y)y1++;if(y0<500)continue;
     let bu=0,bt=0;for(let i=30;i+H<y0;i++){bt++;if(c[i+H]>c[i])bu++}const bUp=bu/bt*100;
     const good=SG.map(([side],q)=>{let nn=0,hit=0;for(let i=30;i+H<y0;i++)if(ev[q][i]){nn++;const r=c[i+H]/c[i]-1;if(side==='buy'?r>0:r<0)hit++}
       if(nn<PT.minN)return false;const e=hit/nn*100-(side==='buy'?bUp:100-bUp);return e>=PT.edge});
     const gb=SG.map((x,q)=>q).filter(q=>good[q]&&SG[q][0]==='buy'),gs=SG.map((x,q)=>q).filter(q=>good[q]&&SG[q][0]==='sell');
-    let pos=0,until=-1,eq=1,tr=0,win=0,ent=0;
+    let eq=1,tr=0,win=0;
     for(let i=y0;i<=y1;i++){if(i>y0&&pos)eq*=c[i]/c[i-1];
       const buy=gb.some(q=>ev[q][i]),sell=gs.some(q=>ev[q][i]);
-      if(pos&&(sell||i>=until)&&!buy){pos=0;eq*=1-cost;tr++;if(c[i]>ent)win++}
-      if(buy){if(!pos){pos=1;eq*=1-cost;ent=c[i]}until=i+H}}
-    if(pos){tr++;if(c[y1]>ent)win++}
+      if(i===y0&&pos&&y0>0)eq*=c[i]/c[i-1]; /* 해를 넘겨 보유 중이면 첫날 등락도 그 해에 넣음 */
+      if(pos&&sell&&!buy){pos=0;eq*=1-cost;tr++;if(c[i]>ent)win++}
+      if(buy&&!pos){pos=1;eq*=1-cost;ent=c[i]}}
     const bh=c[y1]/c[y0-1];eqAll*=eq;bhAll*=bh;
-    rows.push({y,ret:eq-1,bh:bh-1,tr,win:tr?win/tr*100:null,buy:gb.map(q=>SG[q][1]),sell:gs.map(q=>SG[q][1]),part:b[y1].d.slice(5,7)!=='12'})}
+    rows.push({y,ret:eq-1,bh:bh-1,tr,win:tr?win/tr*100:null,hold:!!pos,buy:gb.map(q=>SG[q][1]),sell:gs.map(q=>SG[q][1]),part:b[y1].d.slice(5,7)!=='12'})}
   return{rows,eq:eqAll-1,bh:bhAll-1}}
 let ptbtKey='';
 function renderPatBT(){const el=$('#ptbtTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
   const I=A.D,key=cur.sym+'|'+I.c.length+'|'+I.c[I.c.length-1];if(key===ptbtKey)return;ptbtKey=key;
   const r=patTradeBT(I),pc=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>0?'up':v<0?'down':'muted';
   if(!r||!r.rows.length){el.innerHTML='<tbody><tr><td class="muted">일봉 이력이 부족해요 (2년 이상 필요)</td></tr></tbody>';$('#ptbtSum').textContent='';return}
-  el.innerHTML=`<thead><tr><th>연도</th><th>패턴 매매</th><th>단순 보유</th><th>매매</th><th>승률</th><th style="text-align:left">그 해 쓴 신호 (잘 맞음)</th></tr></thead><tbody>${r.rows.slice().reverse().map(x=>`<tr><td class="num">${x.y}${x.part?'<small class="muted"> (진행 중)</small>':''}</td><td class="num ${cl(x.ret)}">${pc(x.ret)}</td><td class="num ${cl(x.bh)}">${pc(x.bh)}</td><td class="num">${x.tr}회</td><td class="num">${x.win==null?'—':Math.round(x.win)+'%'}</td><td style="text-align:left;white-space:normal;font-size:12px">${x.buy.length?'<span class="ok">매수</span> '+x.buy.join(' · '):'<span class="muted">매수 신호 없음 → 쉼</span>'}${x.sell.length?' / <span class="bad">매도</span> '+x.sell.join(' · '):''}</td></tr>`).join('')}
+  el.innerHTML=`<thead><tr><th>연도</th><th>패턴 매매</th><th>단순 보유</th><th>매매</th><th>승률</th><th style="text-align:left">그 해 쓴 신호 (잘 맞음)</th></tr></thead><tbody>${r.rows.slice().reverse().map(x=>`<tr><td class="num">${x.y}${x.part?'<small class="muted"> (진행 중)</small>':''}</td><td class="num ${cl(x.ret)}">${pc(x.ret)}</td><td class="num ${cl(x.bh)}">${pc(x.bh)}</td><td class="num">${x.tr}회${x.hold?'<small class="muted"> +보유 중</small>':''}</td><td class="num">${x.win==null?'—':Math.round(x.win)+'%'}</td><td style="text-align:left;white-space:normal;font-size:12px">${x.buy.length?'<span class="ok">매수</span> '+x.buy.join(' · '):'<span class="muted">매수 신호 없음 → 쉼</span>'}${x.sell.length?' / <span class="bad">매도</span> '+x.sell.join(' · '):''}</td></tr>`).join('')}
     <tr class="ref"><td>전체</td><td class="num ${cl(r.eq)}">${pc(r.eq)}</td><td class="num ${cl(r.bh)}">${pc(r.bh)}</td><td colspan="3"></td></tr></tbody>`;
   $('#ptbtSum').textContent=`전체 ${pc(r.eq)} · 보유 ${pc(r.bh)}`}
 function patAnalyze(I,k){
