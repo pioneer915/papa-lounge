@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -38,7 +38,7 @@ function makeCoinCopy() {
 const results = [];
 async function check(name, fn) {
   try { const r = await fn(); if (r === true || r === undefined) results.push([name, true]); else results.push([name, false, String(r)]); }
-  catch (e) { results.push([name, false, e.message.split('\n')[0]]); }
+  catch (e) { results.push([name, false, e.message.split('\n')[0]]); if (process.env.GNI_DEBUG) console.error(name, e.message); }
 }
 const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${got}"`;
 
@@ -510,7 +510,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       for (const [g, ks] of [['bk', ['bt', 'bb', 'fb']], ['scan', ['sc', 'wl']]]) for (const k of ks) { document.querySelector(`#${g}Tabs [data-g="${k}"]`).click(); out[g + k] = ks.map(vis).join(); }
       document.querySelector('#bkTabs [data-g="bt"]').click(); document.querySelector('#scanTabs [data-g="sc"]').click();
       const pos = document.querySelector('section[data-sec="pos"]');
-      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#simQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
+      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#simQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg', 'nw', 'memo', 'fg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
     });
     const want = { bkbt: 'true,false,false', bkbb: 'false,true,false', bkfb: 'false,false,true', scansc: 'true,false', scanwl: 'false,true' };
     for (const k in want) if (r.out[k] !== want[k]) return `탭 전환 이상 ${k}: ${r.out[k]}`;
@@ -528,6 +528,18 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.waitForFunction(() => document.querySelector('#btnDiag').textContent === '진단 실행' && document.querySelectorAll('#diagTable tbody tr').length >= 8, null, { timeout: 60000 }).catch(() => {});
     const n = await page.$$eval('#diagTable tbody tr', a => a.length), t = await page.textContent('#toast');
     return n >= 8 && t.length ? true : `진단 결과 ${n}줄 · 알림 '${t}'`;
+  });
+
+  // 6-19d. 관련 뉴스·메모·가격 알림 삭제 · 공포·탐욕은 우측 상단 숫자만, 누르면 전체 창
+  await check('공포·탐욕 · 우측 상단에서 열기', async () => {
+    if (await page.$('#news, #memo, #alList, section[data-sec="fg"]')) return '삭제한 패널이 남아 있음';
+    if (!(await page.$eval('#fgPop', e => e.hidden))) return '공포·탐욕 창이 처음부터 열려 있음';
+    await page.click('#fgMiniBox'); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => { const P = document.querySelector('#fgPop'), b = P.getBoundingClientRect(), m = document.querySelector('#fgMiniBox').getBoundingClientRect(); return { open: !P.hidden, paths: P.querySelectorAll('#fgGauge path').length, top: b.top - m.bottom, inView: b.left >= 0 && b.right <= innerWidth }; });
+    if (!r.open || r.paths < 5) return `창 열림 ${r.open} · 게이지 ${r.paths}`;
+    if (r.top < 0 || r.top > 30 || !r.inView) return '창 위치 이상';
+    await page.evaluate(() => document.querySelector('header').click()); await page.waitForTimeout(100); if (!(await page.$eval('#fgPop', e => e.hidden))) return '바깥을 눌러도 안 닫힘';
+    await page.click('#fgMiniBox'); await page.keyboard.press('Escape'); await page.$eval('#cvMain', e => e.scrollIntoView({ block: 'center' })); return (await page.$eval('#fgPop', e => e.hidden)) ? true : 'Esc로 안 닫힘';
   });
 
   // 6-20. 미국 프리마켓·애프터마켓 가격 (야후 응답을 가짜로 넣어 점검)
@@ -574,7 +586,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     for (const [w, n] of [[1170, 2], [1920, 3], [2560, 4], [800, 1]]) {
       await page.setViewportSize({ width: w, height: 1000 }); await page.waitForTimeout(400);
       const b = await page.evaluate(() => __t.board()); if (b.length !== n) return `${w}px: 기둥 ${b.length}개 (기대 ${n})`;
-      const total = b.reduce((a, x) => a + x[0], 0); if (total !== 10) return `${w}px: 패널 ${total}개`;
+      const total = b.reduce((a, x) => a + x[0], 0); if (total !== 7) return `${w}px: 패널 ${total}개`;
       const hs = b.map(x => x[1]), gap = Math.max(...hs) - Math.min(...hs), big = await page.$eval('section[data-sec="bk"]', e => e.offsetHeight);
       if (n > 1 && gap > big + 20) return `${w}px: 기둥 높이 차 ${Math.round(gap)}px (가장 큰 패널 ${big}px보다 큼)`;
       res.push(`${w}:${Math.round(gap)}`);
@@ -708,31 +720,6 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
-  // 6-24. 관련 뉴스: 구글(한·영)·야후·네이버 기사 목록 + 영문 제목 한국어 번역 (가짜 응답으로 점검)
-  await check('관련 뉴스 · 기사 목록 · 한국어 번역', async () => {
-    const H = { 'access-control-allow-origin': '*' }, T = n => new Date(Date.now() - n * 60000).toUTCString();
-    const rss = items => `<?xml version="1.0"?><rss><channel>${items.map(([t, m, src]) => `<item><title>${t}</title><link>https://ex.com/${encodeURIComponent(t)}</link><pubDate>${T(m)}</pubDate><source url="https://s">${src}</source></item>`).join('')}</channel></rss>`;
-    await page.route('https://news.google.com/rss/**', r => { const u = r.request().url(); const ko = u.includes('hl=ko');
-      r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/xml' }, body: ko ? rss([['큐엘디 주가 급등 - 한국경제', 30, '한국경제'], ['나스닥 반등에 레버리지 ETF 강세 - 매일경제', 300, '매일경제']]) : rss([['Nasdaq rallies as chip stocks jump - Reuters', 10, 'Reuters'], ['Leveraged ETFs see record inflows - Bloomberg', 120, 'Bloomberg']]) }); });
-    await page.route('https://query1.finance.yahoo.com/v1/finance/search**', r => r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ news: [{ title: 'QLD hits new high', link: 'https://y.com/1', providerPublishTime: Math.floor(Date.now() / 1000) - 60 * 5, publisher: 'Yahoo' }, { title: 'Nasdaq rallies as chip stocks jump', link: 'https://y.com/dup', providerPublishTime: Math.floor(Date.now() / 1000) - 60 * 11, publisher: 'X' }] }) }));
-    await page.route('https://translate.googleapis.com/**', r => { const q = decodeURIComponent(new URL(r.request().url()).searchParams.get('q')); const lines = q.split('\n').map(x => '[번역] ' + x);
-      r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify([lines.map((x, i) => [x + (i < lines.length - 1 ? '\n' : ''), 'o'])]) }); });
-    await page.route('https://m.stock.naver.com/api/news/**', r => r.fulfill({ status: 200, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify([{ items: [{ officeId: '015', articleId: '0005000001', officeName: '한국경제', datetime: '202611121530', title: '삼성전자 &quot;HBM&quot; 공급 확대' }] }]) }));
-    await page.fill('#q', 'QLD'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
-    await page.evaluate(async () => { window.__NEWS_TEST = true; await __t.news(); });
-    const us = await page.$$eval('#news > a', a => a.map(e => [e.querySelector('b').textContent, e.querySelector('.nsrc').textContent, !!e.querySelector('.ntr')]));
-    if (us.length !== 5) return `미국 종목 기사 ${us.length}건 (중복 제거 후 5건이어야 함): ` + JSON.stringify(us);
-    if (us[0][0] !== '[번역] QLD hits new high' || us[0][1] !== '야후' || !us[0][2]) return '최신순·번역 이상: ' + JSON.stringify(us[0]);
-    if (!us.some(x => x[0] === '큐엘디 주가 급등' && !x[2])) return '한국어 기사(번역 안 함) 이상';
-    await page.fill('#q', '삼성전자'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
-    await page.evaluate(async () => { await __t.news(); });
-    const kr = await page.$$eval('#news > a', a => a.map(e => [e.querySelector('b').textContent, e.querySelector('.nsrc').textContent, e.getAttribute('href')]));
-    await page.evaluate(() => { window.__NEWS_TEST = false; }); for (const u of ['https://news.google.com/rss/**', 'https://query1.finance.yahoo.com/v1/finance/search**', 'https://translate.googleapis.com/**', 'https://m.stock.naver.com/api/news/**']) await page.unroute(u);
-    const nv = kr.find(x => x[1] === '네이버'); if (!nv || nv[0] !== '삼성전자 "HBM" 공급 확대' || nv[2] !== 'https://n.news.naver.com/mnews/article/015/0005000001') return '네이버 기사 이상: ' + JSON.stringify(kr);
-    await page.fill('#q', 'QLD'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
-    const pv = await page.$eval('#news', e => [e.textContent, e.querySelectorAll('.nlinks a').length]); return !/바탕화면 앱에서 표시/.test(pv[0]) && pv[1] === 3 ? true : '웹 미리보기: 안내 문구가 남았거나 검색 링크 이상 ' + JSON.stringify(pv);
-  });
-
   // 6-25. 가우시안 채널: 필터 계산 · 차트 표시(범례) · 백테스트 규칙
   await check('가우시안 채널 · 계산·표시·추세추종', async () => {
     const f = await page.evaluate(() => { const flat = __t.gauss(Array(300).fill(50), 144, 4), ramp = __t.gauss(Array.from({ length: 600 }, (_, i) => i), 144, 4), step = __t.gauss(Array.from({ length: 400 }, (_, i) => i < 100 ? 10 : 20), 144, 4);
@@ -820,7 +807,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '.' + e.className)).join(', ');
     const c = getComputedStyle(document.querySelector('section[data-sec="st"] h2')).color; if (c !== 'rgb(57, 255, 136)') return '제목 색 ' + c;
-    for (const k of ['nw', 'tg', 'memo', 'fg']) { const w = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (w !== 'rgb(255, 255, 255)') return `${k} 제목이 흰색 아님: ${w}`; }
+    for (const k of ['tg']) { const w = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (w !== 'rgb(255, 255, 255)') return `${k} 제목이 흰색 아님: ${w}`; }
     for (const k of ['bk']) { const y = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (y !== 'rgb(255, 225, 77)') return `${k} 제목이 노랑 아님: ${y}`; }
     for (const k of ['pf', 'scan', 'pos', 'tc']) { const g = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (g !== 'rgb(57, 255, 136)') return `${k} 제목이 초록 아님: ${g}`; }
     const col = q => { const e = document.querySelector(q); return e ? getComputedStyle(e).color : 'none'; };

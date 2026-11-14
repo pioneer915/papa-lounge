@@ -58,7 +58,9 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .gbody{display:grid;gap:10px;min-width:0} .gtabs{justify-self:start;flex-wrap:wrap} .gpane{display:grid;gap:10px;min-width:0} .gpane[hidden]{display:none}
 .gstack .gpane+.gpane{border-top:1px dashed var(--line);padding-top:10px} .gsub{font-size:12.5px;font-weight:700;color:var(--ink);margin:0}
 .gtabs button.tblink{color:var(--neon-buy);animation:gniBlink 2.2s ease-in-out infinite} .noblink .gtabs button.tblink{animation:none!important}
-.ptsug li{color:var(--ink)} .ptsug .pttf{margin-right:4px} .ptinfo{margin-bottom:2px} .ptmin{font-size:12px;color:var(--muted)} .ptmin select{margin-left:4px}
+.ptsug li{color:var(--ink)}
+#fgMiniBox{cursor:pointer;border-radius:6px} #fgMiniBox:hover b,#fgMiniBox[aria-expanded="true"] b{color:var(--neon-buy)} #fgMiniBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
+.fgpop{position:fixed;z-index:63;width:min(320px,calc(100vw - 16px));display:grid;gap:8px;border-color:var(--neon-buy);padding:12px} .fgpop .gauge{justify-self:center} .ptsug .pttf{margin-right:4px} .ptinfo{margin-bottom:2px} .ptmin{font-size:12px;color:var(--muted)} .ptmin select{margin-left:4px}
 @media (max-width:560px){.ptgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pttable .ptbarh{display:none}}
 .calc-fab[aria-pressed="true"]{background:var(--neon-buy);color:#03140a}
 .cdisp{background:#03060a;border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:right;font-family:var(--f-mono);min-width:0}
@@ -209,8 +211,8 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .checks{display:grid;gap:10px}
 .pnote{margin:4px 0 0;padding-left:20px;font-size:12px;line-height:1.7;display:grid;gap:1px;color:var(--muted)} .pnote b{color:var(--neon-buy);font-weight:700}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
-/* 대표님 결정 2026-11-12: 관련 뉴스·텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
-section[data-sec="nw"] h2,section[data-sec="tg"] h2,section[data-sec="memo"] h2,section[data-sec="fg"] h2{color:#fff}
+/* 대표님 결정 2026-11-12: 텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
+section[data-sec="tg"] h2,#fgPop h2{color:#fff}
 section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 매매·예상 경로 백테스트 제목 네온 노랑 (2026-11-12 결정) */
 .ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
 .qext{font-family:var(--f-mono);font-size:13px;font-weight:700;margin-top:2px} .qext .lb{color:var(--fc);margin-right:6px} .qext small{color:var(--muted);font-weight:400;margin-left:6px}
@@ -283,8 +285,6 @@ section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 
 .field{display:grid;gap:3px;font-size:12px;color:var(--muted)}
 .field input,.field select{color:var(--ink);font-size:14px;width:100%}
 .form2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.alerts{display:grid;gap:4px;font-size:13px}
-.alerts div{display:flex;justify-content:space-between;align-items:center;gap:8px}
 
 /* portfolio */
 .tablewrap{overflow-x:auto}
@@ -341,7 +341,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
     </div>
     <div class="ticker-strip">
       <div><span class="muted">USD/KRW</span><b id="fx">—</b><small class="muted" id="fxSrc"></small></div>
-      <div><span class="muted">공포·탐욕</span><b id="fgMini">—</b><small class="muted" id="fgMiniSrc"></small></div>
+      <div id="fgMiniBox" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="fgPop" title="눌러서 공포·탐욕 전체 보기"><span class="muted">공포·탐욕 ▾</span><b id="fgMini">—</b><small class="muted" id="fgMiniSrc"></small></div>
       <div><span class="muted">데이터</span><b id="srcState" style="font-size:13px">확인 중</b><small class="muted" id="srcTime"></small></div>
     </div>
   </header>
@@ -481,11 +481,6 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
     </div>
 
     <aside class="side">
-      <section class="panel" data-sec="fg">
-        <div class="row between"><h2>미국 시장 공포·탐욕</h2><div class="row"><small class="muted" id="fgSum"></small><button class="ghost collapse-btn" id="btnFg" type="button" data-body="fg">지수 새로고침</button><button type="button" class="ghost collapse-btn" id="fgReset" title="저장된 지수를 지우고 다시 조회">초기화</button><button type="button" class="ghost collapse-btn" data-collapse="fg">간략히</button></div></div>
-        <div class="gauge" data-body="fg"><svg id="fgGauge" viewBox="0 0 220 146" width="220" height="146" role="img" aria-label="공포 탐욕 게이지"></svg></div>
-        <small class="muted" id="fgInfo" style="text-align:center" data-body="fg"></small>
-      </section>
 
       <section class="panel" data-sec="pos">
         <div class="row between"><h2>목표 비중 · 시뮬레이션</h2><div class="row"><button type="button" class="ghost collapse-btn" data-collapse="pos">간략히</button></div></div>
@@ -513,17 +508,6 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         </div>
       </section>
 
-      <section class="panel" data-sec="memo">
-        <div class="row between"><h2>메모 · 가격 알림</h2><div class="row"><small class="muted" id="memoSum"></small><button type="button" class="ghost collapse-btn" id="memoReset" title="이 종목의 메모와 가격 알림 삭제">초기화</button><button type="button" class="ghost collapse-btn" data-collapse="memo">간략히</button></div></div>
-        <textarea id="memo" placeholder="이 종목에 대한 메모 (자동 저장)" data-body="memo"></textarea>
-        <div class="row" data-body="memo">
-          <select id="alCond" aria-label="조건"><option value="above">이상</option><option value="below">이하</option></select>
-          <input id="alPx" type="number" step="0.01" placeholder="가격" style="flex:1 1 80px" aria-label="알림 가격">
-          <button id="alAdd" type="button">알림 추가</button>
-        </div>
-        <div class="alerts" id="alList" data-body="memo"></div>
-        <button id="btnNotify" type="button" class="ghost" style="font-size:12px" data-body="memo">브라우저 알림 허용</button>
-      </section>
     </aside>
   </div>
   <div id="board" class="board"></div>
@@ -643,16 +627,18 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
     <ol class="pnote" data-body="tg"><li><b>예약 시각</b>에 PC가 켜져 있어야 보냄</li><li>꺼져 있었다면 <b>다음에 켤 때</b> 한 번 보냄</li><li><b>토큰</b>은 이 PC 설치 폴더(telegram.json)에만 저장</li></ol>
   </section>
 
-  <section class="panel" data-sec="nw">
-    <div class="row between"><h2>관련 뉴스</h2><div class="row"><small class="muted" id="newsSrc"></small><button type="button" class="ghost collapse-btn" data-collapse="nw">간략히</button></div></div>
-    <div class="news" id="news" data-body="nw"></div>
-  </section>
 
   <div id="mainArea" class="areabox"></div>
   <footer class="maxim"><q id="maxim"></q><cite id="maximBy"></cite></footer>
   <p class="disclaim">공개 데이터와 기술적 지표를 활용한 참고용 도구이며 투자 조언이나 매매 주문 서비스가 아닙니다. 시세는 지연되거나 조회되지 않을 수 있으니 실제 거래 전 증권사에서 가격을 확인하세요. 투자에는 손실 위험이 있습니다.</p>
 </div>
 <div class="toast" id="toast" hidden></div>
+<section class="panel fgpop" id="fgPop" role="dialog" aria-label="미국 시장 공포·탐욕" hidden>
+        <div class="row between"><h2>미국 시장 공포·탐욕</h2><div class="row"><small class="muted" id="fgSum"></small><button class="ghost collapse-btn" id="btnFg" type="button">지수 새로고침</button><button type="button" class="ghost collapse-btn" id="fgReset" title="저장된 지수를 지우고 다시 조회">초기화</button><button type="button" class="ghost collapse-btn" id="fgClose" aria-label="닫기">✕</button></div></div>
+        <div class="gauge"><svg id="fgGauge" viewBox="0 0 220 146" width="220" height="146" role="img" aria-label="공포 탐욕 게이지"></svg></div>
+        <small class="muted" id="fgInfo" style="text-align:center"></small>
+      </section>
+
 <div id="diagBox" hidden aria-hidden="true"><button type="button" id="btnDiag">진단 실행</button><p id="diagMode"></p><table id="diagTable"></table></div>
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
 <button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
@@ -1171,7 +1157,7 @@ const seed={active:0,ports:[
   {name:'포트 2',cashUsd:1200,cashKrw:0,holdings:[{sym:'SCHD',market:'US',name:US.SCHD,qty:200,avg:26.1},{sym:'MSFT',market:'US',name:US.MSFT,qty:6,avg:455}]}]};
 let S=store.get('state',null)||JSON.parse(JSON.stringify(seed));
 const saveS=()=>store.set('state',S);
-let targets=store.get('targets',{}),memos=store.get('memos',{}),alerts=store.get('alerts',[]),labelPos=store.get('labels',{});
+let targets=store.get('targets',{}),labelPos=store.get('labels',{});
 let fx={rate:null,src:'',ts:''};
 let cur=null,curA=null,tf=store.get('tf','W'),sub='MACD';
 const isSample=()=>!cur||!cache[cur.sym]||!cache[cur.sym].live;
@@ -1243,7 +1229,7 @@ async function query(q,pre){
     if(pxMode==='raw'){const r=await loadSplits(info);if(!r.ok){pxMode='adj';store.set('pxMode','adj');document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px==='adj'))}}
     $('#pxNote').textContent=pxNoteText();
     if(tf==='N')await ensureMinute(true);
-    showExt(null);renderQuote();refreshExt();if(!mkData||(c.live&&!mkData.live))loadMk();if(!arData)loadAR();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();renderPat();patBadge();
+    showExt(null);renderQuote();refreshExt();if(!mkData||(c.live&&!mkData.live))loadMk();if(!arData)loadAR();renderChart();renderStrategy();renderTarget();renderSim();renderPat();patBadge();
     const sample=!c.live;
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
     $('#srcTime').textContent=(sample?'':c.source+' · ')+c.ts;
@@ -1958,57 +1944,16 @@ function renderSim(){
 ['simMode','simQty','simPx','simTgt'].forEach(id=>$('#'+id).addEventListener('input',renderSim));
 $('#simReset').addEventListener('click',()=>{if(!cur)return;const px0=priceOf(cur.sym);$('#simMode').value='buy';$('#simQty').value='10';$('#simTgt').value='';
   $('#simPx').value=cur.market==='KR'?Math.round(px0):px0.toFixed(2);$('#simPx').dataset.sym=cur.sym;renderSim();toast('시뮬레이션 입력값을 초기화했습니다.')});
-let memoArm=false;
-$('#memoReset').addEventListener('click',e=>{if(!cur)return;const n=alerts.filter(a=>a.sym===cur.sym).length;
-  if(!(memos[cur.sym]||'').trim()&&!n){toast('지울 메모와 알림이 없습니다.');return}
-  if(!memoArm){memoArm=true;e.target.textContent='한 번 더 누르면 삭제';setTimeout(()=>{memoArm=false;e.target.textContent='초기화'},4000);return}
-  memoArm=false;e.target.textContent='초기화';delete memos[cur.sym];store.set('memos',memos);alerts=alerts.filter(a=>a.sym!==cur.sym);store.set('alerts',alerts);
-  $('#memo').value='';renderAlerts();toast(`${cur.market==='KR'?cur.name:cur.sym}의 메모와 가격 알림 ${n}개를 삭제했습니다.`)});
-
-/* ---------- memo & alerts ---------- */
-function renderMemo(){$('#memo').value=memos[cur.sym]||'';renderAlerts()}
-$('#memo').addEventListener('input',e=>{memos[cur.sym]=e.target.value;store.set('memos',memos);renderAlerts()});
-function renderAlerts(){const l=alerts.filter(a=>a.sym===cur.sym);$('#memoSum').textContent=`${(memos[cur.sym]||'').trim()?'메모 있음 · ':''}알림 ${l.length}개${l.some(a=>a.hit)?' (도달 있음)':''}`;$('#alList').innerHTML=l.length?l.map(a=>`<div><span>${esc(a.sym)} ${fmtPx(a.px,a.market)} ${a.cond==='above'?'이상':'이하'}${a.hit?' · <b class="up">도달</b>':''}</span><button class="ghost" data-del="${a.id}" type="button" style="padding:1px 8px">삭제</button></div>`).join(''):'<span class="muted">설정된 알림이 없습니다.</span>'}
-$('#alAdd').addEventListener('click',()=>{const px=+$('#alPx').value;if(!px||!cur)return;alerts.push({id:Date.now(),sym:cur.sym,market:cur.market,cond:$('#alCond').value,px,hit:false});store.set('alerts',alerts);$('#alPx').value='';renderAlerts();checkAlerts()});
-$('#alList').addEventListener('click',e=>{const id=+e.target.dataset.del;if(!id)return;alerts=alerts.filter(a=>a.id!==id);store.set('alerts',alerts);renderAlerts()});
-function checkAlerts(){let ch=false;for(const a of alerts){const p=priceOf(a.sym);if(p==null||a.hit)continue;if(a.cond==='above'?p>=a.px:p<=a.px){a.hit=true;ch=true;const msg=`${a.sym} ${fmtPx(p,a.market)} — 알림 가격 ${fmtPx(a.px,a.market)} ${a.cond==='above'?'이상':'이하'} 도달`;toast(msg);try{if('Notification'in window&&Notification.permission==='granted')new Notification('GNI PAPA 가격 알림',{body:msg})}catch(e){}}}if(ch){store.set('alerts',alerts);if(cur)renderAlerts()}}
-$('#btnNotify').addEventListener('click',async()=>{try{if(!('Notification'in window))throw 0;const r=await Notification.requestPermission();toast(r==='granted'?'브라우저 알림을 사용합니다.':'브라우저 알림이 허용되지 않았습니다. 화면 안 알림으로 안내합니다.')}catch(e){toast('이 화면에서는 브라우저 알림을 쓸 수 없어 화면 안 알림으로 안내합니다.')}});
-
-/* ---------- news ---------- */
-// 관련 뉴스 (대표님 요청 2026-11-12): 구글 뉴스(한국어·영문)·야후 파이낸스·네이버(국내) 최신 기사를 앱 안에 바로 표시, 영문 제목은 한국어로 번역
-// 바탕화면 앱의 로컬 서버를 거쳐 가져옴 (웹 미리보기는 검색 링크만)
-const newsCache={};
-function parseRss(xml,src){try{const d=new DOMParser().parseFromString(xml,'text/xml');return[...d.querySelectorAll('item')].map(it=>{const g=t=>(it.querySelector(t)||{}).textContent||'';
-  let title=g('title').trim(),pub=g('source')||'';if(src.startsWith('구글')&&/ - [^-]+$/.test(title)){const k=title.lastIndexOf(' - ');pub=pub||title.slice(k+3);title=title.slice(0,k)}
-  return{title,link:g('link').trim(),t:Date.parse(g('pubDate'))||0,pub:pub.trim(),src}}).filter(x=>x.title&&x.link)}catch(e){return[]}}
-async function trKo(titles){const en=titles.map((t,i)=>[t,i]).filter(([t])=>!/[가-힣]/.test(t));if(!en.length)return titles.slice();const out=titles.slice();
-  try{const q=en.map(([t])=>t.replace(/\n/g,' ')).join('\n'),j=await fetchJSON(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ko&dt=t&q=${encodeURIComponent(q)}`,8000);
-    const lines=(j[0]||[]).map(x=>x[0]).join('').split('\n');en.forEach(([,i],k)=>{if(lines[k]&&lines[k].trim())out[i]=lines[k].trim()})}catch(e){}
-  return out}
-const koName=sym=>{for(const[k,v]of Object.entries(typeof KO_US!=='undefined'?KO_US:{}))if(v===sym&&k.length>=2)return k;return ''};
-async function loadNews(info){const key=info.sym,c=newsCache[key];if(c&&Date.now()-c.at<10*60e3)return c;
-  const kr=info.market==='KR',qKo=kr?info.name:(koName(info.sym)||info.sym)+' 주가',qEn=`${info.sym} stock`,jobs=[];
-  jobs.push(fetchRaw(`https://news.google.com/rss/search?q=${encodeURIComponent(qKo)}&hl=ko&gl=KR&ceid=KR:ko`,8000).then(x=>parseRss(x,'구글 뉴스')));
-  if(!kr){jobs.push(fetchRaw(`https://news.google.com/rss/search?q=${encodeURIComponent(qEn)}&hl=en-US&gl=US&ceid=US:en`,8000).then(x=>parseRss(x,'구글 뉴스(영문)')));
-    jobs.push(fetchJSON(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(info.sym)}&newsCount=10&quotesCount=0`,8000).then(j=>(j.news||[]).map(n=>({title:n.title,link:n.link,t:(n.providerPublishTime||0)*1000,pub:n.publisher||'',src:'야후'}))))}
-  else jobs.push(fetchJSON(`https://m.stock.naver.com/api/news/stock/${info.sym}?pageSize=10&page=1`,8000).then(j=>{const arr=[];const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){if(v.title&&(v.articleId||v.aid)){const oid=v.officeId||v.oid,aid=v.articleId||v.aid,dt=String(v.datetime||v.dt||'');
-      arr.push({title:String(v.title).replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&'),link:oid&&aid?`https://n.news.naver.com/mnews/article/${oid}/${aid}`:'',t:dt.length>=12?Date.parse(`${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}T${dt.slice(8,10)}:${dt.slice(10,12)}:00+09:00`):0,pub:v.officeName||v.ohnm||'',src:'네이버'})}else Object.values(v).forEach(walk)}};walk(j);return arr.filter(x=>x.link)}));
-  const res=await Promise.allSettled(jobs),ok=res.filter(r=>r.status==='fulfilled'),seen=new Set(),now0=Date.now();
-  let items=ok.flatMap(r=>r.value).filter(x=>x.t<=now0+3600e3).sort((a,b)=>b.t-a.t).filter(x=>{const k=x.title.toLowerCase().replace(/[^a-z0-9가-힣]/g,'').slice(0,40);if(seen.has(k))return false;seen.add(k);return true}).slice(0,15);
-  const ko=await trKo(items.map(x=>x.title));items=items.map((x,i)=>({...x,ko:ko[i],tr:ko[i]!==x.title}));
-  const srcs=[...new Set(items.map(x=>x.src.replace(/\(영문\)/,'')))];
-  return newsCache[key]={items,srcs,at:Date.now(),fails:res.length-ok.length}}
-const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return !t?'':m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`};
-async function renderNews(){
-  const sym=cur.sym,q=encodeURIComponent(cur.market==='KR'?cur.name:cur.sym+' stock');const box=$('#news');
-  const links=[[`https://news.google.com/search?q=${q}&hl=ko`,'구글 뉴스 검색',`${cur.sym} 관련 기사 더 보기`],[`https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(cur.market==='KR'?cur.name:(koName(cur.sym)||cur.sym))}`,'네이버 뉴스 검색',`${cur.name} 관련 국내 기사`],[`https://translate.google.com/translate?sl=en&tl=ko&u=${encodeURIComponent('https://finance.yahoo.com/quote/'+sym+'/news')}`,'야후 파이낸스 (한국어 번역)',`${cur.sym} 뉴스 페이지`]];
-  const linkRow=`<div class="nlinks">${links.map(([u,t])=>`<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>`;
-  if(!PROXY&&!window.__NEWS_TEST){box.innerHTML=linkRow;$('#newsSrc').textContent='';return}
-  box.innerHTML='<p class="muted" style="margin:0">뉴스 불러오는 중…</p>'+linkRow;
-  let r;try{r=await loadNews(cur)}catch(e){r=null}if(!cur||cur.sym!==sym)return;
-  if(!r||!r.items.length){box.innerHTML='<p class="muted" style="margin:0">기사를 받지 못했어요. 아래 검색 링크를 이용해 주세요.</p>'+linkRow;$('#newsSrc').textContent='';return}
-  box.innerHTML=r.items.map(n=>`<a href="${esc(n.link)}" target="_blank" rel="noopener" title="${esc(n.title)}"><b>${esc(n.ko)}</b><small><span class="nsrc">${esc(n.src.replace('(영문)',''))}</span>${n.pub?' · '+esc(n.pub):''}${n.t?' · '+ago(n.t):''}${n.tr?' · <span class="ntr">번역</span>':''}</small>${n.tr?`<small class="norig">${esc(n.title)}</small>`:''}</a>`).join('')+linkRow;
-  $('#newsSrc').textContent=`${r.srcs.join(' · ')} · ${r.items.length}건`}
+/* 공포·탐욕 (2026-11-14 대표님 결정): 우측 상단 숫자만 보이고, 누르면 게이지·기준·새로고침이 있는 작은 창 */
+(()=>{const box=$('#fgMiniBox'),P=$('#fgPop');if(!box||!P)return;
+  const place=()=>{const r=box.getBoundingClientRect(),w=P.offsetWidth||320;P.style.top=Math.round(r.bottom+6)+'px';P.style.left=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.right-w)))+'px'};
+  const set=o=>{P.hidden=!o;box.setAttribute('aria-expanded',String(o));if(o){place();loadFgCachedRedraw()}};
+  box.addEventListener('click',()=>set(P.hidden));box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();set(P.hidden)}});
+  $('#fgClose').addEventListener('click',()=>set(false));
+  document.addEventListener('click',e=>{if(!P.hidden&&!P.contains(e.target)&&!box.contains(e.target))set(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden)set(false)});
+  addEventListener('resize',()=>{if(!P.hidden)place()});addEventListener('scroll',()=>{if(!P.hidden)place()},{passive:true})})();
+/* 메모·가격 알림 · 관련 뉴스: 2026-11-14 대표님 결정으로 삭제 (저장된 메모·알림은 브라우저에 그대로 보관) */
 /* ---------- portfolio ---------- */
 async function ensurePrices(){const need=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>!cache[s]);
   await Promise.all(need.map(s=>{const h=S.ports.flatMap(p=>p.holdings).find(x=>x.sym===s);return loadBars({sym:s,market:h.market,name:h.name})}))}
@@ -2178,7 +2123,7 @@ $('#btnDiag').addEventListener('click',async()=>{
 // 영역 순서: left(차트 아래) → side(오른쪽 사이드) → main(아래쪽)
 const AREAS=['left','side','main'];
 const AREA_EL={left:()=>$('#leftArea'),side:()=>document.querySelector('aside.side'),main:()=>$('#mainArea')};
-const AREA_DEF={left:['tc','st','bk'],side:['fg','pos','memo','scan','nw'],main:['pf','tg']};
+const AREA_DEF={left:['tc','st','bk'],side:['pos','scan'],main:['pf','tg']};
 let layout=(()=>{const all=Object.values(AREA_DEF).flat();let L=store.get('secLayout',null);
   if(!L){L={left:store.get('secOrderLeft',AREA_DEF.left),side:store.get('secOrderSide',AREA_DEF.side),main:store.get('secOrder',AREA_DEF.main)}} // 이전 순서 이어받기
   const LV=store.get('secLayoutV',1);
@@ -2223,11 +2168,11 @@ applySecOrder();
 
 /* ---------- collapsible panels ---------- */
 const COL=store.get('collapse',{});for(const k of ['bt','fb','bb','sc','wl','tgt','sim'])delete COL[k];
-if(!store.get('colV3',false)){COL.fg=true;store.set('colV3',true);store.set('collapse',COL)} /* 2026-11-14 정리: 공포·탐욕은 처음에 접어 둠 (펼치기 누르면 다시 보임) */
+if(!store.get('colV3',false)){store.set('colV3',true);store.set('collapse',COL)} /* 2026-11-14 정리: 공포·탐욕은 처음에 접어 둠 (펼치기 누르면 다시 보임) */
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos'].forEach(applyCollapse);
+['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};
@@ -2649,8 +2594,8 @@ new MutationObserver(redraw).observe(document.documentElement,{attributes:true,a
 
 // 60s price refresh (live data only), 15min Fear & Greed refresh
 let tick=0;
-setInterval(async()=>{if(tick%5===4)loadMk();if(tick%10===9&&cur&&PROXY)renderNews();if(++tick%5===0&&PROXY){const syms=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>s!==cur?.sym&&cache[s]?.live);for(const s of syms)await loadBars(cache[s].info,true);renderPortfolio();renderTarget();checkAlerts()}
-  if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);if(tf==='N')await ensureMinute(true);renderQuote();refreshExt();renderChart();renderStrategy();renderTarget();renderPortfolio();checkAlerts();patBadge()}else $('#srcTime').textContent='확인 '+now()},60000);
+setInterval(async()=>{if(tick%5===4)loadMk();if(++tick%5===0&&PROXY){const syms=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>s!==cur?.sym&&cache[s]?.live);for(const s of syms)await loadBars(cache[s].info,true);renderPortfolio();renderTarget();}
+  if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);if(tf==='N')await ensureMinute(true);renderQuote();refreshExt();renderChart();renderStrategy();renderTarget();renderPortfolio();patBadge()}else $('#srcTime').textContent='확인 '+now()},60000);
 setInterval(loadFg,15*60000);
 setInterval(loadAR,30*60000); /* 자산 순위: 30분마다 */
 // keep the local server alive while this window is open (it exits a few minutes after the window closes)
@@ -2661,7 +2606,7 @@ if(PROXY){const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(pin
   await loadFx();
   await query(store.get('last','QLD'));
   loadFg();
-  await ensurePrices();renderPortfolio();renderTarget();renderSim();checkAlerts();
+  await ensurePrices();renderPortfolio();renderTarget();renderSim();
   if(fxShow){await loadFxHist();renderChart()}
   if(REPORT){runReport();return}
   tgLoad();pushState(true);setInterval(()=>pushState(false),15000);
