@@ -561,7 +561,15 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!h[0] || !h[1] || !/\d/.test(h[2])) return '십자선 이상: ' + h.join(',');
     await page.mouse.click(bb.x + bb.width * .5, bb.y + bb.height * .4); await page.waitForTimeout(80);
     const n = await page.$$eval('#ov line.meas', a => a.length); await page.keyboard.press('Escape'); await page.mouse.move(2, 2);
-    return n === 2 ? true : `클릭 고정선 ${n}개`;
+    if (n !== 2) return `클릭 고정선 ${n}개`;
+    const sb = await (await page.$('.subbox[data-s="RSI"] .cvs')).boundingBox(); await page.mouse.move(sb.x + sb.width * .5, sb.y + sb.height * .5); await page.waitForTimeout(80);
+    const sh = await page.evaluate(() => { const h = document.querySelector('.subbox[data-s="RSI"] .hline'); return [!h.hidden, h.textContent]; });
+    if (!sh[0] || !/\d/.test(sh[1])) return '보조 차트 가로선 이상: ' + sh.join(',');
+    await page.mouse.click(sb.x + sb.width * .5, sb.y + sb.height * .5); await page.waitForTimeout(80);
+    const sn = await page.$$eval('.subbox[data-s="RSI"] .dvs line', a => a.filter(l => l.getAttribute('stroke-dasharray') === '4 4').length);
+    await page.keyboard.press('Escape'); await page.mouse.move(2, 2); await page.waitForTimeout(60);
+    const left = await page.$$eval('.subbox[data-s="RSI"] .dvs line', a => a.filter(l => l.getAttribute('stroke-dasharray') === '4 4').length);
+    return sn === 2 && left === 0 ? true : `보조 차트 클릭 고정선 ${sn}개 · Esc 뒤 ${left}개`;
   });
 
   // 6-20. 미국 프리마켓·애프터마켓 가격 (야후 응답을 가짜로 넣어 점검)
