@@ -30,7 +30,7 @@ function makeCoinCopy() {
   let s = fs.readFileSync(path.resolve(__dirname, '../coin/index.html'), 'utf8');
   const a = 'const coinCache={};';
   if (!s.includes(a)) throw new Error('코인 점검 고리를 걸 위치를 못 찾음: ' + a);
-  s = s.replace(a, a + 'window.__c={analyze:(r,f,o)=>analyze(r,f,o),data:()=>coinCache[cur+\'|\'+exSel]};');
+  s = s.replace(a, a + 'window.__c={analyze:(r,f,o)=>analyze(r,f,o),data:()=>coinCache[cur+\'|\'+exSel],liqModel:(a,b,c)=>liqModel(a,b,c),liqNear:q=>liqNear(q)};');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gni-coin-'));
   const f = path.join(dir, 'index.html'); fs.writeFileSync(f, s); return f;
 }
@@ -842,9 +842,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const s = await cp.$eval('#srcState', e => e.textContent); const n = await cp.$eval('#notice', e => !e.hidden);
     return s === '예시 데이터' && n ? true : `데이터 표시 "${s}" · 안내 ${n}`;
   });
-  await check('코인 · 전략 신호 · 지표 카드 8개', async () => {
+  await check('코인 · 전략 신호 · 지표 카드 8개 + 청산 카드', async () => {
     const v = await cp.$eval('#verdict .big', e => e.textContent); const k = await cp.$$eval('#checks .check', a => a.length);
-    return v.includes('→') && k === 8 ? true : `문구 "${v}" · 카드 ${k}개`;
+    return v.includes('→') && k === 9 ? true : `문구 "${v}" · 카드 ${k}개`;
   });
   await check('코인 · 월봉/주봉/일봉 × MACD/RSI/CCI/추세전환 그리기', async () => {
     const ink = id => cp.$eval(id, c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < x.length; i += 400) if (x[i]) k++; return k; });
@@ -861,9 +861,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await cp.click('#coinTabs [data-m="KRW-BTC"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
     return true;
   });
-  await check('코인 · 기준표 8줄 · 경계값·분할 비율 반영', async () => {
+  await check('코인 · 기준표 9줄 · 경계값·분할 비율·청산 히트맵 반영', async () => {
     const t = await cp.$eval('#bTable', e => e.textContent); const r = await cp.$$eval('#bTable tbody tr', a => a.length);
-    return r === 8 && /30% · 강력매수 50% · 분할매도 30% · 강력매도 70%/.test(t) && /25\/50\/80/.test(t) && /35\/50\/85/.test(t) && /±150/.test(t) && /200주선/.test(t) ? true : `행 ${r}개 · 내용 확인 필요`;
+    return r === 9 && /청산 히트맵 \(참고\)/.test(t) && /30% · 강력매수 50% · 분할매도 30% · 강력매도 70%/.test(t) && /25\/50\/80/.test(t) && /35\/50\/85/.test(t) && /±150/.test(t) && /200주선/.test(t) ? true : `행 ${r}개 · 내용 확인 필요`;
   });
   await check('코인 · 신호 문구 (200주선 손절 · 하한 이탈 · 과열)', () => cp.evaluate(() => {
     const R = __c.data(), base = { ...R, D: R.D.map(x => ({ ...x })), W: R.W.map(x => ({ ...x })), M: R.M.map(x => ({ ...x })) };
@@ -957,7 +957,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await cp.click('#coinTabs [data-m="KRW-XRP"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '리플');
     const rows = await cp.$$eval('#bTable tbody tr', a => a.length), cards = await cp.$$eval('#checks .check', a => a.length);
     await cp.click('#coinTabs [data-m="KRW-BTC"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
-    return rows === 9 && cards === 9 ? true : `XRP 화면: 기준표 ${rows}줄 · 카드 ${cards}개`;
+    return rows === 10 && cards === 10 ? true : `XRP 화면: 기준표 ${rows}줄 · 카드 ${cards}개`;
   });
   await check('코인 · 할 일 비율 (분할 30·강력 50 매수 · 분할 30·강력 70 매도 · 손절 전량)', async () => {
     const { price } = await calm();
@@ -1015,6 +1015,44 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       if (r[0] < 30 || r[1] < 30) return `${sb}: 빨강 ${r[0]} · 파랑 ${r[1]}`;
     }
     await cp.click('#subTabs [data-sub="MACD"]'); return true;
+  });
+  await check('코인 · 청산 히트맵 모델 (쌓기 · 가격 닿으면 청산 · OI 감소 비례 축소)', () => cp.evaluate(() => {
+    const d = k => `2026-01-${String(k + 1).padStart(2, '0')}`, days = [], oi = new Map(), ls = new Map();
+    for (let k = 0; k < 6; k++) days.push({ d: d(k), h: 100, l: 100, c: 100 });
+    oi.set(d(0), 1000); oi.set(d(1), 2000); ls.set(d(1), 1); // 2일째 OI +1000 · 롱:숏 1:1
+    days[2] = { d: d(2), h: 100, l: 97, c: 100 }; oi.set(d(2), 2000);   // 3일째 저가 97 → 롱 50배(98.5)·100배(99.5) 청산
+    oi.set(d(3), 1000);                                                   // 4일째 OI 절반 → 남은 구간 절반
+    const S = __c.liqModel(days, oi, ls), a1 = S[1].act, a2 = S[2].act, a3 = S[3].act;
+    const near = (q, p) => Math.abs(q.p - p) < 1e-6;
+    if (a1.length !== 8) return '1일째 구간 수 ' + a1.length;
+    if (!a1.some(q => q.side === 'L' && near(q, 90.5) && Math.abs(q.a - 150) < 1e-6) || !a1.some(q => q.side === 'S' && near(q, 109.5))) return '청산가·물량 계산 이상';
+    if (a2.some(q => q.side === 'L' && q.p > 97) || a2.filter(q => q.side === 'L').length !== 2) return '가격이 닿은 구간이 안 지워짐';
+    if (Math.abs(a3.reduce((t, q) => t + q.a, 0) - a2.reduce((t, q) => t + q.a, 0) / 2) > 1e-6) return 'OI 감소 비례 축소 이상';
+    const nr = __c.liqNear(S[1]); return nr.up && nr.dn && nr.up.p > 100 && nr.dn.p < 100 ? true : '위·아래 밀집 이상';
+  }));
+  await check('코인 · 청산 히트맵 화면 (OKX 응답 · 일봉 히트맵 · 카드 · 범례)', async () => {
+    const DAY = 864e5, t0 = Math.floor(Date.now() / DAY) * DAY, px = k => 60000 + 8000 * Math.sin(k / 9);
+    await cp.route('https://www.okx.com/**', r => { const u = new URL(r.request().url()), P = u.pathname; let body;
+      if (P.endsWith('/history-candles')) body = u.searchParams.get('after') ? { code: '0', data: [] } : { code: '0', data: Array.from({ length: 100 }, (_, k) => { const c = px(k); return [String(t0 - k * DAY), String(c), String(c * 1.02), String(c * .98), String(c), '1', '0', '0', '1']; }) };
+      else if (P.includes('open-interest-volume')) body = { code: '0', data: Array.from({ length: 100 }, (_, k) => [String(t0 - k * DAY), String(3e9 + 2e8 * Math.cos(k / 5) - k * 1e6), '1']) };
+      else if (P.includes('long-short-account-ratio')) body = { code: '0', data: Array.from({ length: 100 }, (_, k) => [String(t0 - k * DAY), '2']) };
+      else if (P.endsWith('/instruments')) body = { code: '0', data: [{ ctVal: '0.01' }] };
+      else if (P.endsWith('/liquidation-orders')) body = u.searchParams.get('after') ? { code: '0', data: [{ details: [] }] } : { code: '0', data: [{ details: [{ posSide: 'long', sz: '100', bkPx: '60000', ts: String(Date.now() - 36e5) }, { posSide: 'short', sz: '50', bkPx: '61000', ts: String(Date.now() - 72e5) }] }] };
+      else body = { code: '1', data: [] };
+      r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }); });
+    await cp.fill('#coinIn', 'SOL'); await cp.press('#coinIn', 'Enter'); await cp.waitForFunction(() => document.querySelector('#qSym').textContent.startsWith('KRW-SOL')); // 처음 여는 코인
+    await cp.waitForFunction(() => /위 .*·.*아래 /.test(document.querySelector('#liqCard .v')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+    const v = await cp.$eval('#liqCard .v', e => e.textContent), d = await cp.$eval('#liqCard .d', e => e.textContent);
+    await cp.click('#tfTabs [data-tf="D"]'); await cp.click('#ctTabs [data-ct="candle"]');
+    if (!(await cp.$eval('#legend [data-lg="psar"]', e => e.classList.contains('off')))) await cp.click('#legend [data-lg="psar"]'); // 같은 노랑인 PSAR은 잠시 숨김
+    const yel = () => cp.$eval('#cvMain', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < x.length; i += 4) if (x[i] > 60 && x[i + 2] < 60 && x[i] > x[i + 2] + 40 && x[i + 1] > x[i + 2] + 30 && Math.abs(x[i] - x[i + 1]) < 40) k++; return k; });
+    const on = await yel(); await cp.click('#legend [data-lg="liq"]'); const off = await yel(); await cp.click('#legend [data-lg="liq"]'); await cp.click('#legend [data-lg="psar"]');
+    const note = await cp.$eval('#subNote', e => e.textContent);
+    await cp.unroute('https://www.okx.com/**'); await cp.click('#tfTabs [data-tf="W"]'); await cp.click('#coinTabs [data-m="KRW-BTC"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
+    if (!/^위 ₩[\d,]+ \([+][\d.]+% · \$[\d.]+[MK]\) · 아래 ₩[\d,]+ \(-[\d.]+% · \$[\d.]+[MK]\)$/.test(v)) return '카드: ' + v;
+    if (!/실제 청산 \d+시간: 롱 \$60K · 숏 \$31K/.test(d) || !/매매 규칙에는 쓰지 않음/.test(d)) return '카드 설명: ' + d;
+    if (!/청산 히트맵: OKX 추정/.test(note)) return '차트 안내: ' + note;
+    return on > off + 200 ? true : `히트맵 픽셀 ${on}/${off}`;
   });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
