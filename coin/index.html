@@ -52,7 +52,7 @@ header.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
 .qprice{font-family:var(--f-mono);font-size:32px;font-weight:600;line-height:1} .qchg{font-family:var(--f-mono);font-size:14px}
 .chartbox{position:relative;width:100%;user-select:none}
 .chartbox canvas{display:block;width:100%}
-#cvMain{height:400px;cursor:crosshair} #cvSub{height:130px;border-top:1px dashed var(--line)}
+#cvMain{height:400px;cursor:crosshair} .subcv{height:104px;border-top:1px dashed var(--line)}
 .tip{position:absolute;top:4px;pointer-events:none;background:#03060a;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11.5px;font-family:var(--f-mono);z-index:3;white-space:nowrap}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend span{cursor:pointer;user-select:none;border-radius:4px;padding:1px 4px}
@@ -62,11 +62,20 @@ header.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
 .verdict>*{animation:vblink 2.8s ease-in-out infinite}
 .verdict .big{font-size:18px;font-weight:700}
 @keyframes vblink{0%,100%{opacity:1}50%{opacity:.3}}
-.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.check{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:4px;border-left-width:4px}
-.check.strong{border-left-color:var(--neon-pink);border-color:color-mix(in srgb,var(--neon-pink) 60%,transparent)} .check.strong .v{color:var(--neon-pink)}
-.check.pass{border-left-color:var(--up)} .check.fail{border-left-color:var(--down)} .check.warn{border-left-color:var(--warn)} .check.idle{border-left-color:var(--line)}
-.check .t{font-size:12px;color:var(--muted);font-weight:600} .check .v{font-weight:600} .check .d{font-size:12px;color:var(--muted)}
+/* 전략 근거 체크리스트: 그룹별 한 줄 · 충족=네온 그린 · 금지/위험=네온 레드 · 주의=노랑 · 해당 없음=회색 (라운지와 같은 색 규칙) */
+.ckgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px;align-items:start}
+.ckgrp{border:1px solid var(--line);border-radius:8px;padding:8px 12px 6px;display:grid}
+.ckgrp h3{font-size:12px;font-weight:700;color:var(--neon-buy);margin:0 0 4px;letter-spacing:.04em}
+.check{display:grid;grid-template-columns:10px 96px minmax(0,1fr);column-gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line);cursor:pointer}
+.ckgrp h3+.check{border-top:0}
+.check .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);align-self:center}
+.check .t{font-weight:600;font-size:13px;white-space:nowrap}
+.check .v{font-weight:600;font-size:13px;color:var(--muted)}
+.check .k{grid-column:3;font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.check .d{grid-column:2/-1;font-size:12px;color:var(--muted);padding-top:2px}
+.check.strong .v,.check.pass .v{color:var(--neon-buy)} .check.strong .dot,.check.pass .dot{background:var(--neon-buy)}
+.check.fail .v{color:#ff3355} .check.fail .dot{background:#ff3355}
+.check.warn .v{color:var(--warn)} .check.warn .dot{background:var(--warn)}
 .gauge{display:grid;justify-items:center;gap:2px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:0}
 .kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-family:var(--f-mono)}
@@ -134,17 +143,18 @@ td b{font-family:var(--f-mono);font-weight:600;color:var(--ink)}
         </div>
         <div class="chartbox" id="chartBox"><canvas id="cvMain"></canvas><div class="tip" id="tip" hidden></div></div>
         <div class="row between">
-          <div class="tabs" id="subTabs" role="group" aria-label="보조지표"><button type="button" data-sub="MACD">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button></div>
+          <div class="tabs" id="subTabs" role="group" aria-label="보조지표 (누르면 숨기기·보이기)" title="누르면 숨기기·보이기"><button type="button" data-sub="MACD">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button></div>
           <small class="muted" id="subNote"></small></div>
         <div class="row between"><small id="measNote" class="muted">차트를 두 번 클릭하면 두 지점 사이의 상승·하락률을 보여줍니다 (세 번째 클릭·Esc로 지우기)</small><span></span>
         </div>
-        <div class="chartbox"><canvas id="cvSub"></canvas></div>
+        <div class="chartbox" id="subBox"><canvas class="subcv" id="cvSub-MACD"></canvas><canvas class="subcv" id="cvSub-RSI"></canvas><canvas class="subcv" id="cvSub-CCI"></canvas><canvas class="subcv" id="cvSub-TREND"></canvas></div>
       </section>
 
       <section class="panel">
         <div class="row between"><h2>전략 신호</h2><small class="muted" id="stBasis"></small></div>
         <div class="verdict" id="verdict"></div>
-        <div class="checks" id="checks"></div>
+        <div class="ckgrid" id="checks"></div>
+        <small class="muted">줄을 누르면 설명이 펼쳐집니다</small>
       </section>
 
       <section class="panel">
@@ -352,21 +362,21 @@ function analyze(raw,fg,opt={}){ // opt.closed: 모든 봉이 마감됨(백테�
   if(act.t==='buy')verdict+=` · 계획 금액의 ${Math.round(act.amt*100)}% 매수`;else if(act.t==='sell')verdict+=` · 보유분의 ${Math.round(act.amt*100)}% 매도`;
   const bandTxt=(b,nm)=>b?`${nm} 하한 ${won(last(b.dn))} · 상한 ${won(last(b.up))}`:`${nm} 띠 없음 (데이터 부족)`;
   const cards=[
-    {t:'추세전환 하한 이탈 (최우선)',st:trLow?(gD?'strong':'warn'):'idle',v:trLow?`하한 이탈(${tfs}) · ${gD?'반등 확인 ✓':'일봉 반등 대기'}`:(hiW||hiM)?`상한 초과(${[hiW&&'주',hiM&&'월'].filter(Boolean).join('·')}) · 참고만 (익절 미사용)`:'띠 안 · 해당 없음',
+    {t:'추세전환 하한 이탈 (최우선)',k:bW?`주 하한 ${won(last(bW.dn))} · 현재 ${pct(px/last(bW.dn)-1)}`:'주봉 띠 없음',st:trLow?(gD?'strong':'warn'):'idle',v:trLow?`하한 이탈(${tfs}) · ${gD?'반등 확인 ✓':'일봉 반등 대기'}`:(hiW||hiM)?`상한 초과(${[hiW&&'주',hiM&&'월'].filter(Boolean).join('·')}) · 참고만 (익절 미사용)`:'띠 안 · 해당 없음',
       d:`${bandTxt(bW,'주봉 2년')} · ${bandTxt(bM,'월봉 4년')}${bM?'':' → 주봉 띠만 사용'} · 최근 2년 주봉 종가(선차트) 하방 터치·이탈 ${tW.lo}회 · 상방 ${tW.hi}회 (참고)`},
-    {t:'200주선 손절 (항상 켬)',st:ma200==null?'idle':stop?'fail':stopNear?'warn':'pass',v:ma200==null?'200주 미만 · 계산 불가':stop?'이탈 · 손절':stopNear?'5% 이내 접근 · 주의':'위 · 유지',
+    {t:'200주선 손절 (항상 켬)',k:ma200?`200주선 ${won(ma200)} · 현재 ${pct(px/ma200-1)}`:'—',st:ma200==null?'idle':stop?'fail':stopNear?'warn':'pass',v:ma200==null?'200주 미만 · 계산 불가':stop?'이탈 · 손절':stopNear?'5% 이내 접근 · 주의':'위 · 유지',
       d:`주봉 종가 ${won(wClose)} · 200주선 ${won(ma200)}${ma200?` (현재가 거리 ${pct(px/ma200-1)})`:''}`},
-    {t:'MACD 오실레이터 (12·26·9)',st:wTop?'fail':gD?'pass':'idle',v:wTop?'주봉 0선 위 둔화 · 매수 보류':gD?'일봉 0선 아래 반등 · 매수 타점':'타점 없음',
+    {t:'MACD 오실레이터 (12·26·9)',k:`일 ${hD<0?'0선 아래':'0선 위'}${hD>hDp?'▲':'▼'} · 주 ${hW<0?'0선 아래':'0선 위'}${hW>hWp?'▲':'▼'} · 월 ${hM<0?'0선 아래':'0선 위'}`,st:wTop?'fail':gD?'pass':'idle',v:wTop?'주봉 0선 위 둔화 · 매수 보류':gD?'일봉 0선 아래 반등 · 매수 타점':'타점 없음',
       d:`일봉 히스토그램 ${fint(hD)} (${hD>hDp?'상승':'하락'}) · 주봉 ${fint(hW)} (${hW>hWp?'상승':'하락'}) · 월봉 ${fint(hM)}`},
-    {t:'MACD 과매도 가중',st:wDeep||mDeep?'strong':'idle',v:wDeep||mDeep?[wDeep&&'주봉',mDeep&&'월봉'].filter(Boolean).join('·')+' 과매도 · 가중':'해당 없음',
+    {t:'MACD 과매도 가중',k:`주 ${wDeep?'과매도':'—'} · 월 ${mDeep?'과매도':'—'}`,st:wDeep||mDeep?'strong':'idle',v:wDeep||mDeep?[wDeep&&'주봉',mDeep&&'월봉'].filter(Boolean).join('·')+' 과매도 · 가중':'해당 없음',
       d:`0선 아래에서 주봉 1년 최저(${fint(wMin)})·월봉 4년 최저(${fint(mMin)})의 ${CFG.os.depth*100}% 이상 깊으면 가중`},
-    {t:'RSI 14',st:dR>=dHi||wR>=wHi?'warn':dR<=dLo||wR<=wLo?'strong':'idle',v:dR>=dHi||wR>=wHi?'과열 · 익절 검토':dR<=dLo||wR<=wLo?'과매도 · 반등 확인 후 매수':'중립',
+    {t:'RSI 14',k:`일 ${fmt(dR)} · 주 ${fmt(wR)}`,st:dR>=dHi||wR>=wHi?'warn':dR<=dLo||wR<=wLo?'strong':'idle',v:dR>=dHi||wR>=wHi?'과열 · 익절 검토':dR<=dLo||wR<=wLo?'과매도 · 반등 확인 후 매수':'중립',
       d:`일봉 ${fmt(dR)} (${dLo}/${dHi}) · 주봉 ${fmt(wR)} (${wLo}/${wHi}) · 200주선 위에서는 40 지지, 아래에서는 60 저항으로 해석`},
-    {t:'PSAR (추세 필터)',st:psW?'pass':'fail',v:psW?'주봉 상향 · 진입 허용':'주봉 하향 · 신규 진입 중지',d:`주봉 ${CFG.psar.W.join('/')} ${psW?'상향':'하향'} · 일봉 ${CFG.psar.D.join('/')} ${psD?'상향':'하향'} (참고·손절선)`},
-    {t:'CCI 20',st:cciBuy?'strong':cciSell?'warn':'idle',v:cciBuy?'-200 → -100 위 복귀 · 매수 후보':cciSell?'+200 → +100 아래 · 익절 검토':'해당 없음',d:`일봉 ${fmt(cN,0)} · 보통 ±${CFG.cci.mid} · 극단 ±${CFG.cci.ext}`},
-    {t:'코인 공포·탐욕',st:fgFear?'strong':fgGreed?'warn':'idle',v:f==null?'—':`${f} · ${FGL(f)}${fgStrong?' → 강력매수 가점':fgFear?' → 분할 매수 가중':fgGreed?' → 신규 매수 중지':''}`,d:`≤${CFG.fg.strong} 강력매수 가점 · ≤${CFG.fg.fear} 극단적 공포 · ≥${CFG.fg.greed} 극단적 탐욕${fg&&!fg.live?' · 예시 값':''}`}
+    {t:'PSAR (추세 필터)',k:`주 ${psW?'상향':'하향'} · 일 ${psD?'상향':'하향'}`,st:psW?'pass':'fail',v:psW?'주봉 상향 · 진입 허용':'주봉 하향 · 신규 진입 중지',d:`주봉 ${CFG.psar.W.join('/')} ${psW?'상향':'하향'} · 일봉 ${CFG.psar.D.join('/')} ${psD?'상향':'하향'} (참고·손절선)`},
+    {t:'CCI 20',k:`일 ${fmt(cN,0)}`,st:cciBuy?'strong':cciSell?'warn':'idle',v:cciBuy?'-200 → -100 위 복귀 · 매수 후보':cciSell?'+200 → +100 아래 · 익절 검토':'해당 없음',d:`일봉 ${fmt(cN,0)} · 보통 ±${CFG.cci.mid} · 극단 ±${CFG.cci.ext}`},
+    {t:'코인 공포·탐욕',k:f==null?'—':`지수 ${f}`,st:fgFear?'strong':fgGreed?'warn':'idle',v:f==null?'—':`${f} · ${FGL(f)}${fgStrong?' → 강력매수 가점':fgFear?' → 분할 매수 가중':fgGreed?' → 신규 매수 중지':''}`,d:`≤${CFG.fg.strong} 강력매수 가점 · ≤${CFG.fg.fear} 극단적 공포 · ≥${CFG.fg.greed} 극단적 탐욕${fg&&!fg.live?' · 예시 값':''}`}
   ];
-  if(rule)cards.splice(7,0,{t:'XRP 주봉 CCI (전용 규칙)',st:xr==='sb'?'strong':xr==='b'?'pass':xr==='ss'?'fail':xr==='s'?'warn':'idle',v:xr?{sb:'강력매수',b:'분할매수',s:'분할매도',ss:'강력매도'}[xr]+' 구간':'해당 구간 아님 · 관망',
+  if(rule)cards.splice(7,0,{t:'XRP 주봉 CCI (전용 규칙)',k:`주봉 CCI ${fmt(wC,0)}`,st:xr==='sb'?'strong':xr==='b'?'pass':xr==='ss'?'fail':xr==='s'?'warn':'idle',v:xr?{sb:'강력매수',b:'분할매수',s:'분할매도',ss:'강력매도'}[xr]+' 구간':'해당 구간 아님 · 관망',
     d:`주봉 CCI ${fmt(wC,0)} · ${rule.buy}~${rule.strongBuy} 분할매수 · ${rule.strongBuy} 이하 강력매수 · ${rule.sell}~${rule.top} 분할매도 · ${rule.top} 부근(${rule.strongSell} 이상) 강력매도`});
   return{I,verdict,tag,tone,act,cards,T:{xr,wC,fgStrong,stop,trLow,lowW,lowM,hiW,hiM,gD,wTop,psW,psD,hot,wts,wDeep,mDeep,dR,wR,cciBuy,cciSell,ma200,monthBand:!!bM}};
 }
@@ -403,11 +413,11 @@ async function loadLiq(market){const sym=market.replace(/^KRW-/,''),O='https://w
 function ensureLiq(){const m=cur,c=liqCache[m];if((c&&Date.now()-c.t<(c.err?15e3:10*60e3))||liqPend.has(m))return; // 성공 10분 · 실패는 15초 뒤 다시 시도liqPend.add(m);
   loadLiq(m).then(r=>{liqCache[m]=r;liqPend.delete(m);if(m===cur&&A){renderStrategy();drawMain()}})}
 function liqCard(){const L=liqCache[cur],R=coinCache[cur+'|'+exSel],T='청산 밀집 (OKX 추정 · 참고)';
-  if(!L)return{t:T,st:'idle',v:'불러오는 중',d:'OKX 미결제약정·롱숏 비율로 추정 · 매매 규칙에는 쓰지 않음'};
-  if(L.err)return{t:T,st:'idle',v:'OKX 데이터를 받지 못함',d:L.err+' · 거래소 연결 진단 참고 · 매매 규칙에는 쓰지 않음'};
+  if(!L)return{t:T,st:'idle',k:'OKX 추정 · 참고',v:'불러오는 중',d:'OKX 미결제약정·롱숏 비율로 추정 · 매매 규칙에는 쓰지 않음'};
+  if(L.err)return{t:T,st:'idle',k:'OKX 추정 · 참고',v:'OKX 데이터를 받지 못함',d:L.err+' · 거래소 연결 진단 참고 · 매매 규칙에는 쓰지 않음'};
   const sn=last(L.snaps),{up,dn}=liqNear(sn),k=R?R.price/L.last:1,$m=a=>a>=1e6?'$'+(a/1e6).toFixed(a>=1e8?0:1)+'M':'$'+Math.round(a/1e3)+'K',fmtL=(q,nm)=>q?`${nm} ${won(q.p*k)} (${pct(q.p/L.last-1)} · ${$m(q.a)})`:`${nm} 없음`;
   const rc=L.rec?` · 실제 청산 ${Math.max(1,Math.round((Date.now()-L.rec.from)/36e5))}시간: 롱 ${$m(L.rec.long)} · 숏 ${$m(L.rec.short)}`:'';
-  return{t:T,st:'idle',v:`${fmtL(up,'위')} · ${fmtL(dn,'아래')}`,d:`위=숏 청산 밀집(가격을 끌어올릴 수 있음) · 아래=롱 청산 밀집(끌어내릴 수 있음)${rc} · 레버리지 분포는 가정 · 일봉 차트에 히트맵 · 매매 규칙에는 쓰지 않음`}}
+  return{t:T,st:'idle',k:`위 ${up?pct(up.p/L.last-1):'—'} · 아래 ${dn?pct(dn.p/L.last-1):'—'} · 참고`,v:`${fmtL(up,'위')} · ${fmtL(dn,'아래')}`,d:`위=숏 청산 밀집(가격을 끌어올릴 수 있음) · 아래=롱 청산 밀집(끌어내릴 수 있음)${rc} · 레버리지 분포는 가정 · 일봉 차트에 히트맵 · 매매 규칙에는 쓰지 않음`}}
 
 /* ===== USDT 원화 시세 (차트 왼쪽 눈금 · 업비트, 안 되면 빗썸) · 업비트 2024-06·빗썸 2023-12부터 ===== */
 let USDT=null,usdtT=0,usdtPend=false;
@@ -454,7 +464,7 @@ function drawBt(bt){const{x,w,h}=setup($('#cvBt'));const cv=bt.curve,n=cv.length
 /* ===== 화면 ===== */
 const coinCache={};
 let GEO=null,MARK={},MEAS={tf:null,pts:[]};
-let cur=store.get('coin','KRW-BTC'),exSel=store.get('ex','auto'),ct=store.get('ct','candle'),tf=store.get('tf','W'),sub=store.get('sub','MACD'),trendOn=store.get('trend',true),HID=new Set(store.get('hid',[])),FG=null,A=null,hover=null;
+let cur=store.get('coin','KRW-BTC'),exSel=store.get('ex','auto'),ct=store.get('ct','candle'),tf=store.get('tf','W'),sub='MACD',SUBK=['MACD','RSI','CCI','TREND'],SUBON=new Set(store.get('subs',['MACD','RSI','CCI','TREND'])),trendOn=store.get('trend',true),HID=new Set(store.get('hid',[])),FG=null,A=null,hover=null;
 function setPressed(sel,attr,val){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)))}
 function notice(t){const n=$('#notice');n.hidden=!t;n.textContent=t||''}
 
@@ -475,15 +485,21 @@ function render(){
   $('#srcState').textContent=R.live?`공개 시세 · ${R.src}`:'예시 데이터';$('#srcTime').textContent=R.live?new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
   notice(!R.live?`${sym} 시세를 어느 거래소에서도 받지 못해 예시 데이터로 표시합니다. 신호·가격은 실제가 아닙니다. 연결 진단: ${(R.diag||[]).map(d=>`${EX[d.k]?.nm||d.k} ${d.msg}`).join(' · ')||'—'}${DESK?'':' · 바탕화면 앱(install-coin.bat)으로 실행하세요'}`:R.cur==='USD'&&exSel==='auto'?`원화 거래소(업비트·빗썸) 조회에 실패해 ${R.src} 달러 시세로 표시합니다.`:'');
   $('#fgMini').textContent=FG?`${FG.score} ${FGL(FG.score)}`:'—';$('#fgMiniSrc').textContent=FG?FG.src:'';
-  setPressed('#coinTabs','m',cur);setPressed('#ctTabs','ct',ct);$('#exSel').value=exSel;renderDiag(R);setPressed('#tfTabs','tf',tf);setPressed('#subTabs','sub',sub);$('#btnTrend').setAttribute('aria-pressed',String(trendOn));
+  setPressed('#coinTabs','m',cur);setPressed('#ctTabs','ct',ct);$('#exSel').value=exSel;renderDiag(R);setPressed('#tfTabs','tf',tf);$$('#subTabs button').forEach(b=>b.setAttribute('aria-pressed',String(SUBON.has(b.dataset.sub))));$('#btnTrend').setAttribute('aria-pressed',String(trendOn));
   $$('#legend span').forEach(s=>s.classList.toggle('off',HID.has(s.dataset.lg)));
-  ensureLiq();ensureUsdt();renderStrategy();renderFG();renderBacktest(R);applyCol();drawMain();drawSub();
+  ensureLiq();ensureUsdt();renderStrategy();renderFG();renderBacktest(R);applyCol();drawMain();drawSubs();
 }
 function renderStrategy(){
   $('#verdict').innerHTML=`<span class="pill">${A.tag}</span><span class="big"></span>`;$('#verdict .big').textContent=A.verdict;
   $('#stBasis').textContent=`마감된 봉 기준 · 현재가는 띠·손절선 비교에만 사용${coinCache[cur+'|'+exSel]?.bt?` · 백테스트 기준 현재 비중 ${Math.round(coinCache[cur+'|'+exSel].bt.pos*100)}%`:''}`;
-  $('#checks').innerHTML='';for(const c of A.cards){const d=document.createElement('div');d.className='check '+c.st;d.innerHTML='<span class="t"></span><span class="v"></span><span class="d"></span>';d.children[0].textContent=c.t;d.children[1].textContent=c.v;d.children[2].textContent=c.d;$('#checks').appendChild(d)}
-  {const c=liqCard(),d=document.createElement('div');d.className='check '+c.st;d.id='liqCard';d.innerHTML='<span class="t"></span><span class="v"></span><span class="d"></span>';d.children[0].textContent=c.t;d.children[1].textContent=c.v;d.children[2].textContent=c.d;$('#checks').appendChild(d)}
+  // 그룹별 한 줄 체크리스트 (줄을 누르면 설명)
+  const SHORT={'추세전환 하한 이탈 (최우선)':'추세전환 하한','200주선 손절 (항상 켬)':'200주선 손절','MACD 오실레이터 (12·26·9)':'MACD','MACD 과매도 가중':'MACD 과매도','RSI 14':'RSI 14','PSAR (추세 필터)':'PSAR','CCI 20':'CCI 20','코인 공포·탐욕':'공포·탐욕','XRP 주봉 CCI (전용 규칙)':'XRP 주봉 CCI','청산 밀집 (OKX 추정 · 참고)':'청산 밀집'};
+  const GR=[['손절 · 최우선',['200주선 손절 (항상 켬)','추세전환 하한 이탈 (최우선)']],['매수·매도 근거',['MACD 오실레이터 (12·26·9)','MACD 과매도 가중','RSI 14','CCI 20','XRP 주봉 CCI (전용 규칙)']],['필터 · 심리',['PSAR (추세 필터)','코인 공포·탐욕']],['참고 (매매 규칙 아님)',['청산 밀집 (OKX 추정 · 참고)']]];
+  const all=[...A.cards,liqCard()],box=$('#checks');box.innerHTML='';
+  for(const[g,ts]of GR){const cs=ts.map(t=>all.find(c=>c.t===t)).filter(Boolean);if(!cs.length)continue;const sec=document.createElement('div');sec.className='ckgrp';sec.innerHTML='<h3></h3>';sec.firstChild.textContent=g;
+    for(const c of cs){const d=document.createElement('div');d.className='check '+c.st;if(c.t.startsWith('청산 밀집'))d.id='liqCard';d.title=c.t;d.innerHTML='<span class="dot"></span><span class="t"></span><span class="v"></span><span class="k"></span><span class="d" hidden></span>';
+      d.children[1].textContent=SHORT[c.t]||c.t;d.children[2].textContent=c.v;d.children[3].textContent=c.k||'';d.children[4].textContent=c.d;d.addEventListener('click',()=>{d.children[4].hidden=!d.children[4].hidden});sec.appendChild(d)}
+    box.appendChild(sec)}
 }
 function renderDiag(R){
   const by=Object.fromEntries((R.diag||[]).map(d=>[d.k,d]));
@@ -554,8 +570,9 @@ function drawMain(){
       x.fillStyle='#03060a';x.fillRect(lx-5,ly-9,tw+10,18);x.strokeStyle=col;x.strokeRect(lx-5,ly-9,tw+10,18);x.fillStyle=col;x.textBaseline='middle';x.fillText(tx,lx,ly)}}
   $('#subNote').textContent=`${TFN[tf]} · 미완성 봉 제외${tf==='D'&&!HID.has('liq')?(LQ?.map?' · 청산 히트맵: OKX 추정(최근 180일)':LQ?.err?' · 청산 히트맵: OKX 데이터 없음':' · 청산 히트맵 불러오는 중'):''}${B?` · 띠: ${TFN[tf]} ${tf==='W'?'2년':tf==='M'?'4년':'1년(참고)'}${B.full?'':' (데이터 부족)'}`:''}`;
 }
-function drawSub(){
-  const{x,w,h}=setup($('#cvSub'));const{I,n,off,N}=viewOf();if(N<2)return;const pw=w-PADL-PADR,X=i=>PADL+(i-off+.5)*pw/N;
+function drawSubs(){const keep=sub;for(const k of SUBK){const c=$('#cvSub-'+k);c.hidden=!SUBON.has(k);if(SUBON.has(k)){sub=k;drawSub(c)}}sub=keep}
+function drawSub(cv){
+  const{x,w,h}=setup(cv);const{I,n,off,N}=viewOf();if(N<2)return;const pw=w-PADL-PADR,X=i=>PADL+(i-off+.5)*pw/N;
   let lo,hi,bands=[],ser=[];
   if(sub==='MACD'){const m=I.macd;lo=Infinity;hi=-Infinity;for(let i=off;i<n;i++)for(const v of[m.m[i],m.s[i],m.h[i]])if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}bands=[0];
     if(tf!=='D'){const win=CFG.os[tf],mn=Math.min(...m.h.slice(-win).filter(v=>v!=null));if(mn<0){bands.push(mn*CFG.os.depth);lo=Math.min(lo,mn)}}ser=[[m.m,'#ffffff'],[m.s,css('--neon-yellow')]]}
@@ -578,9 +595,9 @@ function drawSub(){
   if(hover!=null&&hover>=off&&hover<n){x.strokeStyle=css('--neon-cur');x.globalAlpha=.6;x.setLineDash([3,3]);x.beginPath();x.moveTo(X(hover),0);x.lineTo(X(hover),h);x.stroke();x.setLineDash([]);x.globalAlpha=1}
 }
 function onHover(e){if(!A)return;const r=$('#cvMain').getBoundingClientRect(),{I,n,off,N}=viewOf(),k=Math.floor((e.clientX-r.left-PADL)/((r.width-PADL-PADR)/N));
-  if(k<0||k>=N){hideTip();return}hover=off+k;const b=I.b[hover],t=$('#tip'),sv=sub==='MACD'?`MACD 히스토 ${fint(I.macd.h[hover])}`:sub==='TREND'?`곡선추세 ${won(I.band?.curve[hover])}`:sub==='RSI'?`RSI ${fmt(I.rsi[hover])}`:`CCI ${fmt(I.cci[hover],0)}`;
-  const uv=!HID.has('usdt')?usdtAt(b):null;const mk=(MARK[hover]||[]).map(q=>`${q.tag} ${Math.round(q.from*100)}%→${Math.round(q.to*100)}%`).join(', ');t.textContent=`${b.d} · 시 ${won(b.o)} 고 ${won(b.h)} 저 ${won(b.l)} 종 ${won(b.c)} · ${sv}${uv?` · USDT ₩${Math.round(uv).toLocaleString('ko-KR')}`:''}${mk?' · 백테스트: '+mk:''}`;t.hidden=false;const left=e.clientX-r.left;t.style.left=left>r.width/2?'auto':(left+12)+'px';t.style.right=left>r.width/2?(r.width-left+12)+'px':'auto';drawMain();drawSub()}
-function hideTip(){hover=null;$('#tip').hidden=true;if(A){drawMain();drawSub()}}
+  if(k<0||k>=N){hideTip();return}hover=off+k;const b=I.b[hover],t=$('#tip'),sv=[SUBON.has('MACD')&&`MACD 히스토 ${fint(I.macd.h[hover])}`,SUBON.has('RSI')&&`RSI ${fmt(I.rsi[hover])}`,SUBON.has('CCI')&&`CCI ${fmt(I.cci[hover],0)}`,SUBON.has('TREND')&&I.band?.curve[hover]!=null&&`곡선추세 ${won(I.band.curve[hover])}`].filter(Boolean).join(' · ');
+  const uv=!HID.has('usdt')?usdtAt(b):null;const mk=(MARK[hover]||[]).map(q=>`${q.tag} ${Math.round(q.from*100)}%→${Math.round(q.to*100)}%`).join(', ');t.textContent=`${b.d} · 시 ${won(b.o)} 고 ${won(b.h)} 저 ${won(b.l)} 종 ${won(b.c)} · ${sv}${uv?` · USDT ₩${Math.round(uv).toLocaleString('ko-KR')}`:''}${mk?' · 백테스트: '+mk:''}`;t.hidden=false;const left=e.clientX-r.left;t.style.left=left>r.width/2?'auto':(left+12)+'px';t.style.right=left>r.width/2?(r.width-left+12)+'px':'auto';drawMain();drawSubs()}
+function hideTip(){hover=null;$('#tip').hidden=true;if(A){drawMain();drawSubs()}}
 
 /* ===== 이벤트 ===== */
 $('#coinTabs').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;cur=m;store.set('coin',cur);MEAS={tf:null,pts:[]};measText();refresh()});
@@ -589,7 +606,7 @@ $('#btnRefresh').addEventListener('click',()=>refresh(true));
 $('#exSel').addEventListener('change',e=>{exSel=e.target.value;store.set('ex',exSel);refresh()});
 $('#ctTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.ct;if(!v)return;ct=v;store.set('ct',ct);render()});
 $('#tfTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.tf;if(!v)return;tf=v;store.set('tf',tf);MEAS={tf:null,pts:[]};render();measText()});
-$('#subTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.sub;if(!v)return;sub=v;store.set('sub',sub);render()});
+$('#subTabs').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.sub;if(!v)return;SUBON.has(v)?SUBON.delete(v):SUBON.add(v);store.set('subs',[...SUBON]);render()});
 $('#btnTrend').addEventListener('click',()=>{trendOn=!trendOn;store.set('trend',trendOn);render()});
 $('#legend').addEventListener('click',e=>{const s=e.target.closest('span[data-lg]');if(!s)return;const k=s.dataset.lg;HID.has(k)?HID.delete(k):HID.add(k);store.set('hid',[...HID]);render()});
 function measText(){const m=$('#measNote');if(MEAS.pts.length===2){const[a,b]=MEAS.pts,r=b.v/a.v-1,I=A.I[tf];m.className=r>=0?'up':'down';m.textContent=`${I.b[a.i].d} ${won(a.v)} → ${I.b[b.i].d} ${won(b.v)} · ${pct(r)} (${won(b.v-a.v)}) · ${Math.abs(b.i-a.i)}봉 · Esc로 지우기`}
@@ -599,7 +616,7 @@ $('#cvMain').addEventListener('click',e=>{if(!A||!GEO)return;const r=$('#cvMain'
   if(MEAS.tf!==tf||MEAS.pts.length>=2)MEAS={tf,pts:[]};MEAS.pts.push({i:GEO.off+k,v:GEO.inv(e.clientY-r.top)});measText();drawMain()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&MEAS.pts.length)clearMeas()});
 $('#cvMain').addEventListener('mousemove',onHover);$('#cvMain').addEventListener('mouseleave',hideTip);
-let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(A){drawMain();drawSub();const bt=coinCache[cur+'|'+exSel]?.bt;if(bt&&!COL.has('bk'))drawBt(bt)}},120)});
+let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(A){drawMain();drawSubs();const bt=coinCache[cur+'|'+exSel]?.bt;if(bt&&!COL.has('bk'))drawBt(bt)}},120)});
 // 실제 시세일 때만 1분마다 현재가 갱신
 setInterval(async()=>{const R=coinCache[cur+'|'+exSel];if(!R?.live)return;try{const[c,pc]=await EX[R.ex].quick(cur);if(c>0&&pc>0){R.price=c;R.chg=c/pc-1;render()}}catch(e){}},60000);
 // 패널 간략히/펼치기 (저장)

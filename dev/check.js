@@ -881,10 +881,10 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('코인 · 월봉/주봉/일봉 × MACD/RSI/CCI/추세전환 그리기', async () => {
     const ink = id => cp.$eval(id, c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < x.length; i += 400) if (x[i]) k++; return k; });
     for (const tf of ['M', 'W', 'D']) for (const s of ['MACD', 'RSI', 'CCI', 'TREND']) {
-      await cp.click(`#tfTabs [data-tf="${tf}"]`); await cp.click(`#subTabs [data-sub="${s}"]`);
-      if (await ink('#cvMain') < 50) return `${tf} 본 차트가 비어 있음`; if (await ink('#cvSub') < 20) return `${tf} ${s} 보조 차트가 비어 있음`;
+      await cp.click(`#tfTabs [data-tf="${tf}"]`);
+      if (await ink('#cvMain') < 50) return `${tf} 본 차트가 비어 있음`; if (await ink(`#cvSub-${s}`) < 20) return `${tf} ${s} 보조 차트가 비어 있음`;
     }
-    await cp.click('#tfTabs [data-tf="W"]'); await cp.click('#subTabs [data-sub="MACD"]');
+    await cp.click('#tfTabs [data-tf="W"]');
     return cerr.length ? cerr.join(' | ') : true;
   });
   await check('코인 · BTC↔ETH 전환 · 다른 코인 조회', async () => {
@@ -1038,11 +1038,10 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   });
   await check('코인 · RSI·CCI 기준선(50·0) 위 빨강 · 아래 파랑', async () => {
     for (const sb of ['RSI', 'CCI']) {
-      await cp.click(`#subTabs [data-sub="${sb}"]`);
-      const r = await cp.$eval('#cvSub', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let up = 0, dn = 0; for (let i = 0; i < x.length; i += 4) { if (x[i + 3] < 200) continue; if (x[i] === 255 && x[i + 1] === 77 && x[i + 2] === 109) up++; if (x[i] === 47 && x[i + 1] === 184 && x[i + 2] === 255) dn++; } return [up, dn]; });
+      const r = await cp.$eval(`#cvSub-${sb}`, c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let up = 0, dn = 0; for (let i = 0; i < x.length; i += 4) { if (x[i + 3] < 200) continue; if (x[i] === 255 && x[i + 1] === 77 && x[i + 2] === 109) up++; if (x[i] === 47 && x[i + 1] === 184 && x[i + 2] === 255) dn++; } return [up, dn]; });
       if (r[0] < 30 || r[1] < 30) return `${sb}: 빨강 ${r[0]} · 파랑 ${r[1]}`;
     }
-    await cp.click('#subTabs [data-sub="MACD"]'); return true;
+    return true;
   });
   await check('코인 · 청산 히트맵 모델 (쌓기 · 가격 닿으면 청산 · OI 감소 비례 축소)', () => cp.evaluate(() => {
     const d = k => `2026-01-${String(k + 1).padStart(2, '0')}`, days = [], oi = new Map(), ls = new Map();
@@ -1095,6 +1094,25 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const lg = await cp.$eval('#legend', e => e.textContent), src = await cp.evaluate(() => USDT?.src);
     await cp.unroute('https://api.upbit.com/**'); await cp.click('#tfTabs [data-tf="W"]');
     return /USDT/.test(lg) && src === '업비트' && on > off + 100 ? true : `범례 ${/USDT/.test(lg)} · 출처 ${src} · 픽셀 ${on}/${off}`;
+  });
+  await check('코인 · 보조지표 4개 한눈에 · 탭 누르면 숨기기/보이기 (저장)', async () => {
+    const vis = () => cp.$$eval('#subBox canvas', a => a.map(c => c.id.replace('cvSub-', '') + ':' + (c.hidden ? 0 : 1)).join(','));
+    const all = await vis(); if (all !== 'MACD:1,RSI:1,CCI:1,TREND:1') return '처음 표시: ' + all;
+    await cp.click('#subTabs [data-sub="RSI"]'); await cp.click('#subTabs [data-sub="TREND"]');
+    const two = await vis(), pr = await cp.$$eval('#subTabs button', a => a.map(b => b.getAttribute('aria-pressed')).join(','));
+    await cp.reload(); await cp.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0);
+    const kept = await vis(); await cp.click('#subTabs [data-sub="RSI"]'); await cp.click('#subTabs [data-sub="TREND"]'); const back = await vis();
+    return two === 'MACD:1,RSI:0,CCI:1,TREND:0' && pr === 'true,false,true,false' && kept === two && back === all ? true : `숨김 ${two} · 버튼 ${pr} · 새로고침 후 ${kept} · 다시 ${back}`;
+  });
+  await check('코인 · 전략 근거 체크리스트 (그룹 · 한 줄 · 색 · 줄 누르면 설명)', async () => {
+    const r = await cp.evaluate(() => ({ g: [...document.querySelectorAll('#checks .ckgrp h3')].map(e => e.textContent).join('|'), n: document.querySelectorAll('#checks .check').length,
+      bad: [...document.querySelectorAll('#checks .check')].filter(e => !e.querySelector('.t').textContent || !e.querySelector('.v').textContent || !e.querySelector('.k').textContent).length,
+      h: Math.max(...[...document.querySelectorAll('#checks .check')].map(e => e.getBoundingClientRect().height)) }));
+    if (r.g !== '손절 · 최우선|매수·매도 근거|필터 · 심리|참고 (매매 규칙 아님)' || r.n !== 9 || r.bad) return `그룹 ${r.g} · 줄 ${r.n} · 빈 칸 ${r.bad}`;
+    if (r.h > 60) return `한 줄 높이 ${Math.round(r.h)}px (너무 큼)`;
+    const col = await cp.evaluate(() => { const c = document.querySelector('#checks .check.pass, #checks .check.strong'); return c ? getComputedStyle(c.querySelector('.v')).color : 'rgb(57, 255, 136)'; });
+    const row = await cp.$('#checks .check'); const d0 = await row.$eval('.d', e => e.hidden); await row.click(); const d1 = await row.$eval('.d', e => e.hidden); await row.click();
+    return col === 'rgb(57, 255, 136)' && d0 && !d1 ? true : `충족 색 ${col} · 설명 펼침 ${d0}/${d1}`;
   });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
