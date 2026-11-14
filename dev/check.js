@@ -519,6 +519,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  // 6-19c. 연결 진단: 화면에서는 숨김 · 기능은 유지 (시세 실패 시 자동 진단 → 알림)
+  await check('연결 진단 · 화면 숨김 · 기능 유지', async () => {
+    const r = await page.evaluate(() => { const b = document.querySelector('#btnDiag'), box = document.querySelector('#diagBox'); return { has: !!b, shown: !!(b && b.offsetParent), panel: !!document.querySelector('section[data-sec="dg"]') }; });
+    if (!r.has) return '진단 기능이 없음';
+    if (r.shown || r.panel) return '연결 진단이 화면에 보임';
+    await page.evaluate(() => document.querySelector('#btnDiag').click());
+    await page.waitForFunction(() => document.querySelector('#btnDiag').textContent === '진단 실행' && document.querySelectorAll('#diagTable tbody tr').length >= 8, null, { timeout: 60000 }).catch(() => {});
+    const n = await page.$$eval('#diagTable tbody tr', a => a.length), t = await page.textContent('#toast');
+    return n >= 8 && t.length ? true : `진단 결과 ${n}줄 · 알림 '${t}'`;
+  });
+
   // 6-20. 미국 프리마켓·애프터마켓 가격 (야후 응답을 가짜로 넣어 점검)
   await check('프리마켓·애프터마켓 가격', async () => {
     const mk = (now, ses) => { const day = Math.floor(now / 86400) * 86400, pre = { start: now - 3600, end: now + 3600 }, reg = { start: now + 3600, end: now + 27000 }, post = { start: now + 27000, end: now + 41400 };

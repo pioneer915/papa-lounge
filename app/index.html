@@ -653,6 +653,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <p class="disclaim">공개 데이터와 기술적 지표를 활용한 참고용 도구이며 투자 조언이나 매매 주문 서비스가 아닙니다. 시세는 지연되거나 조회되지 않을 수 있으니 실제 거래 전 증권사에서 가격을 확인하세요. 투자에는 손실 위험이 있습니다.</p>
 </div>
 <div class="toast" id="toast" hidden></div>
+<div id="diagBox" hidden aria-hidden="true"><button type="button" id="btnDiag">진단 실행</button><p id="diagMode"></p><table id="diagTable"></table></div>
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
 <button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
 <section class="panel pwin" id="patPanel" tabindex="-1" role="dialog" aria-label="패턴분석" hidden>
@@ -1247,6 +1248,7 @@ async function query(q,pre){
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
     $('#srcTime').textContent=(sample?'':c.source+' · ')+c.ts;
     const n=$('#notice');n.hidden=!sample;
+    if(sample&&PROXY&&!diagAuto){diagAuto=true;setTimeout(()=>$('#btnDiag').click(),300)} // 바탕화면 앱에서 시세 실패 시 진단 자동 실행
     n.textContent=PROXY?`'${info.sym}' 시세를 네이버·Nasdaq·Yahoo·Stooq 어디에서도 받지 못해 예시 시세로 표시합니다. 가격·신호는 실제와 다릅니다. 티커를 확인하거나 잠시 뒤 다시 조회하세요. 계속 안 되면 새 zip의 install.bat를 다시 실행하세요.`:'지금은 웹 미리보기 화면이라 외부 시세 서버에 접속할 수 없어 예시 시세로 보여줍니다. 가격·신호는 실제와 다릅니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요. (장이 쉬는 날에도 바탕화면 앱에서는 마지막 거래일 종가가 표시됩니다)';
   }finally{$('#btnQuery').disabled=false;$('#btnQuery').textContent='시세 조회'}
 }
@@ -2140,7 +2142,37 @@ $('#wlPrev').addEventListener('click',()=>{wl.page--;renderWl()});$('#wlNext').a
 $('#wlList').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){query(b.dataset.go);window.scrollTo({top:0,behavior:'smooth'})}});
 renderGroups();renderWl();
 
-const REPORT=PROXY&&location.hash==='#report'; /* 텔레그램 일일 리포트 모드 */
+/* ---------- connection diagnostics (화면에서는 숨김 · 기능 유지, 대표님 결정 2026-11-14): 시세 실패 시 자동 진단 → 결과는 알림으로 · 출처가 살아 있으면 다시 조회 ---------- */
+var diagAuto=false;
+const REPORT=PROXY&&location.hash==='#report';if(REPORT)diagAuto=true;
+function diagModeText(){return PROXY?'바탕화면 앱 모드입니다.':'웹 미리보기(또는 파일 직접 열기) 모드입니다. 이 모드는 브라우저 보안 때문에 외부 시세 서버에 접속할 수 없어 항상 예시 데이터로 표시됩니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요.'}
+$('#diagMode').textContent=diagModeText();
+async function probe(url){const t0=performance.now();const u=PROXY?'/api/fetch?u='+encodeURIComponent(url):url;const c=new AbortController();const tm=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(u,{signal:c.signal});const txt=await r.text();return{ok:r.ok,status:r.status,ms:Math.round(performance.now()-t0),len:txt.length,txt:txt.slice(0,3000)}}
+  catch(e){return{ok:false,status:0,ms:Math.round(performance.now()-t0),err:e.name==='AbortError'?'시간 초과':'접속 차단 또는 네트워크 오류'}}finally{clearTimeout(tm)}}
+$('#btnDiag').addEventListener('click',async()=>{
+  const btn=$('#btnDiag');btn.disabled=true;btn.textContent='진단 중…';
+  const tests=[['국내 · 네이버 차트','https://fchart.stock.naver.com/sise.nhn?symbol=005930&timeframe=day&count=5&requestType=0',/<item data="\d{8}\|/],
+    ['국내 · 네이버 시세','https://api.finance.naver.com/siseJson.naver?symbol=005930&requestType=1&startTime=20260101&endTime=20261231&timeframe=day',/\d{8}/],
+    ['미국 · Nasdaq','https://api.nasdaq.com/api/quote/AAPL/historical?assetclass=stocks&fromdate=2026-01-01&limit=5',/tradesTable/],
+    ['미국 · Yahoo (1)','https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d',/"timestamp"/],
+    ['미국 · Yahoo (2)','https://query2.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d',/"timestamp"/],
+    ['미국 · Stooq','https://stooq.com/q/d/l/?s=aapl.us&i=d',/^Date,Open/i],
+    ['환율 · Frankfurter','https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW',/KRW/],
+    ['공포·탐욕 · CNN','https://production.dataviz.cnn.io/index/fearandgreed/graphdata',/fear_and_greed/]];
+  const rows=[];
+  if(PROXY){const ping=await fetch('/api/ping').then(r=>r.text()).catch(()=>'');const v=(ping.split('|')[1]||'1');rows.push(['로컬 서버',+v>=8,+v>=8?`동작 중 (v${v})`:`옛 버전(v${v})이 실행 중입니다. 앱 창을 모두 닫고 새 zip의 install.bat를 다시 실행하세요.`])}
+  $('#diagTable').innerHTML='';
+  for(const[n,u,re]of tests){const r=await probe(u);const valid=r.ok&&re.test(r.txt||'');if(r.ok&&!valid){r.ok=false;r.bad=true}
+    let msg=r.ok?`정상 (${r.ms}ms)`:r.bad?'응답은 왔지만 시세 데이터가 아님 (차단 안내문·형식 변경 가능)':r.status===403&&/host not allowed/.test(r.txt||'')?'서버가 옛 버전입니다. 새 zip의 install.bat를 다시 실행하세요.':r.status===429?'요청이 너무 많아 일시 차단됨 (잠시 후 다시)':r.status===502?'로컬 서버가 사이트에 접속하지 못함 (방화벽·백신·인터넷 확인)':r.status?`HTTP ${r.status} 응답`:r.err;
+    rows.push([n,r.ok,msg]);
+    $('#diagTable').innerHTML=`<thead><tr><th>항목</th><th style="text-align:left">결과</th></tr></thead><tbody>${rows.map(([a,ok,m])=>`<tr><td>${esc(a)}</td><td style="text-align:left;white-space:normal"><span class="pill ${ok?'ok':'sell'}">${ok?'정상':'실패'}</span> ${esc(m)}</td></tr>`).join('')}</tbody>`}
+  const okUS=rows.some(([a,ok])=>ok&&/^미국/.test(a)),okKR=rows.some(([a,ok])=>ok&&/^국내/.test(a));
+  toast(PROXY?(okUS&&okKR?'국내·미국 시세 출처가 정상입니다. 종목을 다시 조회해 보세요.':`${okUS?'':'미국 '}${okKR?'':'국내 '}시세 출처에 모두 접속하지 못했습니다. ${(()=>{const b2=rows.find(([,ok])=>!ok);return b2?b2[0]+': '+b2[2]:''})()}`):'웹 미리보기에서는 외부 접속이 막혀 있습니다. 바탕화면 앱으로 실행하세요.');
+  if(PROXY&&!(okUS&&okKR)){const b2=rows.find(([,ok])=>!ok),nt=$('#notice');if(b2&&!nt.hidden&&!nt.textContent.includes('진단 결과'))nt.textContent+=` (진단 결과 — ${b2[0]}: ${b2[2]})`} /* 알림은 곧 사라지므로 안내 줄에도 남김 */
+  if(PROXY&&(okUS||okKR)){netBlocked=false;nasdaqSkipUntil=0;for(const k in cache)if(!cache[k].live)delete cache[k];if(cur)query(cur.sym)}
+  btn.disabled=false;btn.textContent='진단 실행';
+});
 
 /* ---------- panel order: ▲▼로 모든 패널을 위아래로 이동 (영역 끝에서는 옆 영역으로 넘어감, 저장) ---------- */
 // 영역 순서: left(차트 아래) → side(오른쪽 사이드) → main(아래쪽)
