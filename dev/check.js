@@ -502,7 +502,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   await page.click('#bkTabs [data-g="bt"]');
 
-  // 6-19b. 패널 정리 (2026-11-14): 백테스트 3종·스캐너 2종 탭 묶음 · 목표 비중+시뮬레이션 한 패널 · 연결 진단 맨 아래·처음엔 접힘 · 공포·탐욕 처음엔 접힘
+  // 6-19b. 패널 정리 (2026-11-14): 백테스트 3종·스캐너 2종 탭 묶음 · 목표 비중+시뮬레이션 한 패널 · 공포·탐욕 처음엔 접힘
   await check('패널 정리 · 묶음 탭', async () => {
     const r = await page.evaluate(() => {
       const vis = k => { const e = document.querySelector(`.gpane[data-pane="${k}"]`); return !!e && !e.hidden; };
@@ -510,7 +510,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       for (const [g, ks] of [['bk', ['bt', 'bb', 'fb']], ['scan', ['sc', 'wl']]]) for (const k of ks) { document.querySelector(`#${g}Tabs [data-g="${k}"]`).click(); out[g + k] = ks.map(vis).join(); }
       document.querySelector('#bkTabs [data-g="bt"]').click(); document.querySelector('#scanTabs [data-g="sc"]').click();
       const pos = document.querySelector('section[data-sec="pos"]');
-      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#simQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
+      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#simQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
     });
     const want = { bkbt: 'true,false,false', bkbb: 'false,true,false', bkfb: 'false,false,true', scansc: 'true,false', scanwl: 'false,true' };
     for (const k in want) if (r.out[k] !== want[k]) return `탭 전환 이상 ${k}: ${r.out[k]}`;
@@ -563,7 +563,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     for (const [w, n] of [[1170, 2], [1920, 3], [2560, 4], [800, 1]]) {
       await page.setViewportSize({ width: w, height: 1000 }); await page.waitForTimeout(400);
       const b = await page.evaluate(() => __t.board()); if (b.length !== n) return `${w}px: 기둥 ${b.length}개 (기대 ${n})`;
-      const total = b.reduce((a, x) => a + x[0], 0); if (total !== 11) return `${w}px: 패널 ${total}개`;
+      const total = b.reduce((a, x) => a + x[0], 0); if (total !== 10) return `${w}px: 패널 ${total}개`;
       const hs = b.map(x => x[1]), gap = Math.max(...hs) - Math.min(...hs), big = await page.$eval('section[data-sec="bk"]', e => e.offsetHeight);
       if (n > 1 && gap > big + 20) return `${w}px: 기둥 높이 차 ${Math.round(gap)}px (가장 큰 패널 ${big}px보다 큼)`;
       res.push(`${w}:${Math.round(gap)}`);
@@ -809,7 +809,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
     if (bad.length) return '번짐 남음: ' + bad.slice(0, 3).map(e => e.tagName + (e.id ? '#' + e.id : '.' + e.className)).join(', ');
     const c = getComputedStyle(document.querySelector('section[data-sec="st"] h2')).color; if (c !== 'rgb(57, 255, 136)') return '제목 색 ' + c;
-    for (const k of ['nw', 'dg', 'tg', 'memo', 'fg']) { const w = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (w !== 'rgb(255, 255, 255)') return `${k} 제목이 흰색 아님: ${w}`; }
+    for (const k of ['nw', 'tg', 'memo', 'fg']) { const w = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (w !== 'rgb(255, 255, 255)') return `${k} 제목이 흰색 아님: ${w}`; }
     for (const k of ['bk']) { const y = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (y !== 'rgb(255, 225, 77)') return `${k} 제목이 노랑 아님: ${y}`; }
     for (const k of ['pf', 'scan', 'pos', 'tc']) { const g = getComputedStyle(document.querySelector(`section[data-sec="${k}"] h2`)).color; if (g !== 'rgb(57, 255, 136)') return `${k} 제목이 초록 아님: ${g}`; }
     const col = q => { const e = document.querySelector(q); return e ? getComputedStyle(e).color : 'none'; };

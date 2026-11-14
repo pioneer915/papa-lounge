@@ -209,8 +209,8 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .checks{display:grid;gap:10px}
 .pnote{margin:4px 0 0;padding-left:20px;font-size:12px;line-height:1.7;display:grid;gap:1px;color:var(--muted)} .pnote b{color:var(--neon-buy);font-weight:700}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
-/* 대표님 결정 2026-11-12: 관련 뉴스·연결 진단·텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
-section[data-sec="nw"] h2,section[data-sec="dg"] h2,section[data-sec="tg"] h2,section[data-sec="memo"] h2,section[data-sec="fg"] h2{color:#fff}
+/* 대표님 결정 2026-11-12: 관련 뉴스·텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
+section[data-sec="nw"] h2,section[data-sec="tg"] h2,section[data-sec="memo"] h2,section[data-sec="fg"] h2{color:#fff}
 section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 매매·예상 경로 백테스트 제목 네온 노랑 (2026-11-12 결정) */
 .ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
 .qext{font-family:var(--f-mono);font-size:13px;font-weight:700;margin-top:2px} .qext .lb{color:var(--fc);margin-right:6px} .qext small{color:var(--muted);font-weight:400;margin-left:6px}
@@ -641,12 +641,6 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
     </div>
     </div>
     <ol class="pnote" data-body="tg"><li><b>예약 시각</b>에 PC가 켜져 있어야 보냄</li><li>꺼져 있었다면 <b>다음에 켤 때</b> 한 번 보냄</li><li><b>토큰</b>은 이 PC 설치 폴더(telegram.json)에만 저장</li></ol>
-  </section>
-
-  <section class="panel" data-sec="dg">
-    <div class="row between"><h2>연결 진단</h2><div class="row"><button type="button" id="btnDiag">진단 실행</button><button type="button" class="ghost collapse-btn" data-collapse="dg">간략히</button></div></div>
-    <p class="muted" style="margin:0;font-size:12.5px" id="diagMode" data-body="dg"></p>
-    <div class="tablewrap" data-body="dg"><table id="diagTable"></table></div>
   </section>
 
   <section class="panel" data-sec="nw">
@@ -1253,8 +1247,7 @@ async function query(q,pre){
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
     $('#srcTime').textContent=(sample?'':c.source+' · ')+c.ts;
     const n=$('#notice');n.hidden=!sample;
-    if(sample&&PROXY&&!diagAuto){diagAuto=true;setTimeout(()=>$('#btnDiag').click(),300)} // 바탕화면 앱에서 시세 실패 시 진단 자동 실행
-    n.textContent=PROXY?`'${info.sym}' 시세를 네이버·Nasdaq·Yahoo·Stooq 어디에서도 받지 못해 예시 시세로 표시합니다. 가격·신호는 실제와 다릅니다. 티커를 확인하거나, 아래 '연결 진단'의 진단 실행으로 원인을 확인하세요.`:'지금은 웹 미리보기 화면이라 외부 시세 서버에 접속할 수 없어 예시 시세로 보여줍니다. 가격·신호는 실제와 다릅니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요. (장이 쉬는 날에도 바탕화면 앱에서는 마지막 거래일 종가가 표시됩니다)';
+    n.textContent=PROXY?`'${info.sym}' 시세를 네이버·Nasdaq·Yahoo·Stooq 어디에서도 받지 못해 예시 시세로 표시합니다. 가격·신호는 실제와 다릅니다. 티커를 확인하거나 잠시 뒤 다시 조회하세요. 계속 안 되면 새 zip의 install.bat를 다시 실행하세요.`:'지금은 웹 미리보기 화면이라 외부 시세 서버에 접속할 수 없어 예시 시세로 보여줍니다. 가격·신호는 실제와 다릅니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요. (장이 쉬는 날에도 바탕화면 앱에서는 마지막 거래일 종가가 표시됩니다)';
   }finally{$('#btnQuery').disabled=false;$('#btnQuery').textContent='시세 조회'}
 }
 
@@ -2147,48 +2140,17 @@ $('#wlPrev').addEventListener('click',()=>{wl.page--;renderWl()});$('#wlNext').a
 $('#wlList').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){query(b.dataset.go);window.scrollTo({top:0,behavior:'smooth'})}});
 renderGroups();renderWl();
 
-/* ---------- connection diagnostics ---------- */
-var diagAuto=false;
-const REPORT=PROXY&&location.hash==='#report';if(REPORT)diagAuto=true;
-function diagModeText(){return PROXY?'바탕화면 앱 모드입니다.':'웹 미리보기(또는 파일 직접 열기) 모드입니다. 이 모드는 브라우저 보안 때문에 외부 시세 서버에 접속할 수 없어 항상 예시 데이터로 표시됩니다. 실제 시세는 install.bat로 설치한 바탕화면 아이콘으로 실행하세요.'}
-$('#diagMode').textContent=diagModeText();
-async function probe(url){const t0=performance.now();const u=PROXY?'/api/fetch?u='+encodeURIComponent(url):url;const c=new AbortController();const tm=setTimeout(()=>c.abort(),20000);
-  try{const r=await fetch(u,{signal:c.signal});const txt=await r.text();return{ok:r.ok,status:r.status,ms:Math.round(performance.now()-t0),len:txt.length,txt:txt.slice(0,3000)}}
-  catch(e){return{ok:false,status:0,ms:Math.round(performance.now()-t0),err:e.name==='AbortError'?'시간 초과':'접속 차단 또는 네트워크 오류'}}finally{clearTimeout(tm)}}
-$('#btnDiag').addEventListener('click',async()=>{
-  if(COL.dg){COL.dg=false;store.set('collapse',COL);applyCollapse('dg')} // 진단을 실행하면 결과가 보이도록 펼침
-  const btn=$('#btnDiag');btn.disabled=true;btn.textContent='진단 중…';
-  const tests=[['국내 · 네이버 차트','https://fchart.stock.naver.com/sise.nhn?symbol=005930&timeframe=day&count=5&requestType=0',/<item data="\d{8}\|/],
-    ['국내 · 네이버 시세','https://api.finance.naver.com/siseJson.naver?symbol=005930&requestType=1&startTime=20260101&endTime=20261231&timeframe=day',/\d{8}/],
-    ['미국 · Nasdaq','https://api.nasdaq.com/api/quote/AAPL/historical?assetclass=stocks&fromdate=2026-01-01&limit=5',/tradesTable/],
-    ['미국 · Yahoo (1)','https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d',/"timestamp"/],
-    ['미국 · Yahoo (2)','https://query2.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d',/"timestamp"/],
-    ['미국 · Stooq','https://stooq.com/q/d/l/?s=aapl.us&i=d',/^Date,Open/i],
-    ['환율 · Frankfurter','https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW',/KRW/],
-    ['공포·탐욕 · CNN','https://production.dataviz.cnn.io/index/fearandgreed/graphdata',/fear_and_greed/]];
-  const rows=[];
-  if(PROXY){const ping=await fetch('/api/ping').then(r=>r.text()).catch(()=>'');const v=(ping.split('|')[1]||'1');rows.push(['로컬 서버',+v>=8,+v>=8?`동작 중 (v${v})`:`옛 버전(v${v})이 실행 중입니다. 앱 창을 모두 닫고 새 zip의 install.bat를 다시 실행하세요.`])}
-  $('#diagTable').innerHTML='';
-  for(const[n,u,re]of tests){const r=await probe(u);const valid=r.ok&&re.test(r.txt||'');if(r.ok&&!valid){r.ok=false;r.bad=true}
-    let msg=r.ok?`정상 (${r.ms}ms)`:r.bad?'응답은 왔지만 시세 데이터가 아님 (차단 안내문·형식 변경 가능)':r.status===403&&/host not allowed/.test(r.txt||'')?'서버가 옛 버전입니다. 새 zip의 install.bat를 다시 실행하세요.':r.status===429?'요청이 너무 많아 일시 차단됨 (잠시 후 다시)':r.status===502?'로컬 서버가 사이트에 접속하지 못함 (방화벽·백신·인터넷 확인)':r.status?`HTTP ${r.status} 응답`:r.err;
-    rows.push([n,r.ok,msg]);
-    $('#diagTable').innerHTML=`<thead><tr><th>항목</th><th style="text-align:left">결과</th></tr></thead><tbody>${rows.map(([a,ok,m])=>`<tr><td>${esc(a)}</td><td style="text-align:left;white-space:normal"><span class="pill ${ok?'ok':'sell'}">${ok?'정상':'실패'}</span> ${esc(m)}</td></tr>`).join('')}</tbody>`}
-  const okUS=rows.some(([a,ok])=>ok&&/^미국/.test(a)),okKR=rows.some(([a,ok])=>ok&&/^국내/.test(a));
-  toast(PROXY?(okUS&&okKR?'국내·미국 시세 출처가 정상입니다. 종목을 다시 조회해 보세요.':`${okUS?'':'미국 '}${okKR?'':'국내 '}시세 출처에 모두 접속하지 못했습니다. 표의 안내를 확인하세요.`):'웹 미리보기에서는 외부 접속이 막혀 있습니다. 바탕화면 앱으로 실행하세요.');
-  if(PROXY&&(okUS||okKR)){netBlocked=false;nasdaqSkipUntil=0;for(const k in cache)if(!cache[k].live)delete cache[k];if(cur)query(cur.sym)}
-  btn.disabled=false;btn.textContent='진단 실행';
-});
+const REPORT=PROXY&&location.hash==='#report'; /* 텔레그램 일일 리포트 모드 */
 
 /* ---------- panel order: ▲▼로 모든 패널을 위아래로 이동 (영역 끝에서는 옆 영역으로 넘어감, 저장) ---------- */
 // 영역 순서: left(차트 아래) → side(오른쪽 사이드) → main(아래쪽)
 const AREAS=['left','side','main'];
 const AREA_EL={left:()=>$('#leftArea'),side:()=>document.querySelector('aside.side'),main:()=>$('#mainArea')};
-const AREA_DEF={left:['tc','st','bk'],side:['fg','pos','memo','scan','nw'],main:['pf','tg','dg']};
+const AREA_DEF={left:['tc','st','bk'],side:['fg','pos','memo','scan','nw'],main:['pf','tg']};
 let layout=(()=>{const all=Object.values(AREA_DEF).flat();let L=store.get('secLayout',null);
   if(!L){L={left:store.get('secOrderLeft',AREA_DEF.left),side:store.get('secOrderSide',AREA_DEF.side),main:store.get('secOrder',AREA_DEF.main)}} // 이전 순서 이어받기
   const LV=store.get('secLayoutV',1);
-  if(LV<3){const G={bk:['bt','fb','bb'],scan:['sc','wl'],pos:['tgt','sim']},used=new Set();for(const a2 of AREAS)L[a2]=(L[a2]||[]).flatMap(k=>{const g=Object.keys(G).find(x=>G[x].includes(k));if(!g)return[k];if(used.has(g))return[];used.add(g);return[g]});
-    for(const a2 of AREAS){const i=L[a2].indexOf('dg');if(i>=0)L[a2].splice(i,1)}L.main.push('dg')} /* 2026-11-14 정리: 묶은 패널은 첫 패널 자리에 · 연결 진단은 맨 아래로 (한 번만) */
+  if(LV<3){const G={bk:['bt','fb','bb'],scan:['sc','wl'],pos:['tgt','sim']},used=new Set();for(const a2 of AREAS)L[a2]=(L[a2]||[]).flatMap(k=>{const g=Object.keys(G).find(x=>G[x].includes(k));if(!g)return[k];if(used.has(g))return[];used.add(g);return[g]});} /* 2026-11-14 정리: 묶은 패널은 첫 패널 자리에 (한 번만) · 연결 진단은 2026-11-14 삭제 */
   const seen=new Set();for(const a2 of AREAS){L[a2]=(L[a2]||[]).filter(k=>all.includes(k)&&!seen.has(k)&&seen.add(k))}
   for(const a2 of AREAS)for(const k of AREA_DEF[a2])if(!seen.has(k)){const st2=L[a2].indexOf('st');if(k==='tc'&&st2>=0)L[a2].splice(st2,0,k);else if(k==='tc'){const a3=AREAS.find(x=>L[x].includes('st'));if(a3){L[a3].splice(L[a3].indexOf('st'),0,k)}else L[a2].push(k)}else L[a2].push(k);seen.add(k)}
   if(LV<2){for(const k of ['scan','nw']){for(const a2 of AREAS){const i=L[a2].indexOf(k);if(i>=0)L[a2].splice(i,1)}L.side.push(k)}store.set('secLayoutV',3);store.set('secLayout',L)}
@@ -2229,11 +2191,11 @@ applySecOrder();
 
 /* ---------- collapsible panels ---------- */
 const COL=store.get('collapse',{});for(const k of ['bt','fb','bb','sc','wl','tgt','sim'])delete COL[k];
-if(!store.get('colV3',false)){COL.dg=true;COL.fg=true;store.set('colV3',true);store.set('collapse',COL)} /* 2026-11-14 정리: 연결 진단·공포·탐욕은 처음에 접어 둠 (펼치기 누르면 다시 보임) */
+if(!store.get('colV3',false)){COL.fg=true;store.set('colV3',true);store.set('collapse',COL)} /* 2026-11-14 정리: 공포·탐욕은 처음에 접어 둠 (펼치기 누르면 다시 보임) */
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','dg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos'].forEach(applyCollapse);
+['bt','tg','nw','sim','memo','pf','sc','wl','fg','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};
@@ -2554,7 +2516,7 @@ async function runReport(){
     if(fail.length)out.push('',`⚠ 시세 조회 실패: ${tE([...new Set(fail)].join(', '))}`);
     out.push('',`<i>참고용 신호이며 투자 조언이 아닙니다. 실제 거래 전 증권사 가격을 확인하세요.</i>`);
     await done(out.join('\n'));
-  }catch(e){await done(`<b>GNI PAPA 일일 시그널</b>\n리포트를 만들지 못했습니다: ${tE(e.message)}\n바탕화면 앱의 연결 진단을 확인하세요.`)}
+  }catch(e){await done(`<b>GNI PAPA 일일 시그널</b>\n리포트를 만들지 못했습니다: ${tE(e.message)}\n바탕화면 앱에서 시세가 나오는지 확인하세요.`)}
 }
 
 /* ---------- misc wiring ---------- */
