@@ -893,9 +893,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await cp.click('#coinTabs [data-m="KRW-BTC"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
     return true;
   });
-  await check('코인 · 기준표 9줄 · 경계값·분할 비율·청산 히트맵 반영', async () => {
-    const t = await cp.$eval('#bTable', e => e.textContent); const r = await cp.$$eval('#bTable tbody tr', a => a.length);
-    return r === 9 && /청산 히트맵 \(참고\)/.test(t) && /30% · 강력매수 50% · 분할매도 30% · 강력매도 70%/.test(t) && /25\/50\/80/.test(t) && /35\/50\/85/.test(t) && /±150/.test(t) && /200주선/.test(t) ? true : `행 ${r}개 · 내용 확인 필요`;
+  await check('코인 · 화면 정리 (공포·탐욕·연결 진단 숨김 · 기준표 삭제 · 한 칸 배치)', async () => {
+    const r = await cp.evaluate(() => ({ aside: document.querySelector('aside.side')?.hidden, bt: !!document.querySelector('#bTable'), fg: document.querySelector('#fgMini').textContent,
+      dg: document.querySelector('#dgTable tbody').children.length, w: document.querySelector('.grid-main > div').getBoundingClientRect().width, W: document.querySelector('.grid-main').getBoundingClientRect().width }));
+    if (!r.aside || r.bt) return `숨김 ${r.aside} · 기준표 남음 ${r.bt}`;
+    if (!/\d+ /.test(r.fg) || r.dg < 5) return `공포·탐욕 상단 "${r.fg}" · 진단 계산 ${r.dg}줄 (숨겨도 계산은 유지돼야 함)`;
+    const n = await cp.$eval('#notice', e => e.textContent); if (!/연결 진단: .*업비트 .*접속 실패/.test(n)) return '실패 안내 줄에 진단 결과 없음: ' + n;
+    return Math.abs(r.w - r.W) < 2 ? true : `한 칸 배치 아님 (${r.w}/${r.W})`;
   });
   await check('코인 · 신호 문구 (200주선 손절 · 하한 이탈 · 과열)', () => cp.evaluate(() => {
     const R = __c.data(), base = { ...R, D: R.D.map(x => ({ ...x })), W: R.W.map(x => ({ ...x })), M: R.M.map(x => ({ ...x })) };
@@ -956,14 +960,6 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await cp.evaluate(() => localStorage.clear());
     return cerr.length ? cerr.join(' | ') : true;
   });
-  await check('코인 · 간략히 버튼 (공포·탐욕 · 거래소 연결 진단 · 지표 기준표)', async () => {
-    for (const k of ['fg', 'dg', 'bt']) {
-      await cp.click(`[data-collapse="${k}"]`); const h = await cp.$eval(`[data-body="${k}"]`, e => e.hidden), t = await cp.$eval(`[data-collapse="${k}"]`, e => e.textContent);
-      await cp.click(`[data-collapse="${k}"]`); const v = await cp.$eval(`[data-body="${k}"]`, e => !e.hidden), t2 = await cp.$eval(`[data-collapse="${k}"]`, e => e.textContent);
-      if (!h || !v || t !== '펼치기' || t2 !== '간략히') return `${k}: 접기 ${h} · 펼치기 ${v} · 글자 ${t}/${t2}`;
-    }
-    return true;
-  });
   // 하한 이탈·손절이 없는 상황 만들기: 200주선이 없도록 주봉을 자르고, 현재가를 주봉 곡선추세 위에 둠
   const calm = () => cp.evaluate(() => { const R = __c.data(), W = R.W.slice(-150), A0 = __c.analyze({ ...R, W }, { score: 50 }, { market: 'KRW-BTC' }), B = A0.I.W.band; return { price: B.curve[B.curve.length - 1] }; });
   await check('코인 · 공포·탐욕 10 이하 → 강력매수 가점', async () => {
@@ -987,9 +983,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     }, price);
     if (r !== true) return r;
     await cp.click('#coinTabs [data-m="KRW-XRP"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '리플');
-    const rows = await cp.$$eval('#bTable tbody tr', a => a.length), cards = await cp.$$eval('#checks .check', a => a.length);
+    const cards = await cp.$$eval('#checks .check', a => a.length);
     await cp.click('#coinTabs [data-m="KRW-BTC"]'); await cp.waitForFunction(() => document.querySelector('#qName').textContent === '비트코인');
-    return rows === 10 && cards === 10 ? true : `XRP 화면: 기준표 ${rows}줄 · 카드 ${cards}개`;
+    return cards === 10 ? true : `XRP 화면: 카드 ${cards}개`;
   });
   await check('코인 · 할 일 비율 (분할 30·강력 50 매수 · 분할 30·강력 70 매도 · 손절 전량)', async () => {
     const { price } = await calm();
@@ -1085,6 +1081,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!/실제 청산 \d+시간: 롱 \$60K · 숏 \$31K/.test(d) || !/매매 규칙에는 쓰지 않음/.test(d)) return '카드 설명: ' + d;
     if (!/청산 히트맵: OKX 추정/.test(note)) return '차트 안내: ' + note;
     return on > off + 200 ? true : `히트맵 픽셀 ${on}/${off}`;
+  });
+  await check('코인 · USDT 원화 차트 (왼쪽 눈금 · 범례로 켜고 끄기)', async () => {
+    const DAY = 864e5, t0 = Math.floor(Date.now() / DAY) * DAY, iso = t => new Date(t).toISOString().slice(0, 19);
+    await cp.route('https://api.upbit.com/**', r => { const u = new URL(r.request().url()); if (u.searchParams.get('market') !== 'KRW-USDT') return r.abort();
+      const body = u.searchParams.get('to') ? [] : Array.from({ length: 200 }, (_, k) => { const t = t0 - k * DAY; return { candle_date_time_utc: iso(t), candle_date_time_kst: iso(t + 9 * 36e5), trade_price: 1400 + 40 * Math.sin(k / 15) }; });
+      r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }); });
+    await cp.evaluate(() => { USDT = null; usdtT = 0; }); await cp.click('#tfTabs [data-tf="D"]');
+    await cp.waitForFunction(() => USDT && USDT.a.length > 100, null, { timeout: 15000 }).catch(() => {});
+    await cp.click('#tfTabs [data-tf="D"]'); await cp.waitForTimeout(200);
+    const fx = () => cp.$eval('#cvMain', c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - 242) < 10 && Math.abs(x[i + 1] - 201) < 10 && Math.abs(x[i + 2] - 76) < 10) k++; return k; });
+    const on = await fx(); await cp.click('#legend [data-lg="usdt"]'); const off = await fx(); await cp.click('#legend [data-lg="usdt"]');
+    const lg = await cp.$eval('#legend', e => e.textContent), src = await cp.evaluate(() => USDT?.src);
+    await cp.unroute('https://api.upbit.com/**'); await cp.click('#tfTabs [data-tf="W"]');
+    return /USDT/.test(lg) && src === '업비트' && on > off + 100 ? true : `범례 ${/USDT/.test(lg)} · 출처 ${src} · 픽셀 ${on}/${off}`;
   });
   await check('코인 · 디자인 · 번짐 없음 · 제목 네온 그린', () => cp.evaluate(() => {
     const bad = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return s.textShadow !== 'none' || s.boxShadow !== 'none'; });
