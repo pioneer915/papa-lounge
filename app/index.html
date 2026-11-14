@@ -138,7 +138,7 @@ header.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
 .chartbox:focus,.chartbox canvas:focus{outline:none}
 button{-webkit-user-select:none;user-select:none}
 #cvMain{height:400px}
-#cvSub{height:120px;border-top:1px dashed var(--line)}
+.subbox .cvs{height:110px;border-top:1px dashed var(--line)} .subbox[hidden]{display:none}
 svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .clabel{position:absolute;font-family:var(--f-mono);font-size:calc(11.5px * var(--ls,1));font-weight:600;padding:calc(3px * var(--ls,1)) calc(14px * var(--ls,1)) calc(3px * var(--ls,1)) calc(9px * var(--ls,1));border-radius:5px;background:#03060a;border:1.5px solid currentColor;cursor:grab;white-space:nowrap;touch-action:none;z-index:2}
 .clabel:active{cursor:grabbing}
@@ -176,7 +176,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .vline{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--neon-cur);opacity:.7;pointer-events:none;z-index:1}
 .vval{position:absolute;top:4px;left:6px;font-family:var(--f-mono);font-size:11px;white-space:normal;width:max-content;max-width:min(560px,70vw);background:#03060a;color:var(--neon-cur);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
 .vval.flip{left:auto;right:6px}
-#subBox{position:relative}
+.subbox{position:relative}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;font-family:var(--f-mono);z-index:3;white-space:nowrap}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend[data-on] span,#chartLegend span{cursor:pointer;user-select:none;border-radius:4px;padding:1px 4px}
@@ -417,13 +417,13 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         </div>
         <div class="row between">
           <div class="row" style="gap:8px">
-            <div class="tabs" id="subTabs" role="group" aria-label="보조지표">
-            <button type="button" data-sub="MACD" aria-pressed="true">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button>
+            <div class="tabs" id="subTabs" role="group" aria-label="보조지표 (눌러서 보이기/숨기기)" title="눌러서 보이기/숨기기">
+            <button type="button" data-sub="MACD">MACD</button><button type="button" data-sub="RSI">RSI</button><button type="button" data-sub="CCI">CCI</button><button type="button" data-sub="TREND">추세전환</button>
           </div>
             <button type="button" class="mkbtn" id="btnSubMk" aria-pressed="true" title="화면의 모든 깜빡임 켜기/끄기 (보조 차트 ▲▼ 표시 · 전략 신호 판정 상자 · 예상선 신뢰율)">깜빡임 켜짐</button>
           </div>
         </div>
-        <div class="chartbox" id="subBox"><canvas id="cvSub"></canvas><svg class="overlay" id="dvSub"></svg><div class="smarks" id="subMarks"></div><div class="vline" id="vlSub" hidden><span class="vval" id="vlVal"></span></div></div>
+        <div id="subWrap"><div class="chartbox subbox" data-s="MACD"><canvas class="cvs" id="cvSub"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div></div><div class="chartbox subbox" data-s="RSI"><canvas class="cvs"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div></div><div class="chartbox subbox" data-s="CCI"><canvas class="cvs"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div></div><div class="chartbox subbox" data-s="TREND"><canvas class="cvs"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div></div></div>
       </section>
       <div id="leftArea" class="areabox"></div>
 
@@ -1160,6 +1160,7 @@ const saveS=()=>store.set('state',S);
 let targets=store.get('targets',{}),labelPos=store.get('labels',{});
 let fx={rate:null,src:'',ts:''};
 let cur=null,curA=null,tf=store.get('tf','W'),sub='MACD';
+const SUBS=['MACD','RSI','CCI','TREND'];let subOn=new Set((store.get('subOn',SUBS)||SUBS).filter(k=>SUBS.includes(k))); /* 보조지표 4개를 함께 보기 · 탭을 누르면 보이기/숨기기 (2026-11-14 대표님 요청) */
 const isSample=()=>!cur||!cache[cur.sym]||!cache[cur.sym].live;
 
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)}
@@ -1413,15 +1414,15 @@ function syncZoom(){const k=zoomIx[tf]??4;const lv=$('#panLive');if(lv)lv.hidden
 function setZoom(d){if(d==='live'){panBars[tf]=0;if(cur)renderChart();return}const k=zoomIx[tf]??4;zoomIx[tf]=d==='reset'?4:Math.max(0,Math.min(ZOOMS.length-1,k+(d==='in'?1:-1)));store.set('zoomIx',zoomIx);syncZoom();if(cur)renderChart()}
 // 화면 캡처: 위 차트 + 라벨 + 보조 차트 + 깜빡임 표시를 그림 한 장(PNG)으로 저장 (외부 프로그램·인터넷 없이)
 async function captureChart(){if(!cur||!geo)return;
-  const m=$('#cvMain'),sb=$('#cvSub'),r=window.devicePixelRatio||1,mr=m.getBoundingClientRect(),sr=sb.getBoundingClientRect(),P=v=>Math.round(v*r);
-  const head=P(46),gap=P(10),foot=P(24),W=m.width,H=head+m.height+gap+sb.height+foot,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const m=$('#cvMain'),SB=[...document.querySelectorAll('.subbox:not([hidden])')],r=window.devicePixelRatio||1,mr=m.getBoundingClientRect(),P=v=>Math.round(v*r);
+  const head=P(46),gap=P(10),foot=P(24),W=m.width,H=head+m.height+SB.reduce((a,b)=>a+gap+b.querySelector('.cvs').height,0)+foot,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle=css('--panel');x.fillRect(0,0,W,H);x.textBaseline='middle';
   const tfl={M:'월봉',W:'주봉',D:'일봉',N:minN+'분봉'}[tf],t=new Date(),p2=n=>String(n).padStart(2,'0'),stamp=`${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
   x.font=`700 ${P(17)}px ${css('--f-body')}`;x.fillStyle=css('--neon-buy');x.fillText(cur.name,P(8),P(16));const nw=x.measureText(cur.name).width;
   x.font=`${P(12)}px ${css('--f-mono')}`;x.fillStyle=css('--muted');x.fillText(`${cur.sym} · ${tfl} · ${$('#qPrice').textContent} · ${stamp}`,P(8),P(36));
   x.drawImage(m,0,head);
   // 라벨 연결선·측정선 (SVG)
-  const svgImg=async(id,y0,bw,bh)=>{try{const sv=$(id).cloneNode(true);sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('width',bw);sv.setAttribute('height',bh);
+  const svgImg=async(id,y0,bw,bh)=>{try{const sv=(typeof id==='string'?$(id):id).cloneNode(true);sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('width',bw);sv.setAttribute('height',bh);
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await img.decode();x.drawImage(img,0,y0,W,P(bh))}catch(e){}};
   await svgImg('#ov',head,mr.width,mr.height);await svgImg('#dvMain',head,mr.width,mr.height);
   // 차트 라벨(최고·최저·현재가·매수·매도·측정)
@@ -1429,9 +1430,10 @@ async function captureChart(){if(!cur||!geo)return;
     const X0=P(q.left-base.left),Y0=oy+P(q.top-base.top),bw=P(q.width),bh=P(q.height);x.fillStyle='#03060a';x.fillRect(X0,Y0,bw,bh);x.strokeStyle=cs.borderTopColor||cs.color;x.lineWidth=r;x.strokeRect(X0+r/2,Y0+r/2,bw-r,bh-r);
     x.fillStyle=cs.color;x.font=`${cs.fontWeight} ${P(parseFloat(cs.fontSize))}px ${cs.fontFamily}`;const lines=el.innerText.split('\n').filter(Boolean);lines.forEach((ln,k)=>x.fillText(ln,X0+P(6),Y0+bh*(k+.5)/lines.length))};
   document.querySelectorAll('#chartBox .clabel,#chartBox .mlabel').forEach(el=>box(el,head,mr));
-  const sy=head+m.height+gap;x.drawImage(sb,0,sy);await svgImg('#dvSub',sy,sr.width,sr.height);
-  document.querySelectorAll('#subMarks .smk').forEach(el=>{const q=el.getBoundingClientRect(),cs=getComputedStyle(el),X0=P(q.left-sr.left);x.strokeStyle=cs.color;x.fillStyle=cs.color;x.globalAlpha=.6;x.setLineDash([P(3),P(3)]);x.beginPath();x.moveTo(X0+.5,sy);x.lineTo(X0+.5,sy+sb.height);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+  let sy=head+m.height;for(const bx of SB){const sb=bx.querySelector('.cvs'),sr=sb.getBoundingClientRect();sy+=gap;x.drawImage(sb,0,sy);await svgImg(bx.querySelector('.dvs'),sy,sr.width,sr.height);
+  bx.querySelectorAll('.smarks .smk').forEach(el=>{const q=el.getBoundingClientRect(),cs=getComputedStyle(el),X0=P(q.left-sr.left);x.strokeStyle=cs.color;x.fillStyle=cs.color;x.globalAlpha=.6;x.setLineDash([P(3),P(3)]);x.beginPath();x.moveTo(X0+.5,sy);x.lineTo(X0+.5,sy+sb.height);x.stroke();x.setLineDash([]);x.globalAlpha=1;
     x.font=`${P(12)}px sans-serif`;x.textAlign='center';x.fillText(el.classList.contains('buy')?'▲':'▼',X0,el.classList.contains('buy')?sy+sb.height-P(7):sy+P(19));x.textAlign='left'});
+  sy+=sb.height}
   x.font=`${P(11)}px ${css('--f-mono')}`;x.fillStyle=css('--muted');x.fillText('GNI PAPA TRADING LOUNGE · 참고용 화면 (투자 판단의 책임은 본인에게 있음)',P(8),H-foot/2);
   const name=`GNI_${cur.sym}_${tf==='N'?minN+'m':tf}_${stamp.replace(/[-:]/g,'').replace(' ','-')}.jpg` /* 파일 이름은 영문(한글이면 일부 브라우저가 'download'로 바꿈) · JPEG 저장(대표님 요청) */,blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.92)),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   let clip=false;try{if(navigator.clipboard&&window.ClipboardItem){const pb=await new Promise(res=>c.toBlob(res,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':pb})]);clip=true}}catch(e){}
@@ -1570,8 +1572,8 @@ function findDiv(I,off,sb){const S=sb==='MACD'?I.macd.h:sb==='RSI'?I.rsi:sb==='C
   for(let a=1;a<highs.length;a++){const i1=highs[a-1],i2=highs[a],g=i2-i1;if(g<5||g>60)continue;const j1=ext(i1,false),j2=ext(i2,false),v1=S[j1],v2=S[j2];
     if(v1!=null&&v2!=null&&I.b[i2].h>I.b[i1].h&&v2<v1&&v1>mid)out.push({type:'bear',i1,i2,j1,j2,p1:I.b[i1].h,p2:I.b[i2].h,v1,v2})}
   return out.sort((a,b)=>a.i2-b.i2)}
-function drawDiv(dv,Ys){const NS='http://www.w3.org/2000/svg',mk=(tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);return e};
-  const sm=$('#dvSub'),mm=$('#dvMain');sm.innerHTML='';mm.innerHTML='';if(!geo)return;const{X,Y,T,ph}=geo,sh=$('#cvSub').getBoundingClientRect().height;
+function drawDiv(dv,Ys,box,mainDv){const NS='http://www.w3.org/2000/svg',mk=(tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);return e};
+  const sm=box.querySelector('.dvs'),mm=$('#dvMain');sm.innerHTML='';if(!geo)return;const{X,Y,T,ph}=geo,sh=box.querySelector('.cvs').getBoundingClientRect().height;
   for(const d of dv){const col=css(d.type==='bull'?'--div-up':'--div-dn'),g1=mk('g',{class:'dvg dv-'+d.type}),g2=mk('g',{class:'dvg dv-'+d.type});
     const x1=X(d.i1),x2=X(d.i2),sx1=X(d.j1),sx2=X(d.j2);
     g1.appendChild(mk('rect',{x:Math.min(sx1,sx2),y:0,width:Math.max(2,Math.abs(sx2-sx1)),height:sh,fill:col,'fill-opacity':.09}));
@@ -1580,9 +1582,12 @@ function drawDiv(dv,Ys){const NS='http://www.w3.org/2000/svg',mk=(tag,at)=>{cons
     const tx=mk('text',{x:sx2+5,y:d.type==='bull'?Math.min(sh-4,Ys(d.v2)+14):Math.max(10,Ys(d.v2)-6),fill:col,'font-size':'10.5','font-family':'IBM Plex Mono, monospace','font-weight':'700'});tx.textContent=d.type==='bull'?'상승 다이버전스':'하락 다이버전스';g1.appendChild(tx);sm.appendChild(g1);
     const py1=Y(d.p1),py2=Y(d.p2),off=d.type==='bull'?8:-8;
     g2.appendChild(mk('line',{x1,y1:py1+off,x2,y2:py2+off,stroke:col,'stroke-width':2.2,'stroke-dasharray':'6 4'}));
-    for(const[xx,yy]of[[x1,py1+off],[x2,py2+off]])g2.appendChild(mk('circle',{cx:xx,cy:yy,r:3.2,fill:col}));mm.appendChild(g2)}}
-function renderSub(){
-  const{I,off,N,X,L,pw}=geo;const{x,w,h}=setupCanvas($('#cvSub'));
+    for(const[xx,yy]of[[x1,py1+off],[x2,py2+off]])g2.appendChild(mk('circle',{cx:xx,cy:yy,r:3.2,fill:col}));if(mainDv)mm.appendChild(g2)}}
+function syncSubTabs(){document.querySelectorAll('#subTabs [data-sub]').forEach(b=>b.setAttribute('aria-pressed',String(subOn.has(b.dataset.sub))));document.querySelectorAll('.subbox').forEach(b=>b.hidden=!subOn.has(b.dataset.s))}
+function renderSub(){syncSubTabs();$('#dvMain').innerHTML='';let first=true;
+  for(const box of document.querySelectorAll('.subbox')){if(box.hidden)continue;sub=box.dataset.s;renderSubOne(box,first&&sub!=='TREND');if(sub!=='TREND')first=false}}
+function renderSubOne(box,mainDv){
+  const{I,off,N,X,L,pw}=geo;const{x,w,h}=setupCanvas(box.querySelector('.cvs'));
   const C={muted:css('--muted'),line:css('--line'),up:css('--up'),down:css('--down'),brass:css('--neon-yellow'),ink:css('--ink')};
   x.clearRect(0,0,w,h);x.font='10.5px IBM Plex Mono, monospace';
   const T=10,ph=h-20;let series=[],lo,hi,bands=[];
@@ -1614,8 +1619,8 @@ function renderSub(){
     series=[];
   }
   for(const[s,col]of series){x.strokeStyle=col;x.lineWidth=sub==='MACD'?1.7:1.5;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
-  geo.dv=HID.has('dv')?[]:findDiv(I,off,sub);drawDiv(geo.dv,Y);
-  $('#subMarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
+  const dv=HID.has('dv')?[]:findDiv(I,off,sub);if(mainDv)geo.dv=dv;drawDiv(dv,Y,box,mainDv);
+  box.querySelector('.smarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
   x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (상승 빨강 · 하락 파랑)':'CCI 20',L+4,2);
 }
 
@@ -1681,10 +1686,9 @@ function hoverAt(clientX,clientY,fromSub){
   const cv=$('#cvMain'),r=cv.getBoundingClientRect(),mx=clientX-r.left;const{I,off,N,L,pw,X}=geo;
   const i=Math.floor((mx-L)/pw*N)+off;if(i<off||i>=I.b.length)return hideHover();
   const x=Math.round(X(i))+.5,b=I.b[i],m=cur.market,sg=geo.sigs.find(z=>z.i===i);
-  const vm=$('#vlMain'),vs=$('#vlSub');vm.style.left=x+'px';vs.style.left=x+'px';vm.hidden=false;vs.hidden=false;
-  const val=sub==='MACD'?`히스토그램 ${fmtN(I.macd.h[i],2)} · MACD ${fmtN(I.macd.m[i],2)} · 시그널 ${fmtN(I.macd.s[i],2)}`:sub==='RSI'?`RSI ${fmtN(I.rsi[i],1)}`:sub==='TREND'?(geo.tr&&geo.tr.curve[i]!=null?`곡선추세 ${fmtPx(geo.tr.curve[i],cur.market)} (${i>0&&geo.tr.curve[i-1]!=null&&geo.tr.curve[i]<geo.tr.curve[i-1]?'하락':'상승'}) · 상한 ${fmtPx(geo.tr.up[i],cur.market)} · 하한 ${fmtPx(geo.tr.dn[i],cur.market)} · 직선 ${fmtPx(geo.tr.line[i],cur.market)}`:'추세 계산 구간 밖'):`CCI ${fmtN(I.cci[i],0)}`;
-  const vv=$('#vlVal');vv.textContent=val;vv.classList.toggle('flip',x>r.width*.6);
-  const tip=$('#tip');
+  const vm=$('#vlMain');vm.style.left=x+'px';vm.hidden=false;
+  for(const bx of document.querySelectorAll('.subbox:not([hidden])')){const vs=bx.querySelector('.vline'),s2=bx.dataset.s;vs.style.left=x+'px';vs.hidden=false;const vv=vs.querySelector('.vval');vv.textContent=subVal(s2,i,I);vv.classList.toggle('flip',x>r.width*.6)}
+    const tip=$('#tip');
   tip.innerHTML=`<b>${b.d}</b><br>시 ${fmtPx(b.o,m)} 고 ${fmtPx(b.h,m)}<br>저 ${fmtPx(b.l,m)} 종 ${fmtPx(b.c,m)}<br>RSI ${fmtN(I.rsi[i],1)}`+(sg?`<br><span style="color:var(${sg.type==='buy'?'--neon-buy':'--neon-sell'})">● ${sg.d} ${esc(sg.act||'')} · 비중 ${Math.round(sg.from*100)}% → ${Math.round(sg.to*100)}%</span>`:'')+`<br>MACD 히스토그램 ${fmtN(I.macd.h[i],2)}`+(geoFX&&geoFX.fv[i]!=null?`<br><span style="color:var(--fx)">USD/KRW ${fmtN(geoFX.fv[i],1)}${geoFXT&&geoFXT.curve[i]!=null?` · 추세 ${fmtN(geoFXT.curve[i],1)} (상한 ${fmtN(geoFXT.up[i],1)} · 하한 ${fmtN(geoFXT.dn[i],1)})`:''}</span>`:'');
   // 정보창 위치: 라벨(최근 매도·매수·현재가·최고·최저 등)을 가리지 않는 자리를 골라 띄움 → 라벨은 항상 보임
   tip.hidden=false;const tw=tip.offsetWidth,th=tip.offsetHeight,my=clientY-r.top,W=r.width,H=r.height;
@@ -1717,7 +1721,7 @@ function drawMeasure(){
   el.querySelector('.mclose').addEventListener('click',ev=>{ev.stopPropagation();meas=[];drawMeasure()});
 }
 const panDrag={on:false,moved:false,x0:0,p0:0,raf:0};
-for(const id of ['#cvMain','#cvSub']){const cv=$(id);
+for(const cv of [$('#cvMain'),...document.querySelectorAll('.subbox .cvs')]){
   cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!geo)return;Object.assign(panDrag,{on:true,moved:false,x0:e.clientX,p0:geo.pan||0});cv.setPointerCapture(e.pointerId)});
   cv.addEventListener('pointermove',e=>{if(!panDrag.on||!geo)return;const dx=e.clientX-panDrag.x0;if(!panDrag.moved&&Math.abs(dx)<5)return;
     if(!panDrag.moved){panDrag.moved=true;document.body.classList.add('panning')}
@@ -1732,11 +1736,12 @@ $('#cvMain').addEventListener('click',e=>{if(!geo||panDrag.moved){panDrag.moved=
 addEventListener('keydown',e=>{if(e.key==='Escape'&&meas.length){meas=[];drawMeasure()}});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.chartbox')&&!e.target.closest('input,textarea,button')){e.preventDefault();const s=getSelection();if(s&&!s.isCollapsed)s.removeAllRanges()}});
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const r=s.getRangeAt(0);if(document.querySelector('.chartbox')&&[...document.querySelectorAll('.chartbox')].some(b=>b.contains(r.startContainer)||b.contains(r.endContainer)))s.removeAllRanges()});
-function hideHover(){$('#tip').hidden=true;$('#vlMain').hidden=true;$('#vlSub').hidden=true}
-for(const[id,fromSub]of[['#cvMain',false],['#cvSub',true]]){
-  $(id).addEventListener('pointermove',e=>hoverAt(e.clientX,e.clientY,fromSub));
-  $(id).addEventListener('pointerleave',hideHover);
-  $(id).addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')hoverAt(e.clientX,e.clientY,fromSub)});
+function subVal(sub,i,I){return sub==='MACD'?`히스토그램 ${fmtN(I.macd.h[i],2)} · MACD ${fmtN(I.macd.m[i],2)} · 시그널 ${fmtN(I.macd.s[i],2)}`:sub==='RSI'?`RSI ${fmtN(I.rsi[i],1)}`:sub==='TREND'?(geo.tr&&geo.tr.curve[i]!=null?`곡선추세 ${fmtPx(geo.tr.curve[i],cur.market)} (${i>0&&geo.tr.curve[i-1]!=null&&geo.tr.curve[i]<geo.tr.curve[i-1]?'하락':'상승'}) · 상한 ${fmtPx(geo.tr.up[i],cur.market)} · 하한 ${fmtPx(geo.tr.dn[i],cur.market)} · 직선 ${fmtPx(geo.tr.line[i],cur.market)}`:'추세 계산 구간 밖'):`CCI ${fmtN(I.cci[i],0)}`}
+function hideHover(){$('#tip').hidden=true;$('#vlMain').hidden=true;document.querySelectorAll('.subbox .vline').forEach(v=>v.hidden=true)}
+for(const cv of [$('#cvMain'),...document.querySelectorAll('.subbox .cvs')]){const fromSub=cv.id!=='cvMain';
+  cv.addEventListener('pointermove',e=>hoverAt(e.clientX,e.clientY,fromSub));
+  cv.addEventListener('pointerleave',hideHover);
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')hoverAt(e.clientX,e.clientY,fromSub)});
 }
 
 /* ---------- strategy render ---------- */
@@ -2582,7 +2587,7 @@ function setCt(t){ctype=t;store.set('ctype',t);document.querySelectorAll('#ctTab
 $('#ctTabs').addEventListener('click',e=>{const t=e.target.dataset.ct;if(t)setCt(t)});
 document.querySelectorAll('#ctTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ct===ctype));
 document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px===pxMode));
-$('#subTabs').addEventListener('click',e=>{const t=e.target.dataset.sub;if(!t)return;sub=t;document.querySelectorAll('#subTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===t));renderSub()});
+$('#subTabs').addEventListener('click',e=>{const t=e.target.dataset.sub;if(!t)return;subOn.has(t)?subOn.delete(t):subOn.add(t);store.set('subOn',[...subOn]);syncSubTabs();if(geo)renderSub()});syncSubTabs();
 $('#btnFg').addEventListener('click',loadFg);
 $('#fgReset').addEventListener('click',()=>{try{localStorage.removeItem('gni_fg')}catch(e){}loadFg();toast('저장된 공포·탐욕 지수를 지우고 다시 조회합니다.')});
 $('#tgtReset').addEventListener('click',()=>{if(!cur)return;delete targets[cur.sym];store.set('targets',targets);renderTarget();toast(`${cur.market==='KR'?cur.name:cur.sym}의 목표 비중을 기본값 20%로 되돌렸습니다.`)});

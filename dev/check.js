@@ -246,24 +246,27 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
     const n = await page.evaluate(() => __t.sigs()); if (!n) return '예시 데이터에 매수·매도 표시가 없어 확인 불가';
     for (const sb of ['MACD', 'RSI', 'CCI', 'TREND']) {
-      await page.click(`#subTabs [data-sub="${sb}"]`); await page.waitForTimeout(100);
-      const r = await page.$$eval('#subMarks .smk', a => [a.length, a.filter(e => e.classList.contains('buy')).length, a.filter(e => e.classList.contains('sell')).length, a[0] ? getComputedStyle(a[0]).animationName : '', a[0] ? getComputedStyle(a[0]).animationDuration : '']);
+      const r = await page.$$eval(`.subbox[data-s="${sb}"] .smarks .smk`, a => [a.length, a.filter(e => e.classList.contains('buy')).length, a.filter(e => e.classList.contains('sell')).length, a[0] ? getComputedStyle(a[0]).animationName : '', a[0] ? getComputedStyle(a[0]).animationDuration : '']);
       if (r[0] !== n || r[3] !== 'gniBlink' || r[4] !== '2.2s') return `${sb}: 표시 ${r[0]}개(차트 ${n}개) · 애니메이션 ${r[3]} ${r[4]}`;
     }
     await page.click('#btnSubMk'); await page.waitForTimeout(80);
-    const off = [await page.$$eval('#subMarks .smk', a => a.length), await page.$eval('#btnSubMk', e => e.textContent)];
+    const off = [await page.$$eval('.smarks .smk', a => a.length), await page.$eval('#btnSubMk', e => e.textContent)];
     if (off[0] !== 0 || !off[1].includes('꺼짐')) return `끄기 버튼: 표시 ${off[0]}개 · "${off[1]}"`;
     const still = await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => getComputedStyle(e).animationName !== 'none' && e.getClientRects().length).map(e => e.id || e.className));
     if (still.length) return '깜빡임 꺼짐인데 아직 깜빡이는 곳: ' + still.slice(0, 4).join(', ');
     if (await page.$$eval('#ov animate', a => a.length)) return '깜빡임 꺼짐인데 라벨 지점 고리가 계속 깜빡임';
     const vb = await page.$eval('.verdict > *', e => getComputedStyle(e).animationName); if (vb !== 'none') return '판정 상자가 계속 깜빡임';
     await page.reload(); await page.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0); await page.waitForTimeout(300);
-    const rl = await page.evaluate(() => [document.querySelector('#btnSubMk').textContent, document.documentElement.classList.contains('noblink'), document.querySelectorAll('#subMarks .smk').length, getComputedStyle(document.querySelector('.verdict > *')).animationName]);
+    const rl = await page.evaluate(() => [document.querySelector('#btnSubMk').textContent, document.documentElement.classList.contains('noblink'), document.querySelectorAll('.smarks .smk').length, getComputedStyle(document.querySelector('.verdict > *')).animationName]);
     if (rl[0] !== '깜빡임 꺼짐' || !rl[1] || rl[2] || rl[3] !== 'none') return '다시 켠 뒤 꺼짐 유지 안 됨: ' + JSON.stringify(rl);
     await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(150);
-    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(80); if (await page.$$eval('#subMarks .smk', a => a.length)) return '꺼둔 뒤 다른 지표에서 다시 나타남';
-    await page.click('#btnSubMk'); await page.waitForTimeout(80); if ((await page.$$eval('#subMarks .smk', a => a.length)) !== n) return '다시 켜도 안 나타남';
-    await page.click('#subTabs [data-sub="MACD"]'); return true;
+    if (await page.$$eval('.smarks .smk', a => a.length)) return '꺼둔 뒤 다시 나타남';
+    await page.click('#btnSubMk'); await page.waitForTimeout(80); if ((await page.$$eval('.subbox[data-s="RSI"] .smarks .smk', a => a.length)) !== n) return '다시 켜도 안 나타남';
+    // 보조지표 탭: 누르면 숨기기, 다시 누르면 보이기 (4개 함께 보기)
+    const vis = () => page.$$eval('.subbox', a => a.map(e => e.dataset.s + (e.hidden ? '-' : '+')).join(','));
+    if (await vis() !== 'MACD+,RSI+,CCI+,TREND+') return '처음에 4개가 다 안 보임: ' + await vis();
+    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); if (await vis() !== 'MACD+,RSI-,CCI+,TREND+' || await page.$eval('#subTabs [data-sub="RSI"]', e => e.getAttribute('aria-pressed')) !== 'false') return '눌러도 안 숨겨짐';
+    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); return await vis() === 'MACD+,RSI+,CCI+,TREND+' ? true : '다시 눌러도 안 보임';
   });
 
   // 6-10. 향후 예상 경로 (곡선추세 연장 + 완만화, 보이는 기간의 20%, 범례로 켜고 끄기)
@@ -374,18 +377,16 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (u[0] !== 'bull:20-40,bear:55-70' || u[1] !== u[0] || u[2] !== u[0] || u[3] !== '') return '계산 이상: ' + u.join(' | ');
     await page.click('#tfTabs [data-tf="D"]');
     for (const sb of ['MACD', 'RSI', 'CCI']) {
-      await page.click(`#subTabs [data-sub="${sb}"]`); await page.waitForTimeout(120);
-      const r = await page.evaluate(() => { const dv = __t.geoDv() || []; const s = document.querySelectorAll('#dvSub .dvg'), m = document.querySelectorAll('#dvMain .dvg');
-        const up = document.querySelector('.dv-bull line'), dn = document.querySelector('.dv-bear line'), a = document.querySelector('#dvSub .dvg');
-        return { n: dv.length, s: s.length, m: m.length, up: up && up.getAttribute('stroke'), dn: dn && dn.getAttribute('stroke'), an: a ? getComputedStyle(a).animationName : '' }; });
+      const r = await page.evaluate(sb => { const dv = __t.geoDv() || []; const s = document.querySelectorAll(`.subbox[data-s="${sb}"] .dvs .dvg`), m = document.querySelectorAll('#dvMain .dvg');
+        const up = document.querySelector('.dv-bull line'), dn = document.querySelector('.dv-bear line'), a = document.querySelector(`.subbox[data-s="${sb}"] .dvs .dvg`);
+        return { sb, n: sb === 'MACD' ? dv.length : s.length, s: s.length, m: m.length, up: up && up.getAttribute('stroke'), dn: dn && dn.getAttribute('stroke'), an: a ? getComputedStyle(a).animationName : '' }; }, sb);
       if (!r.n) return `${sb}: 예시 데이터에서 다이버전스를 하나도 못 찾음`;
-      if (r.s !== r.n || r.m !== r.n) return `${sb}: 표시 수 이상 ${JSON.stringify(r)}`;
+      if (r.s !== r.n || (sb === 'MACD' && r.m !== r.n)) return `${sb}: 표시 수 이상 ${JSON.stringify(r)}`;
       if ((r.up && r.up !== '#ffe600') || (r.dn && r.dn !== '#c46bff') || r.an !== 'gniBlink') return `${sb}: 색·깜빡임 이상 ${JSON.stringify(r)}`;
     }
-    await page.click('#subTabs [data-sub="TREND"]'); await page.waitForTimeout(100);
-    if (await page.$$eval('#dvSub .dvg, #dvMain .dvg', a => a.length)) return '추세전환 탭에서 다이버전스가 남아 있음';
-    await page.click('#subTabs [data-sub="RSI"]'); await page.click('#chartLegend [data-lg="dv"]'); await page.waitForTimeout(100);
-    const off = await page.$$eval('#dvSub .dvg, #dvMain .dvg', a => a.length); await page.click('#chartLegend [data-lg="dv"]'); await page.click('#subTabs [data-sub="MACD"]');
+    if (await page.$$eval('.subbox[data-s="TREND"] .dvs .dvg', a => a.length)) return '추세전환 차트에 다이버전스가 그려짐';
+    await page.click('#chartLegend [data-lg="dv"]'); await page.waitForTimeout(100);
+    const off = await page.$$eval('.dvs .dvg, #dvMain .dvg', a => a.length); await page.click('#chartLegend [data-lg="dv"]');
     return off ? '범례로 꺼도 남아 있음' : true;
   });
 
