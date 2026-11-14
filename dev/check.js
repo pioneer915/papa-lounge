@@ -553,6 +553,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return /전체 [+-]\d/.test(r.sum) ? true : '요약 이상: ' + r.sum;
   });
 
+  // 6-19f. 십자선: 마우스 → 세로·가로 선 + 가격 · 클릭 → 그 자리 가로·세로 선 고정
+  await check('차트 · 십자선 · 클릭 고정', async () => {
+    const cv = await page.$('#cvMain'); await cv.scrollIntoViewIfNeeded(); const bb = await cv.boundingBox();
+    await page.keyboard.press('Escape'); await page.mouse.move(bb.x + bb.width * .5, bb.y + bb.height * .4); await page.waitForTimeout(80);
+    const h = await page.evaluate(() => [!document.querySelector('#vlMain').hidden, !document.querySelector('#hlMain').hidden, document.querySelector('#hlVal').textContent]);
+    if (!h[0] || !h[1] || !/\d/.test(h[2])) return '십자선 이상: ' + h.join(',');
+    await page.mouse.click(bb.x + bb.width * .5, bb.y + bb.height * .4); await page.waitForTimeout(80);
+    const n = await page.$$eval('#ov line.meas', a => a.length); await page.keyboard.press('Escape'); await page.mouse.move(2, 2);
+    return n === 2 ? true : `클릭 고정선 ${n}개`;
+  });
+
   // 6-20. 미국 프리마켓·애프터마켓 가격 (야후 응답을 가짜로 넣어 점검)
   await check('프리마켓·애프터마켓 가격', async () => {
     const mk = (now, ses) => { const day = Math.floor(now / 86400) * 86400, pre = { start: now - 3600, end: now + 3600 }, reg = { start: now + 3600, end: now + 27000 }, post = { start: now + 27000, end: now + 41400 };

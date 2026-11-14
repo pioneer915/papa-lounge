@@ -176,6 +176,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .vline{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--neon-cur);opacity:.7;pointer-events:none;z-index:1}
 .vval{position:absolute;top:4px;left:6px;font-family:var(--f-mono);font-size:11px;white-space:normal;width:max-content;max-width:min(560px,70vw);background:#03060a;color:var(--neon-cur);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
 .vval.flip{left:auto;right:6px}
+.hline{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--neon-cur);opacity:.7;pointer-events:none;z-index:1} .hval{position:absolute;right:2px;top:-9px;font-family:var(--f-mono);font-size:11px;background:#03060a;color:var(--neon-cur);border:1px solid var(--line);border-radius:4px;padding:0 5px}
 .subbox{position:relative}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;font-family:var(--f-mono);z-index:3;white-space:nowrap}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
@@ -413,7 +414,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <svg class="overlay" id="dvMain"></svg>
           <svg class="overlay" id="ov"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"></path></marker></defs></svg>
           <div class="tip" id="tip" hidden></div>
-          <div class="vline" id="vlMain" hidden></div>
+          <div class="vline" id="vlMain" hidden></div><div class="hline" id="hlMain" hidden><span class="hval" id="hlVal"></span></div>
         </div>
         <div class="row between">
           <div class="row" style="gap:8px">
@@ -1694,6 +1695,7 @@ function hoverAt(clientX,clientY,fromSub){
   const i=Math.floor((mx-L)/pw*N)+off;if(i<off||i>=I.b.length)return hideHover();
   const x=Math.round(X(i))+.5,b=I.b[i],m=cur.market,sg=geo.sigs.find(z=>z.i===i);
   const vm=$('#vlMain');vm.style.left=x+'px';vm.hidden=false;
+  {const hl=$('#hlMain'),my0=clientY-r.top;if(!fromSub&&my0>=geo.T&&my0<=geo.T+geo.ph){hl.style.top=my0+'px';hl.hidden=false;$('#hlVal').textContent=fmtPx(geo.hi-(my0-geo.T)/geo.ph*(geo.hi-geo.lo),m)}else hl.hidden=true} /* 십자선: 가로선 + 그 자리 가격 (2026-11-14) */
   for(const bx of document.querySelectorAll('.subbox:not([hidden])')){const vs=bx.querySelector('.vline'),s2=bx.dataset.s;vs.style.left=x+'px';vs.hidden=false;const vv=vs.querySelector('.vval');vv.textContent=subVal(s2,i,I);vv.classList.toggle('flip',x>r.width*.6)}
     const tip=$('#tip');
   tip.innerHTML=`<b>${b.d}</b><br>시 ${fmtPx(b.o,m)} 고 ${fmtPx(b.h,m)}<br>저 ${fmtPx(b.l,m)} 종 ${fmtPx(b.c,m)}<br>PSAR ${fmtPx(I.ps.v[i],m)} · RSI ${fmtN(I.rsi[i],1)}`+(sg?`<br><span style="color:var(${sg.type==='buy'?'--neon-buy':'--neon-sell'})">● ${sg.d} ${esc(sg.act||'')} · 비중 ${Math.round(sg.from*100)}% → ${Math.round(sg.to*100)}%</span>`:'')+`<br>MACD 히스토그램 ${fmtN(I.macd.h[i],2)}`+(geoFX&&geoFX.fv[i]!=null?`<br><span style="color:var(--fx)">USD/KRW ${fmtN(geoFX.fv[i],1)}${geoFXT&&geoFXT.curve[i]!=null?` · 추세 ${fmtN(geoFXT.curve[i],1)} (상한 ${fmtN(geoFXT.up[i],1)} · 하한 ${fmtN(geoFXT.dn[i],1)})`:''}</span>`:'');
@@ -1716,6 +1718,7 @@ function drawMeasure(){
   if(pts.some(p=>p.i<geo.off||p.d>geo.I.b[geo.I.b.length-1].d))return; // 측정 지점이 화면 밖이면 숨김
   const up=pts.length===2&&pts[1].v>=pts[0].v,col=pts.length<2?css('--neon-cur'):up?css('--up'):css('--down');
   if(pts.length===2){const ln=document.createElementNS(NS,'line');ln.setAttribute('class','meas');ln.setAttribute('x1',pts[0].x);ln.setAttribute('y1',pts[0].y);ln.setAttribute('x2',pts[1].x);ln.setAttribute('y2',pts[1].y);ln.setAttribute('stroke',col);ln.setAttribute('stroke-width','1.6');ln.setAttribute('stroke-dasharray','5 3');ov.appendChild(ln)}
+  for(const p of pts)for(const[x1,y1,x2,y2]of[[0,p.y,ov.clientWidth||box.clientWidth,p.y],[p.x,0,p.x,geo.T+geo.ph]]){const l=document.createElementNS(NS,'line');l.setAttribute('class','meas');l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);l.setAttribute('stroke',col);l.setAttribute('stroke-width','1');l.setAttribute('stroke-dasharray','4 4');l.setAttribute('opacity','.6');ov.appendChild(l)} /* 클릭한 자리 가로·세로 선 고정 */
   for(const p of pts){const c=document.createElementNS(NS,'circle');c.setAttribute('class','meas');c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r','4.5');c.setAttribute('fill','#03060a');c.setAttribute('stroke',col);c.setAttribute('stroke-width','2');ov.appendChild(c)}
   const el=document.createElement('div');el.className='mlabel';const m=cur.market;
   if(pts.length===1)el.innerHTML=`<b>①</b> ${pts[0].d} · ${fmtPx(pts[0].v,m)} <span class="muted">— 두 번째 지점을 클릭하세요</span>`;
@@ -1744,7 +1747,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&meas.length){meas=[];drawMea
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.chartbox')&&!e.target.closest('input,textarea,button')){e.preventDefault();const s=getSelection();if(s&&!s.isCollapsed)s.removeAllRanges()}});
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const r=s.getRangeAt(0);if(document.querySelector('.chartbox')&&[...document.querySelectorAll('.chartbox')].some(b=>b.contains(r.startContainer)||b.contains(r.endContainer)))s.removeAllRanges()});
 function subVal(sub,i,I){return sub==='MACD'?`히스토그램 ${fmtN(I.macd.h[i],2)} · MACD ${fmtN(I.macd.m[i],2)} · 시그널 ${fmtN(I.macd.s[i],2)}`:sub==='RSI'?`RSI ${fmtN(I.rsi[i],1)}`:sub==='TREND'?(geo.tr&&geo.tr.curve[i]!=null?`곡선추세 ${fmtPx(geo.tr.curve[i],cur.market)} (${i>0&&geo.tr.curve[i-1]!=null&&geo.tr.curve[i]<geo.tr.curve[i-1]?'하락':'상승'}) · 상한 ${fmtPx(geo.tr.up[i],cur.market)} · 하한 ${fmtPx(geo.tr.dn[i],cur.market)} · 직선 ${fmtPx(geo.tr.line[i],cur.market)}`:'추세 계산 구간 밖'):`CCI ${fmtN(I.cci[i],0)}`}
-function hideHover(){$('#tip').hidden=true;$('#vlMain').hidden=true;document.querySelectorAll('.subbox .vline').forEach(v=>v.hidden=true)}
+function hideHover(){$('#tip').hidden=true;$('#vlMain').hidden=true;$('#hlMain').hidden=true;document.querySelectorAll('.subbox .vline').forEach(v=>v.hidden=true)}
 for(const cv of [$('#cvMain'),...document.querySelectorAll('.subbox .cvs')]){const fromSub=cv.id!=='cvMain';
   cv.addEventListener('pointermove',e=>hoverAt(e.clientX,e.clientY,fromSub));
   cv.addEventListener('pointerleave',hideHover);
