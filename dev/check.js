@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -646,6 +646,33 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#patClose'); page.off('pageerror', h);
     if (!(await page.$eval('#patPanel', e => e.hidden))) return '닫기 안 됨';
     return errs.length ? '오류: ' + errs[0] : true;
+  });
+
+  // 6-23d. 패턴분석 특이점 깜빡임 (지금 해당되는 것만 · 버튼 + 해당 줄 · 깜빡임 끄기와 연동)
+  await check('패턴분석 · 지금 특이점 깜빡임', async () => {
+    const r = await page.evaluate(() => {
+      const nowM = new Date().getMonth() + 1, cs = [100], bars = [];
+      for (let i = 0; i < 120; i++) { const d = new Date(2016, i, 15); if (i) cs.push(cs[i - 1] * (d.getMonth() + 1 === nowM ? 1.05 : .99)); bars.push({ d: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`, o: cs[i], h: cs[i] * 1.01, l: cs[i] * .99, c: cs[i], v: 1 }); }
+      const fm = __t.ptFlags(bars, 'M');
+      const path = [100, 105, 110, 104, 99, 105, 112, 120, 114, 108, 115, 125, 130, 123, 117, 125, 135, 140, 130, 120, 112], ds = []; for (const v of path) for (let k = 0; k < 5; k++) ds.push(v);
+      const day = ds.map((c, i) => { const d = new Date('2020-01-01'); d.setDate(d.getDate() + i); return { d: d.toISOString().slice(0, 10), o: c, h: c, l: c, c, v: 1 }; });
+      return { fm, fd: __t.ptFlags(day, 'D'), nowM };
+    });
+    if (!r.fm.includes('sea:' + r.nowM)) return '이번 달이 강한 달인데 특이점으로 안 잡힘: ' + r.fm.join(',');
+    if (!r.fd.includes('pull')) return '평소 눌림 도달이 특이점으로 안 잡힘: ' + r.fd.join(',');
+    const fab = await page.evaluate(() => { const f = document.querySelector('#patFab'); return { alert: f.classList.contains('alert'), n: +(f.querySelector('.ptcnt') || { textContent: 0 }).textContent }; });
+    await page.click('#patFab'); await page.click('#patTabs [data-pt="S"]'); await page.waitForTimeout(1500);
+    const li = await page.$$eval('#patBody .ptalert li.ptblink', a => a.length);
+    if (fab.alert !== (fab.n > 0)) return '버튼 깜빡임과 개수가 맞지 않음';
+    if (li < fab.n) return `버튼 ${fab.n}개 · 창 안 특이점 ${li}줄`;
+    if (li) {
+      const an = await page.$eval('#patBody .ptalert li.ptblink', e => [getComputedStyle(e).animationName, getComputedStyle(e).color]);
+      if (an[0] !== 'gniBlink' || an[1] !== 'rgb(57, 255, 136)') return '특이점 줄이 네온 그린 깜빡임이 아님: ' + an.join(' ');
+      await page.click('#btnSubMk'); const off = await page.$eval('#patBody .ptalert li.ptblink', e => getComputedStyle(e).animationName); await page.click('#btnSubMk');
+      if (off !== 'none') return '깜빡임 꺼짐에도 특이점이 깜빡임';
+    }
+    await page.click('#patClose');
+    return true;
   });
 
   // 6-24. 관련 뉴스: 구글(한·영)·야후·네이버 기사 목록 + 영문 제목 한국어 번역 (가짜 응답으로 점검)
