@@ -34,6 +34,24 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cwin .ckeys{gap:calc(6px * var(--cs,1))} .cwin .cwin-head button{font-size:calc(12px * var(--cs,1))} .cwin .ckeys button{padding:calc(9px * var(--cs,1)) 0;font-size:calc(15px * var(--cs,1))} .cwin .ckeys .cfx{font-size:calc(13.5px * var(--cs,1))}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
+.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.pwin{position:fixed;z-index:61;display:flex;flex-direction:column;gap:8px;border-color:var(--neon-buy);padding:12px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)} .pwin.drag{opacity:.92} .pwin #patSym{font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;margin-left:6px}
+.pwin .cwin-head{flex-wrap:nowrap} .pwin .cwin-head h2{min-width:0;overflow:hidden;text-overflow:ellipsis} .pwin #patTabs{align-self:flex-start;flex-wrap:wrap} .pbody{flex:1;min-height:0;overflow:auto;padding-right:4px}
+.pth{font-size:13px;font-weight:700;color:var(--neon-buy);margin:14px 0 6px} .pth:first-child{margin-top:2px} .pth small{font-weight:400;margin-left:6px}
+.pttable{width:100%;border-collapse:collapse;font-size:12.5px} .pttable th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:bottom} .pttable th small{font-weight:400}
+.pttable td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-family:var(--f-mono)} .pttable td small{font-size:11px} .pttable .l{text-align:left;font-family:inherit;white-space:normal}
+.pttable tr.few td{opacity:.45} .pttable tr.base td{color:var(--muted);font-style:italic} .pttable td.ok,.pttable .ok{color:var(--neon-buy);font-weight:700} .pttable td.bad,.pttable .bad{color:var(--neon-red);font-weight:700}
+.pttable .ptbarh{width:30%} .ptbar{display:block;height:8px;border-radius:2px} .ptbar.p{background:var(--up);margin-left:50%} .ptbar.m{background:var(--down);margin-left:auto;margin-right:50%}
+.ptside{display:inline-block;font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;margin-right:6px;border:1px solid} .ptside.buy{color:var(--neon-buy);border-color:var(--neon-buy)} .ptside.sell{color:var(--neon-red);border-color:var(--neon-red)}
+.ptnow{font-size:10px;color:var(--neon-yellow);border:1px solid var(--neon-yellow);border-radius:4px;padding:0 4px;margin-left:4px;font-weight:700}
+.ptan{width:100%;height:150px;display:block;border:1px solid var(--line);border-radius:6px;background:var(--panel2)} .ptan polyline{fill:none;vector-effect:non-scaling-stroke} .ptan .ptold{stroke:var(--muted);stroke-width:1;opacity:.55} .ptan .ptcur{stroke:var(--ink);stroke-width:2} .ptan .ptmean{stroke:var(--neon-yellow);stroke-width:2;stroke-dasharray:5 4} .ptan .ptnowl{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.ptleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;margin:4px 0 6px} .ptleg .lc{color:var(--ink)} .ptleg .lo{color:var(--muted)} .ptleg .lm{color:var(--neon-yellow)}
+.ptgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px} .ptgrid div{border:1px solid var(--line);border-radius:6px;padding:5px 8px;display:grid;background:var(--panel2)} .ptgrid small{font-size:11px;color:var(--muted)} .ptgrid b{font-family:var(--f-mono);font-size:15px} .ptgrid b.ok{color:var(--neon-buy)}
+.ptline{font-size:12.5px;margin:6px 0 0} .ptline b{font-family:var(--f-mono);color:var(--neon-buy)}
+.ptsum{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px;align-items:start} .ptsum ul{margin:0;padding-left:16px;display:grid;gap:2px} .ptsum b.ok{color:var(--neon-buy)} .ptsum b.bad{color:var(--neon-red)}
+.pttf{display:inline-block;font-size:10.5px;font-weight:700;color:var(--neon-buy);border:1px solid var(--neon-buy);border-radius:4px;padding:0 5px;white-space:nowrap;text-align:center}
+.ptsug li{color:var(--ink)} .ptsug .pttf{margin-right:4px} .ptinfo{margin-bottom:2px} .ptmin{font-size:12px;color:var(--muted)} .ptmin select{margin-left:4px}
+@media (max-width:560px){.ptgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pttable .ptbarh{display:none}}
 .calc-fab[aria-pressed="true"]{background:var(--neon-buy);color:#03140a}
 .cdisp{background:#03060a;border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:right;font-family:var(--f-mono);min-width:0}
 .cexp{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -631,6 +649,13 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 </div>
 <div class="toast" id="toast" hidden></div>
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
+<button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
+<section class="panel pwin" id="patPanel" tabindex="-1" role="dialog" aria-label="패턴분석" hidden>
+  <div class="row between cwin-head" id="patHead" title="여기를 끌어서 옮기세요"><h2>⠿ 패턴분석 <small id="patSym"></small></h2><button type="button" class="ghost collapse-btn" id="patClose" title="패턴분석 닫기" aria-label="패턴분석 닫기">✕</button></div>
+  <div class="tabs" id="patTabs" role="group" aria-label="패턴분석 구분"><button type="button" data-pt="S">종합</button><button type="button" data-pt="M">월봉</button><button type="button" data-pt="W">주봉</button><button type="button" data-pt="D">일봉</button><button type="button" data-pt="N">분봉</button></div>
+  <div class="pbody" id="patBody"></div>
+  <div class="cresize" id="patRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
+</section>
 <section class="panel cwin" id="calcPanel" tabindex="-1" role="dialog" aria-label="간이 계산기" hidden>
         <div class="row between cwin-head" id="calcHead" title="여기를 끌어서 옮기세요"><h2>⠿ 간이 계산기</h2><div class="row"><button type="button" class="ghost collapse-btn" id="calcReset" title="입력과 계산 기록 지우기">초기화</button><button type="button" class="ghost collapse-btn" data-collapse="calc">간략히</button><button type="button" class="ghost collapse-btn" id="calcClose" title="계산기 닫기" aria-label="계산기 닫기">✕</button></div></div>
         <div class="calc" data-body="calc">
@@ -1212,7 +1237,7 @@ async function query(q,pre){
     if(pxMode==='raw'){const r=await loadSplits(info);if(!r.ok){pxMode='adj';store.set('pxMode','adj');document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px==='adj'))}}
     $('#pxNote').textContent=pxNoteText();
     if(tf==='N')await ensureMinute(true);
-    showExt(null);renderQuote();refreshExt();if(!mkData||(c.live&&!mkData.live))loadMk();if(!arData)loadAR();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();
+    showExt(null);renderQuote();refreshExt();if(!mkData||(c.live&&!mkData.live))loadMk();if(!arData)loadAR();renderChart();renderStrategy();renderTarget();renderSim();renderMemo();renderNews();checkAlerts();renderPat();
     const sample=!c.live;
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
     $('#srcTime').textContent=(sample?'':c.source+' · ')+c.ts;
@@ -2295,6 +2320,145 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]'
   setOpen(!!W.open);
 })();
 
+
+/* ---------- 패턴분석 창 (대표님 요청 2026-11-14) ---------- */
+/* 현재 종목의 월·주·일·분봉 패턴: 시기별 · 연속 하락·상승 뒤 · 내 신호 성적표 · 닮은꼴 · 눌림·반등 폭 → 결론 요약 + 고도화 제안 (제안만 · 전략 반영은 대표님 결정) */
+/* 모든 계산은 그 봉까지의 데이터만 사용 (추세전환 띠도 그날까지 데이터로 다시 계산 = 전략 엔진과 같은 방식) */
+const PT={H:{M:[1,3,6],W:[1,4,13],D:[1,5,20],N:[1,6,26]},U:{M:'개월',W:'주',D:'일',N:'봉'},band:{M:120,W:156,D:250,N:200},zz:{M:.15,W:.1,D:.06,N:.02},L:{M:12,W:13,D:20,N:26},minN:5,edge:10,seasonN:{M:4,W:8,D:30,N:20}};
+const PT_NM={M:'월봉',W:'주봉',D:'일봉',N:'분봉'};
+function ptStat(a){const n=a.length;if(!n)return{n:0,up:null,dn:null,avg:null,ups:0};let u=0,d=0,s=0;for(const v of a){if(v>0)u++;else if(v<0)d++;s+=v}return{n,up:u/n*100,dn:d/n*100,avg:s/n*100,ups:u}}
+function ptFwd(c,i,h){return i+h<c.length&&c[i]>0?c[i+h]/c[i]-1:null}
+function ptQuant(a,q){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),p=(s.length-1)*q,lo=Math.floor(p);return s[lo]+(s[Math.min(s.length-1,lo+1)]-s[lo])*(p-lo)}
+function patAnalyze(I,k){
+  const b=I.b,c=I.c,n=c.length,H=PT.H[k],out={k,n,H,from:n?b[0].d:null,to:n?b[n-1].d:null,ok:n>=40};if(!out.ok)return out;
+  const st=Math.min(30,Math.floor(n/4)),fw=(i,q)=>ptFwd(c,i,H[q]);
+  out.base=H.map((h,q)=>{const a=[];for(let i=st;i<n;i++){const f=fw(i,q);if(f!=null)a.push(f)}return ptStat(a)});
+  /* ① 시기별: 월봉=달 · 주봉=그 달의 몇째 주 · 일봉=요일 · 분봉=시각 (그 봉 하나의 등락) */
+  const sKey=k==='M'?(x=>+x.d.slice(5,7)):k==='W'?(x=>Math.min(5,Math.ceil(+x.d.slice(8,10)/7))):k==='D'?(x=>new Date(x.d.slice(0,10)+'T00:00:00').getDay()):(x=>x.d.slice(11,16)+(x.ses==='pre'?' 프리':x.ses==='post'?' 애프터':''));
+  const sLab=k==='M'?(v=>v+'월'):k==='W'?(v=>v+'째 주'):k==='D'?(v=>'일월화수목금토'[v]+'요일'):(v=>v);
+  const g=new Map();for(let i=1;i<n;i++){const key=sKey(b[i]);if(key===''||key==null||!(c[i-1]>0))continue;if(!g.has(key))g.set(key,[]);g.get(key).push(c[i]/c[i-1]-1)}
+  out.season=[...g.entries()].sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0).map(([key,a])=>({key,lab:sLab(key),...ptStat(a)}));
+  /* ② 연속 하락·상승: 정확히 s번째 연속이 나온 봉에서 h봉 뒤 */
+  const dn=Array(n).fill(0),us=Array(n).fill(0);for(let i=1;i<n;i++){if(c[i]<c[i-1])dn[i]=dn[i-1]+1;else if(c[i]>c[i-1])us[i]=us[i-1]+1}
+  out.streak=[];for(const side of ['dn','up'])for(let s=1;s<=5;s++){const arr=side==='dn'?dn:us,r=H.map(()=>[]);for(let i=st;i<n;i++)if(arr[i]===s)H.forEach((h,q)=>{const f=fw(i,q);if(f!=null)r[q].push(f)});out.streak.push({side,s,r:r.map(ptStat),now:arr[n-1]===s})}
+  out.streakNow={dn:dn[n-1],up:us[n-1]};
+  /* ③ 내 신호 성적표: 신호가 새로 켜진 봉 기준 (계속 켜져 있는 봉은 한 번만) · 매수 신호 적중 = h봉 뒤 상승 · 매도 신호 적중 = 하락 */
+  const cb={},up=Array(n).fill(null),lo=Array(n).fill(null);for(let i=30;i<n;i++){const r=causalBand(c,i-1,PT.band[k],c[i],cb);if(r){up[i]=r.up;lo[i]=r.lo}}
+  const m=I.macd.m,s=I.macd.s,h=I.macd.h,R=I.rsi,C=I.cci,ok=v=>v!=null&&isFinite(v);
+  const SG=[['buy','추세전환 하방 터치 (1% 이내)',i=>ok(lo[i])&&c[i]<=lo[i]*1.01],['buy','추세전환 하방 이탈',i=>ok(lo[i])&&c[i]<lo[i]],
+    ['buy','MACD 골든크로스',i=>ok(m[i])&&ok(s[i])&&m[i]>s[i]],['buy','MACD 0선 아래 반등',i=>ok(h[i])&&ok(h[i-1])&&h[i]<0&&h[i]>h[i-1]],
+    ['buy','RSI 30 이하',i=>ok(R[i])&&R[i]<=30],['buy','CCI -100 아래 → 복귀',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]<-100&&C[i]>=-100],
+    ['sell','추세전환 상방 터치 (1% 이내)',i=>ok(up[i])&&c[i]>=up[i]*.99],['sell','추세전환 상방 이탈',i=>ok(up[i])&&c[i]>up[i]],
+    ['sell','MACD 데드크로스',i=>ok(m[i])&&ok(s[i])&&m[i]<s[i]],['sell','MACD 0선 위 꺾임',i=>ok(h[i])&&ok(h[i-1])&&h[i]>0&&h[i]<h[i-1]],
+    ['sell','RSI 70 이상',i=>ok(R[i])&&R[i]>=70],['sell','CCI +100 위 → 하락',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]>100&&C[i]<=100]];
+  out.sig=SG.map(([side,lab,f])=>{const r=H.map(()=>[]);let last=null,cnt=0;for(let i=Math.max(st,2);i<n;i++){if(!f(i)||f(i-1))continue;cnt++;last=b[i].d;H.forEach((hh,q)=>{const v=fw(i,q);if(v!=null)r[q].push(v)})}
+    const S=r.map(ptStat),hit=S.map(x=>x.n?(side==='buy'?x.up:x.dn):null),bh=out.base.map(x=>side==='buy'?x.up:x.dn),edge=hit.map((v,q)=>v==null||bh[q]==null?null:v-bh[q]);
+    const e=edge[1],nn=S[1].n,grade=nn<PT.minN?'few':e>=PT.edge?'good':e<=-PT.edge?'bad':'mid';
+    return{side,lab,cnt,last,S,hit,edge,grade,now:f(n-1)}});
+  /* ④ 닮은꼴: 최근 L봉의 모양(로그 가격 흐름을 표준화)과 가장 닮은 과거 구간 5개 → 그 뒤 h봉 흐름 (겹치지 않게) */
+  const L=PT.L[k],hh=H[1];
+  if(n>=L*3+hh){const lg=c.map(v=>Math.log(v)),z=a=>{const mu=a.reduce((x,y)=>x+y,0)/a.length,sd=Math.sqrt(a.reduce((x,y)=>x+(y-mu)**2,0)/a.length)||1;return a.map(v=>(v-mu)/sd)},path=e=>{const a=[];for(let q=e-L+1;q<=e;q++)a.push(lg[q]-lg[e]);return a};
+    const c0=z(path(n-1)),cand=[];for(let e=L-1;e+hh<=n-1-L;e++){const p=z(path(e));let d=0;for(let q=0;q<L;q++)d+=(p[q]-c0[q])**2;cand.push([d,e])}
+    cand.sort((x,y)=>x[0]-y[0]);const pick=[];for(const[d,e]of cand){if(pick.every(x=>Math.abs(x.e-e)>=L)){pick.push({e,sim:Math.max(0,1-d/(2*L))*100});if(pick.length>=5)break}}
+    out.analog={L,h:hh,cur:path(n-1),list:pick.map(x=>({...x,from:b[x.e-L+1].d,to:b[x.e].d,past:path(x.e),fut:Array.from({length:hh},(_,t)=>lg[x.e+t+1]-lg[x.e]),fwd:c[x.e+hh]/c[x.e]-1}))};
+    out.analog.stat=ptStat(out.analog.list.map(x=>x.fwd))}
+  /* ⑤ 눌림·반등 폭: 종가 기준 지그재그 (월 15% · 주 10% · 일 6% · 분 2% 이상 되돌림을 한 번으로 셈) */
+  const th=PT.zz[k];let mode=0,hi=c[0],hiI=0,lv=c[0],lvI=0;const piv=[];
+  for(let i=1;i<n;i++){const v=c[i];if(mode>=0&&v>hi){hi=v;hiI=i}if(mode<=0&&v<lv){lv=v;lvI=i}
+    if(mode>=0&&v<=hi*(1-th)){piv.push({t:'H',v:hi,i:hiI});mode=-1;lv=v;lvI=i}else if(mode<=0&&v>=lv*(1+th)){piv.push({t:'L',v:lv,i:lvI});mode=1;hi=v;hiI=i}}
+  const dd=[],ddLen=[],ru=[];for(let q=1;q<piv.length;q++){const a=piv[q-1],z2=piv[q];if(a.t==='H'&&z2.t==='L'){dd.push(z2.v/a.v-1);ddLen.push(z2.i-a.i)}else if(a.t==='L'&&z2.t==='H')ru.push(z2.v/a.v-1)}
+  out.pull={th,cnt:dd.length,med:ptQuant(dd,.5),deep:ptQuant(dd,.25),max:dd.length?Math.min(...dd):null,len:ptQuant(ddLen,.5),reb:ptQuant(ru,.5),rebN:ru.length,cur:hi>0?c[n-1]/hi-1:null,curHi:hi,inPull:mode===-1};
+  return out}
+/* 결론 요약 + 고도화 제안: 표본이 충분하고 평소(아무 때나)보다 확실히 다른 것만 */
+function patSummary(RS){const items=[],sug=[],pc=v=>(v>=0?'+':'')+v.toFixed(1)+'%',U=PT.U;
+  for(const k of ['M','W','D','N']){const r=RS[k];if(!r||!r.ok)continue;const nm=PT_NM[k],H=r.H,b1=r.base[1],hl=`${H[1]}${U[k]} 뒤`;
+    const ss=r.season.filter(x=>x.n>=PT.seasonN[k]);if(ss.length>=3){const best=ss.reduce((a,x)=>x.avg>a.avg?x:a),worst=ss.reduce((a,x)=>x.avg<a.avg?x:a);
+      items.push({k,t:`${k==='N'?'시각':k==='D'?'요일':k==='W'?'주차':'달'}: <b class="up">${best.lab}</b> 강함 (상승 ${best.ups}/${best.n}번 · 평균 ${pc(best.avg)}) · <b class="down">${worst.lab}</b> 약함 (상승 ${Math.round(worst.up)}% · 평균 ${pc(worst.avg)})`});
+      const b0=r.base[0];if(k==='M'&&best.n>=6&&best.up>=b0.up+15)sug.push({k,sc:(best.up-b0.up)*Math.sqrt(best.n),t:`월봉 ${best.lab} 상승 ${best.ups}/${best.n}번 (평소 ${Math.round(b0.up)}%) → ${best.lab} 앞두고 매수 계획 앞당기기 검토`});
+      if(k==='M'&&worst.n>=6&&worst.up<=b0.up-15)sug.push({k,sc:(b0.up-worst.up)*Math.sqrt(worst.n),t:`월봉 ${worst.lab} 상승 ${Math.round(worst.up)}%뿐 (평소 ${Math.round(b0.up)}%) → ${worst.lab}엔 신규 매수 서두르지 않기 검토`})}
+    const sd=r.streak.filter(x=>x.side==='dn'&&x.s>=2&&x.r[1].n>=8).map(x=>({...x,e:x.r[1].up-b1.up}));if(sd.length){const t=sd.reduce((a,x)=>x.e>a.e?x:a);
+      items.push({k,t:`${t.s}연속 하락 → ${hl} 상승 확률 <b class="${t.e>=0?'up':'down'}">${Math.round(t.r[1].up)}%</b> (평소 ${Math.round(b1.up)}% · ${t.r[1].n}번)`});
+      if(t.e>=PT.edge)sug.push({k,sc:t.e*Math.sqrt(t.r[1].n),t:`${nm} ${t.s}연속 하락 → ${hl} 상승 ${Math.round(t.r[1].up)}% (평소 ${Math.round(b1.up)}%, ${t.r[1].n}번) → 연속 하락 때 분할매수 추가 검토`})}
+    const su=r.streak.filter(x=>x.side==='up'&&x.s>=2&&x.r[1].n>=8).map(x=>({...x,e:x.r[1].up-b1.up}));if(su.length){const t=su.reduce((a,x)=>x.e<a.e?x:a);
+      if(t.e<=-PT.edge)sug.push({k,sc:-t.e*Math.sqrt(t.r[1].n),t:`${nm} ${t.s}연속 상승 → ${hl} 상승 ${Math.round(t.r[1].up)}%뿐 (평소 ${Math.round(b1.up)}%, ${t.r[1].n}번) → 연속 상승 때 일부 익절 검토`})}
+    const sg=r.sig.filter(x=>x.grade==='good'||x.grade==='bad');
+    for(const x of sg){const lb=`${nm} ${x.lab}`,hs=`${hl} ${x.side==='buy'?'상승':'하락'} ${Math.round(x.hit[1])}% (평소 ${Math.round(x.hit[1]-x.edge[1])}%, ${x.S[1].n}번)`;
+      const to=x.side==='buy'?(x.grade==='good'?'이 종목은 이 매수 신호 가중치 ↑ 검토':'이 신호만으로 사지 않기 · 확인 조건 추가 검토'):(x.grade==='good'?'이 매도 신호 유지·강화 검토':'이 신호만으로 팔지 않기 검토');
+      sug.push({k,sc:Math.abs(x.edge[1])*Math.sqrt(x.S[1].n),t:`${lb}: ${hs} → ${to}`})}
+    const gb=sg.filter(x=>x.grade==='good').sort((a,b2)=>b2.edge[1]-a.edge[1]),bd=sg.filter(x=>x.grade==='bad').sort((a,b2)=>a.edge[1]-b2.edge[1]);
+    if(gb.length||bd.length)items.push({k,t:`신호: ${gb.length?'잘 맞음 <b class="ok">'+gb.slice(0,3).map(x=>x.lab).join(' · ')+'</b>':''}${gb.length&&bd.length?' / ':''}${bd.length?'안 맞음 <b class="bad">'+bd.slice(0,3).map(x=>x.lab).join(' · ')+'</b>':''}`});
+    else items.push({k,t:'신호: 평소와 확실히 다른 신호 없음 (표본 5번 이상 · 차이 10%p 이상 기준)'});
+    const on=r.sig.filter(x=>x.now);if(on.length)items.push({k,t:`지금 켜진 신호: ${on.map(x=>`<b class="${x.grade==='good'?'ok':x.grade==='bad'?'bad':''}">${x.lab}</b>`).join(' · ')}`});
+    if(r.analog&&r.analog.list.length){const a=r.analog.stat;items.push({k,t:`닮은꼴 ${a.n}개 → ${r.analog.h}${U[k]} 뒤 평균 <b class="${a.avg>=0?'up':'down'}">${pc(a.avg)}</b> (${a.ups}개 상승) · 참고`})}
+    const p=r.pull;if(p.cnt>=3){items.push({k,t:`눌림: 평소 ${pc(p.med*100)} · 깊을 때 ${pc(p.deep*100)} · 지금 고점 대비 <b class="${p.cur<=p.med?'ok':''}">${pc(p.cur*100)}</b>${p.cur<=p.med?' (평소 눌림 도달)':''}`});
+      if(k==='D'||(k==='W'&&!(RS.D&&RS.D.ok&&RS.D.pull.cnt>=3)))sug.push({k,sc:5,t:`${nm} 평소 눌림 ${pc(p.med*100)} · 깊을 때 ${pc(p.deep*100)} (${p.cnt}번) → 분할매수 간격 1차 ${pc(p.med*50)} · 2차 ${pc(p.med*100)} · 3차 ${pc(p.deep*100)} 참고`})}}
+  sug.sort((a,b2)=>b2.sc-a.sc);return{items,sug:sug.slice(0,8)}}
+let patMin=null,patMinN=MINS.includes(store.get('patMinN',minN))?store.get('patMinN',minN):minN;const patCache={};
+function patInd(k){if(!cur||!cache[cur.sym])return null;if(k==='N')return patMin&&patMin.sym===cur.sym&&patMin.n===patMinN?patMin.I:null;
+  if(curA&&curA.ok)return curA[k];const F=frames(cache[cur.sym].bars);return withInd(k==='M'?F.M:k==='W'?F.W:F.D)}
+function patGet(k){const I=patInd(k);if(!I||!I.c.length)return null;const key=cur.sym+'|'+k+'|'+(k==='N'?patMinN:'')+'|'+I.c.length+'|'+I.c[I.c.length-1]+'|'+I.b[I.b.length-1].d;
+  if(!patCache[key]){for(const x in patCache)if(x.startsWith(cur.sym+'|'+k+'|'))delete patCache[x];patCache[key]=patAnalyze(I,k)}return patCache[key]}
+async function patLoadMin(){if(!cur)return;const sym=cur.sym,n=patMinN;let m=null;try{m=await loadMinute(cur,n)}catch(e){m=null}
+  if(cur&&cur.sym===sym&&n===patMinN){patMin=m?{sym,n,I:m.I,src:m.src,live:m.live}:{sym,n,I:null,fail:true};renderPat()}}
+let patTab=store.get('patTab','S');
+function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sym])return;
+  const live=cache[cur.sym].live,B=$('#patBody');$('#patSym').textContent=`${cur.name}${cur.name!==cur.sym?' · '+cur.sym:''}${live?'':' · 예시 데이터'}`;
+  document.querySelectorAll('#patTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pt===patTab));
+  if(!patMin||patMin.sym!==cur.sym||patMin.n!==patMinN){patMin={sym:cur.sym,n:patMinN,I:null,loading:true};patLoadMin()}
+  const pc=v=>v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%',pr=v=>v==null?'—':Math.round(v)+'%',cl=v=>v==null?'':v>0?'up':v<0?'down':'muted';
+  const minSel=`<label class="ptmin">분봉 <select id="patMinSel">${MINS.map(x=>`<option value="${x}"${x===patMinN?' selected':''}>${x}분</option>`).join('')}</select></label>`;
+  if(patTab==='S'){const RS={};for(const k of ['M','W','D','N'])RS[k]=patGet(k);const S=patSummary(RS);
+    const byK=k=>S.items.filter(x=>x.k===k);
+    B.innerHTML=`<h3 class="pth">결론 요약</h3>${['M','W','D','N'].map(k=>{const r=RS[k],it=byK(k);
+      if(k==='N'&&!r)return `<div class="ptsum"><span class="pttf">분봉</span><div class="muted">${patMin&&patMin.loading?patMinN+'분봉 받는 중…':patMinN+'분봉 시세를 받지 못했어요'}</div></div>`;
+      if(!r||!r.ok)return `<div class="ptsum"><span class="pttf">${PT_NM[k]}</span><div class="muted">이력 부족</div></div>`;
+      return `<div class="ptsum"><span class="pttf">${k==='N'?patMinN+'분봉':PT_NM[k]}</span><ul>${it.map(x=>`<li>${x.t}</li>`).join('')}</ul></div>`}).join('')}
+      <h3 class="pth">고도화 제안 <small class="muted">제안만 · 전략 반영은 대표님 결정</small></h3>${S.sug.length?`<ol class="pnote ptsug">${S.sug.map(x=>`<li><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t.replace(/→ (.*)$/,'→ <b>$1</b>')}</li>`).join('')}</ol>`:'<p class="muted">평소와 확실히 다른 패턴이 아직 없어요 (표본 5번 이상 · 차이 10%p 이상 기준).</p>'}
+      <ol class="pnote"><li><b>평소</b> = 아무 봉에서나 같은 기간 뒤 결과 · <b>적중</b> = 매수 신호는 상승, 매도 신호는 하락</li><li>과거 통계 · 참고용${live?'':' · 지금은 예시 데이터'}</li></ol>`;return}
+  const k=patTab,r=patGet(k),U=PT.U[k];
+  if(!r){B.innerHTML=k==='N'?`<div class="row between">${minSel}</div><p class="muted">${patMin&&patMin.loading?patMinN+'분봉 받는 중…':patMinN+'분봉 시세를 받지 못했어요'}</p>`:'<p class="muted">데이터 없음</p>';return}
+  if(!r.ok){B.innerHTML=`${k==='N'?minSel:''}<p class="muted">이력이 부족해요 (${r.n}봉)</p>`;return}
+  const H=r.H,hl=H.map(h=>`${h}${U} 뒤`),src=k==='N'?(patMin&&patMin.src||''):(live?cache[cur.sym].source:'예시 데이터');
+  const mx=Math.max(...r.season.map(x=>Math.abs(x.avg||0)),.01);
+  const seasonT=`<table class="pttable"><thead><tr><th class="l">${k==='M'?'달':k==='W'?'주차':k==='D'?'요일':'시각'}</th><th>횟수</th><th>상승 확률</th><th>평균 등락</th><th class="ptbarh"></th></tr></thead><tbody>${r.season.map(x=>{const few=x.n<PT.seasonN[k];return `<tr class="${few?'few':''}"><td class="l">${x.lab}</td><td>${x.n}</td><td class="${x.up>=60?'up':x.up<=40?'down':''}">${pr(x.up)}</td><td class="${cl(x.avg)}">${pc(x.avg)}</td><td class="ptbarh"><span class="ptbar ${x.avg>=0?'p':'m'}" style="width:${(Math.abs(x.avg)/mx*50).toFixed(1)}%"></span></td></tr>`}).join('')}</tbody></table>`;
+  const cellS=x=>x.n?`<td><span class="${x.up>=60?'up':x.up<=40?'down':''}">${pr(x.up)}</span> <small class="${cl(x.avg)}">${pc(x.avg)}</small></td>`:'<td class="muted">—</td>';
+  const strT=`<table class="pttable"><thead><tr><th class="l">상황</th>${hl.map(h=>`<th>${h}<br><small>상승 확률 · 평균</small></th>`).join('')}<th>횟수</th></tr></thead><tbody><tr class="base"><td class="l">평소 (아무 때나)</td>${r.base.map(cellS).join('')}<td>${r.base[1].n}</td></tr>${r.streak.map(x=>`<tr class="${x.r[1].n<PT.minN?'few':''}${x.now?' now':''}"><td class="l">${x.s}연속 ${x.side==='dn'?'하락':'상승'}${x.now?' <b class="ptnow">지금</b>':''}</td>${x.r.map(cellS).join('')}<td>${x.r[1].n}</td></tr>`).join('')}</tbody></table>`;
+  const G={good:['ok','잘 맞음'],bad:['bad','안 맞음'],mid:['muted','보통'],few:['muted','표본 적음']};
+  const sigT=`<table class="pttable"><thead><tr><th class="l">신호</th><th>횟수</th>${hl.map(h=>`<th>${h}<br><small>적중 · 평균</small></th>`).join('')}<th>판정</th></tr></thead><tbody>${r.sig.map(x=>`<tr class="${x.grade==='few'?'few':''}"><td class="l"><span class="ptside ${x.side}">${x.side==='buy'?'매수':'매도'}</span>${x.lab}${x.now?' <b class="ptnow">지금</b>':''}</td><td>${x.cnt}</td>${x.S.map((s2,q)=>s2.n?`<td><span class="${x.edge[q]>=PT.edge?'ok':x.edge[q]<=-PT.edge?'bad':''}">${pr(x.hit[q])}</span> <small class="${cl(s2.avg)}">${pc(s2.avg)}</small></td>`:'<td class="muted">—</td>').join('')}<td class="${G[x.grade][0]}">${G[x.grade][1]}</td></tr>`).join('')}</tbody></table>`;
+  let anT='<p class="muted">이력이 부족해 닮은꼴을 찾지 못했어요.</p>';
+  if(r.analog&&r.analog.list.length){const A=r.analog,Lh=A.L+A.h,all=[...A.cur,...A.list.flatMap(x=>[...x.past,...x.fut])],lo=Math.min(...all),hi=Math.max(...all),X=i=>(i/(Lh-1)*100).toFixed(1),Y=v=>(56-(v-lo)/(hi-lo||1)*52).toFixed(1);
+    const mean=Array.from({length:A.h},(_,t)=>A.list.reduce((s2,x)=>s2+x.fut[t],0)/A.list.length);
+    const ln=(arr,o)=>arr.map((v,i)=>`${X(i+o)},${Y(v)}`).join(' ');
+    anT=`<svg class="ptan" viewBox="0 0 100 60" preserveAspectRatio="none"><line x1="${X(A.L-1)}" x2="${X(A.L-1)}" y1="0" y2="60" class="ptnowl"/>${A.list.map(x=>`<polyline points="${ln([...x.past,...x.fut],0)}" class="ptold"/>`).join('')}<polyline points="${ln([0,...mean],A.L-1)}" class="ptmean"/><polyline points="${ln(A.cur,0)}" class="ptcur"/></svg>
+      <div class="ptleg"><span class="lc">━ 지금 (최근 ${A.L}${U})</span><span class="lo">━ 닮은 과거 구간</span><span class="lm">┅ 그 뒤 평균</span></div>
+      <table class="pttable"><thead><tr><th class="l">닮은 과거 구간</th><th>닮은 정도</th><th>${A.h}${U} 뒤</th></tr></thead><tbody>${A.list.map(x=>`<tr><td class="l">${x.from.slice(0,k==='N'?16:10)} ~ ${x.to.slice(0,k==='N'?16:10)}</td><td>${Math.round(x.sim)}%</td><td class="${cl(x.fwd)}">${pc(x.fwd*100)}</td></tr>`).join('')}<tr class="base"><td class="l">평균 (${A.stat.ups}/${A.stat.n}개 상승)</td><td></td><td class="${cl(A.stat.avg)}">${pc(A.stat.avg)}</td></tr></tbody></table>`}
+  const p=r.pull,pullT=p.cnt?`<div class="ptgrid"><div><small>평소 눌림 (중간값)</small><b class="down">${pc(p.med*100)}</b></div><div><small>깊을 때 (하위 25%)</small><b class="down">${pc(p.deep*100)}</b></div><div><small>가장 깊었을 때</small><b class="down">${pc(p.max*100)}</b></div><div><small>눌림 기간 (중간값)</small><b>${Math.round(p.len)}${U}</b></div><div><small>평소 반등 (중간값)</small><b class="up">${p.reb==null?'—':pc(p.reb*100)}</b></div><div><small>지금 고점 대비</small><b class="${p.cur<=p.med?'ok':''}">${pc(p.cur*100)}</b></div></div>
+    <p class="ptline">분할매수 간격 참고: 1차 <b>${pc(p.med*50)}</b> · 2차 <b>${pc(p.med*100)}</b> · 3차 <b>${pc(p.deep*100)}</b> <small class="muted">(고점 대비 · ${p.cnt}번 눌림 기준 · ${Math.round(p.th*100)}% 이상 되돌림만 셈)</small></p>`:`<p class="muted">${Math.round(p.th*100)}% 이상 눌림이 아직 없어요.</p>`;
+  B.innerHTML=`<div class="row between ptinfo"><small class="muted">${k==='N'?patMinN+'분봉':PT_NM[k]} ${r.n}봉 · ${r.from.slice(0,10)} ~ ${r.to.slice(0,k==='N'?16:10)} · ${src}</small>${k==='N'?minSel:''}</div>
+    <h3 class="pth">① 시기별 패턴 <small class="muted">${k==='M'?'달마다':k==='W'?'그 달의 몇째 주마다':k==='D'?'요일마다':'하루 중 시각마다'} 그 봉 하나의 등락</small></h3>${seasonT}
+    <h3 class="pth">② 연속 하락·상승 뒤</h3>${strT}
+    <h3 class="pth">③ 내 신호 성적표 <small class="muted">신호가 새로 켜진 봉 기준</small></h3>${sigT}
+    <h3 class="pth">④ 닮은꼴 <small class="muted">참고용 · 미래 예측 아님</small></h3>${anT}
+    <h3 class="pth">⑤ 눌림·반등 폭</h3>${pullT}
+    <ol class="pnote"><li><b>적중</b> = 매수 신호 뒤 상승 · 매도 신호 뒤 하락 · <b>잘 맞음/안 맞음</b> = ${hl[1]} 적중이 평소보다 10%p 이상 높음/낮음 (5번 이상)</li><li>흐린 줄 = 표본 적음</li></ol>`}
+document.addEventListener('change',e=>{if(e.target.id==='patMinSel'){patMinN=+e.target.value;store.set('patMinN',patMinN);renderPat()}});
+(()=>{const P=$('#patPanel'),fab=$('#patFab');if(!P)return;const W=store.get('patWin',{open:false,x:null,y:null,w:760,h:640});
+  const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||760)),h=Math.max(260,Math.min(vh-16,W.h||640));P.style.width=w+'px';P.style.height=h+'px';
+    let x=W.x??vw-w-16,y=W.y??Math.max(8,(vh-h)/2);x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-60,y));P.style.left=x+'px';P.style.top=y+'px';return[x,y]};
+  const setOpen=o=>{W.open=o;P.hidden=!o;fab.setAttribute('aria-pressed',String(o));if(o){clamp();renderPat();P.focus({preventScroll:true})}store.set('patWin',W)};
+  fab.addEventListener('click',()=>setOpen(P.hidden));$('#patClose').addEventListener('click',()=>setOpen(false));
+  $('#patTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(!b)return;patTab=b.dataset.pt;store.set('patTab',patTab);renderPat();$('#patBody').scrollTop=0});
+  const Hd=$('#patHead');let dr=null;
+  Hd.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=P.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top};Hd.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault()});
+  Hd.addEventListener('pointermove',e=>{if(!dr)return;W.x=e.clientX-dr.dx;W.y=e.clientY-dr.dy;[W.x,W.y]=clamp()});
+  const end=()=>{if(!dr)return;dr=null;P.classList.remove('drag');store.set('patWin',W)};Hd.addEventListener('pointerup',end);Hd.addEventListener('pointercancel',end);
+  const Z=$('#patRz');let rz=null;
+  Z.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=P.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height};Z.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault();e.stopPropagation()});
+  Z.addEventListener('pointermove',e=>{if(!rz)return;W.w=Math.round(rz.w+e.clientX-rz.x);W.h=Math.round(rz.h+e.clientY-rz.y);clamp()});
+  const rend=()=>{if(!rz)return;rz=null;P.classList.remove('drag');store.set('patWin',W)};Z.addEventListener('pointerup',rend);Z.addEventListener('pointercancel',rend);
+  Z.addEventListener('dblclick',()=>{W.w=760;W.h=640;clamp();store.set('patWin',W)});
+  addEventListener('resize',()=>{if(!P.hidden)clamp()});
+  setOpen(!!W.open)})();
 
 /* ---------- telegram daily alert ---------- */
 const api=(path,body)=>fetch(path,body===undefined?{}:{method:'POST',headers:{'X-GNI':'1','Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const t=await r.text();let j={};try{j=JSON.parse(t)}catch(e){j={error:t}}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});

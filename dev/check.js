@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),news:()=>{for(const k in newsCache)delete newsCache[k];return renderNews()},setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -601,6 +601,51 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (now !== 'AAPL') return '클릭해도 시세조회 안 됨: ' + now;
     await page.click('[data-collapse="ar"]'); const hid = await page.$eval('#arGrid', e => e.hidden); await page.click('[data-collapse="ar"]');
     return hid ? true : '간략히 안 됨';
+  });
+
+  // 6-23c. 패턴분석 창: 시기별 · 연속 하락·상승 · 신호 성적표 · 닮은꼴 · 눌림 폭 + 결론 요약 (예시 데이터 + 계산 확인용 가상 시세)
+  await check('패턴분석 · 계산', async () => {
+    return await page.evaluate(() => {
+      const mk = (cs, d0) => cs.map((c, i) => { const d = new Date(d0); d.setMonth(d.getMonth() + i); const s = d.toISOString().slice(0, 10); return { d: s, o: c, h: c * 1.01, l: c * .99, c, v: 1 }; });
+      // 1월만 +5%, 나머지 달 -1% (10년)
+      const cs = [100]; for (let i = 1; i < 120; i++) { const m = (i % 12); cs.push(cs[i - 1] * (m === 0 ? 1.05 : .99)); }
+      const r = __t.patAnalyze(mk(cs, '2016-01-15'), 'M'); if (!r.ok) return '분석 안 됨';
+      const jan = r.season.find(x => x.lab === '1월'), feb = r.season.find(x => x.lab === '2월');
+      if (!jan || jan.up !== 100 || Math.abs(jan.avg - 5) > .01) return '시기별(1월) 계산 이상 ' + JSON.stringify(jan);
+      if (!feb || feb.up !== 0 || Math.abs(feb.avg + 1) > .01) return '시기별(2월) 계산 이상';
+      // 11번 연속 하락 → 1월 상승: 11연속 하락은 5까지만 표시, 5연속 하락 뒤 다음 봉은 항상 하락(6번째)
+      const s5 = r.streak.find(x => x.side === 'dn' && x.s === 5); if (!s5 || s5.r[0].up !== 0) return '연속 하락 계산 이상';
+      if (r.sig.length !== 12 || r.sig.filter(x => x.side === 'buy').length !== 6) return '신호 성적표 줄 수 이상';
+      // 눌림: 100→110→99(-10%)→120→96(-20%)→130 (일봉 6% 기준)
+      const path = [100, 105, 110, 104, 99, 105, 112, 120, 110, 96, 104, 115, 130], ds = []; for (const v of path) for (let k = 0; k < 5; k++) ds.push(v);
+      const day = (cs2) => cs2.map((c, i) => { const d = new Date('2020-01-01'); d.setDate(d.getDate() + i); return { d: d.toISOString().slice(0, 10), o: c, h: c, l: c, c, v: 1 }; });
+      const p = __t.patAnalyze(day(ds), 'D').pull; if (p.cnt !== 2 || Math.abs(p.med * 100 + 15) > .01 || Math.abs(p.max * 100 + 20) > .01) return '눌림 폭 계산 이상 ' + JSON.stringify(p);
+      const S = __t.patSummary({ M: r }); if (!S.items.some(x => /1월/.test(x.t))) return '결론 요약에 강한 달이 없음';
+      if (!S.sug.some(x => /1월/.test(x.t))) return '고도화 제안에 강한 달이 없음';
+      return true;
+    });
+  });
+  await check('패턴분석 · 창', async () => {
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    const errs = []; const h = e => errs.push(e.message); page.on('pageerror', h);
+    if (!(await page.$eval('#patPanel', e => e.hidden))) await page.click('#patClose');
+    await page.click('#patFab'); await page.waitForTimeout(300);
+    if (await page.$eval('#patPanel', e => e.hidden)) return '창이 안 열림';
+    await page.click('#patTabs [data-pt="S"]'); await page.waitForTimeout(800);
+    const sum = await page.$$eval('#patBody .ptsum', a => a.length); if (sum !== 4) return `결론 요약 칸 ${sum}개 (기대 4)`;
+    if (!/고도화 제안/.test(await page.textContent('#patBody'))) return '고도화 제안 없음';
+    for (const t of ['M', 'W', 'D', 'N']) {
+      await page.click(`#patTabs [data-pt="${t}"]`); await page.waitForTimeout(t === 'N' ? 1500 : 300);
+      const r = await page.evaluate(() => ({ tb: document.querySelectorAll('#patBody .pttable').length, sig: [...document.querySelectorAll('#patBody .pttable')][2]?.querySelectorAll('tbody tr').length, an: !!document.querySelector('#patBody .ptan'), txt: document.querySelector('#patBody').textContent }));
+      if (r.tb < 4 || r.sig !== 12) return `${t}: 표 ${r.tb}개 · 신호 ${r.sig}줄`;
+      if (!/예시 데이터/.test(r.txt + await page.textContent('#patSym'))) return `${t}: 예시 데이터 표시 없음`;
+    }
+    await page.selectOption('#patMinSel', '120'); await page.waitForTimeout(1500);
+    if (!/120분봉/.test(await page.textContent('#patBody'))) return '분봉 길이 바꾸기 안 됨';
+    await page.selectOption('#patMinSel', '60'); await page.click('#patTabs [data-pt="S"]');
+    await page.click('#patClose'); page.off('pageerror', h);
+    if (!(await page.$eval('#patPanel', e => e.hidden))) return '닫기 안 됨';
+    return errs.length ? '오류: ' + errs[0] : true;
   });
 
   // 6-24. 관련 뉴스: 구글(한·영)·야후·네이버 기사 목록 + 영문 제목 한국어 번역 (가짜 응답으로 점검)
