@@ -1637,6 +1637,7 @@ function renderSubOne(box,mainDv){
   }
   for(const[s,col]of series){x.strokeStyle=col;x.lineWidth=sub==='MACD'?1.7:1.5;x.beginPath();let st=false;for(let i=off;i<I.b.length;i++){if(s[i]==null)continue;st?x.lineTo(X(i),Y(s[i])):x.moveTo(X(i),Y(s[i]));st=true}x.stroke()}
   const dv=HID.has('dv')?[]:findDiv(I,off,sub);if(mainDv)geo.dv=dv;drawDiv(dv,Y,box,mainDv);
+  {const PE=pullEv(),sv0=box.querySelector('.dvs');if(PE)for(const i of PE.ev){if(i<off||i>=I.b.length)continue;const l=document.createElementNS('http://www.w3.org/2000/svg','line');for(const[a,v]of Object.entries({class:'pullv',x1:X(i),x2:X(i),y1:0,y2:h,stroke:css('--neon-buy'),'stroke-width':1.5,opacity:.85}))l.setAttribute(a,v);sv0.appendChild(l)}} /* 눌림 세로선을 보조 차트까지 이어서 */
   {const sv=box.querySelector('.dvs'),NS='http://www.w3.org/2000/svg',col=css('--neon-cur');const own=new Set((subFix[sub]||[]).map(f=>f.d));for(const d of new Set([...meas.map(q=>q.d),...Object.values(subFix).flat().map(f=>f.d)]))if(!own.has(d)){const i=measIdx(d);if(i<off||i>=I.b.length)continue;const l=document.createElementNS(NS,'line');for(const[k2,v2]of Object.entries({x1:X(i),y1:0,x2:X(i),y2:h,stroke:col,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);sv.appendChild(l)} /* 다른 차트에서 고정한 세로선도 이어서 */
     for(const f of subFix[sub]||[]){const i=measIdx(f.d);if(i<off||i>=I.b.length)continue;const xx=X(i),yy=Y(f.v); /* 보조 차트 클릭 고정선 */
     for(const[a1,b1,a2,b2]of[[0,yy,w,yy],[xx,0,xx,h]]){const l=document.createElementNS(NS,'line');for(const[k2,v2]of Object.entries({x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);sv.appendChild(l)}
@@ -2332,10 +2333,10 @@ function patTradeBT(I){const c=I.c,b=I.b,n=c.length,H=5,SG=ptSignals(I,'D'),cost
   return{rows,eq:eqAll-1,bh:bhAll-1}}
 /* 상승추세 눌림 백테스트 (대표님 요청 2026-11-15): 일·주·월봉별 신호 뒤 상승 확률·평균·물림 · 평소·하방 터치만과 비교 */
 let pbKey='',pullCache={};
-function drawPull(){const ov=$('#ov');if(!ov)return;ov.querySelectorAll('.pullv').forEach(e=>e.remove());if(!geo||!cur||HID.has('pull')||tf==='N')return;
-  const I=geo.I,k=cur.sym+'|'+tf+'|'+I.c.length+'|'+I.c[I.c.length-1];
-  if(!pullCache[k]){pullCache={};const r=pullStats(I,{D:250,W:156,M:120}[tf],[1]);pullCache[k]={ev:r.pull.ev,lo:r.lo}}
-  const NS='http://www.w3.org/2000/svg';const PC=pullCache[k],col=css('--neon-buy'),mk=(tag,at,tip)=>{const e=document.createElementNS(NS,tag);for(const[a,v]of Object.entries(at))e.setAttribute(a,v);if(tip){const t=document.createElementNS(NS,'title');t.textContent=tip;e.appendChild(t)}ov.appendChild(e);return e};
+function pullEv(){if(!geo||!cur||HID.has('pull')||tf==='N')return null;const I=geo.I,k=cur.sym+'|'+tf+'|'+I.c.length+'|'+I.c[I.c.length-1];
+  if(!pullCache[k]){pullCache={};const r=pullStats(I,{D:250,W:156,M:120}[tf],[1]);pullCache[k]={ev:r.pull.ev,lo:r.lo}}return pullCache[k]}
+function drawPull(){const ov=$('#ov');if(!ov)return;ov.querySelectorAll('.pullv').forEach(e=>e.remove());const PC=pullEv();if(!PC)return;const I=geo.I;
+  const NS='http://www.w3.org/2000/svg';const col=css('--neon-buy'),mk=(tag,at,tip)=>{const e=document.createElementNS(NS,tag);for(const[a,v]of Object.entries(at))e.setAttribute(a,v);if(tip){const t=document.createElementNS(NS,'title');t.textContent=tip;e.appendChild(t)}ov.appendChild(e);return e};
   for(const i of PC.ev){if(i<geo.off||i>=I.b.length)continue;const x=geo.X(i),lo=PC.lo[i],tip=`상승추세 눌림 ${I.b[i].d} · 그날 기준 하방 ${fmtPx(lo,cur.market)} · 종가 ${fmtPx(I.c[i],cur.market)} (차트 띠는 지금 보이는 전체 기간으로 다시 그려 위치가 다를 수 있음)`;
     mk('line',{class:'pullv',x1:x,x2:x,y1:geo.T,y2:geo.T+geo.ph,stroke:col,'stroke-width':1.5,opacity:.85},tip);
     if(lo!=null){const y=geo.Y(lo);if(y>=geo.T&&y<=geo.T+geo.ph)mk('line',{class:'pullv pullt',x1:x-8,x2:x+8,y1:y,y2:y,stroke:col,'stroke-width':3},tip)}}} /* 상승추세 눌림 신호 봉에 네온 그린 세로선 (2026-11-15) */
