@@ -311,7 +311,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (g !== '봉,신호,가격,선,추세,예상·환율') return '묶음: ' + g;
     if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
     if (!document.querySelector('#chartLegend [data-lg="psar"]')) return 'PSAR 범례 없음';
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 19) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 20) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
@@ -540,7 +540,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#bkTabs [data-g="bt"]');
     const g = ['일봉', '주봉', '월봉'].every(k => r.rows.some(t => t.startsWith(k)));
     if (!g || !r.rows.some(t => t.startsWith('눌림 매수')) || !r.rows.some(t => t.startsWith('평소'))) return '표 이상: ' + r.rows.slice(0, 4).join(' / ');
-    return r.ck ? true : '체크리스트 줄 없음';
+    if (!r.ck) return '체크리스트 줄 없음';
+    const av = await page.$eval('#pbTable .pbavg', e => getComputedStyle(e).color); if (av !== 'rgb(57, 255, 136)') return '평균 수익 색 ' + av;
+    await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(200);
+    const pv = await page.evaluate(() => [...document.querySelectorAll('#ov line.pullv')].map(l => l.getAttribute('stroke')));
+    if (!pv.length || pv.some(c => !/#39ff88/i.test(c))) return '차트 눌림 세로선 이상: ' + pv.slice(0, 2).join(',');
+    await page.click('#chartLegend [data-lg="pull"]'); const off = await page.$$eval('#ov line.pullv', a => a.length); await page.click('#chartLegend [data-lg="pull"]');
+    return off === 0 ? true : '범례로 꺼도 세로선이 남음';
   });
 
   // 6-19e. 백테스트 · 패턴분석 매매 연도별 (그 해 전까지 데이터로 고른 신호만)
