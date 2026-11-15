@@ -544,6 +544,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const av = await page.$eval('#pbTable .pbavg', e => getComputedStyle(e).color); if (av !== 'rgb(57, 255, 136)') return '평균 수익 색 ' + av;
     await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(200);
     const pv = await page.evaluate(() => [...document.querySelectorAll('#ov line.pullv')].map(l => l.getAttribute('stroke')));
+    if (!(await page.$$eval('#ov line.pullt', a => a.length))) return '그날 기준 하방 눈금 없음';
     if (!pv.length || pv.some(c => !/#39ff88/i.test(c))) return '차트 눌림 세로선 이상: ' + pv.slice(0, 2).join(',');
     await page.click('#chartLegend [data-lg="pull"]'); const off = await page.$$eval('#ov line.pullv', a => a.length); await page.click('#chartLegend [data-lg="pull"]');
     return off === 0 ? true : '범례로 꺼도 세로선이 남음';

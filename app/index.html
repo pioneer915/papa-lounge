@@ -2334,12 +2334,15 @@ function patTradeBT(I){const c=I.c,b=I.b,n=c.length,H=5,SG=ptSignals(I,'D'),cost
 let pbKey='',pullCache={};
 function drawPull(){const ov=$('#ov');if(!ov)return;ov.querySelectorAll('.pullv').forEach(e=>e.remove());if(!geo||!cur||HID.has('pull')||tf==='N')return;
   const I=geo.I,k=cur.sym+'|'+tf+'|'+I.c.length+'|'+I.c[I.c.length-1];
-  if(!pullCache[k]){pullCache={};pullCache[k]=pullStats(I,{D:250,W:156,M:120}[tf],[1]).pull.ev}
-  const NS='http://www.w3.org/2000/svg';for(const i of pullCache[k]){if(i<geo.off||i>=I.b.length)continue;const l=document.createElementNS(NS,'line');for(const[a,v]of Object.entries({class:'pullv',x1:geo.X(i),x2:geo.X(i),y1:geo.T,y2:geo.T+geo.ph,stroke:css('--neon-buy'),'stroke-width':1.5,opacity:.85}))l.setAttribute(a,v);const t=document.createElementNS(NS,'title');t.textContent=`상승추세 눌림 ${I.b[i].d}`;l.appendChild(t);ov.appendChild(l)}} /* 상승추세 눌림 신호 봉에 네온 그린 세로선 (2026-11-15) */
+  if(!pullCache[k]){pullCache={};const r=pullStats(I,{D:250,W:156,M:120}[tf],[1]);pullCache[k]={ev:r.pull.ev,lo:r.lo}}
+  const NS='http://www.w3.org/2000/svg';const PC=pullCache[k],col=css('--neon-buy'),mk=(tag,at,tip)=>{const e=document.createElementNS(NS,tag);for(const[a,v]of Object.entries(at))e.setAttribute(a,v);if(tip){const t=document.createElementNS(NS,'title');t.textContent=tip;e.appendChild(t)}ov.appendChild(e);return e};
+  for(const i of PC.ev){if(i<geo.off||i>=I.b.length)continue;const x=geo.X(i),lo=PC.lo[i],tip=`상승추세 눌림 ${I.b[i].d} · 그날 기준 하방 ${fmtPx(lo,cur.market)} · 종가 ${fmtPx(I.c[i],cur.market)} (차트 띠는 지금 보이는 전체 기간으로 다시 그려 위치가 다를 수 있음)`;
+    mk('line',{class:'pullv',x1:x,x2:x,y1:geo.T,y2:geo.T+geo.ph,stroke:col,'stroke-width':1.5,opacity:.85},tip);
+    if(lo!=null){const y=geo.Y(lo);if(y>=geo.T&&y<=geo.T+geo.ph)mk('line',{class:'pullv pullt',x1:x-8,x2:x+8,y1:y,y2:y,stroke:col,'stroke-width':3},tip)}}} /* 상승추세 눌림 신호 봉에 네온 그린 세로선 (2026-11-15) */
 function pullStats(I,n,H){const c=I.c,N=c.length,cb={},lo=[],mid=[];for(let i=30;i<N;i++){const z=causalBand(c,i-1,n,c[i],cb);if(z){lo[i]=z.lo;mid[i]=z.mid}}
   const touch=i=>lo[i]!=null&&c[i]<=lo[i]*1.01,pull=i=>touch(i)&&mid[i-1]!=null&&mid[i]>mid[i-1];
   const st=(fn,all)=>{const ev=[];for(let i=31;i<N;i++)if(fn(i)&&(all||!fn(i-1)))ev.push(i);return{ev,h:H.map(h=>{const rr=[],dd=[];for(const i of ev)if(i+h<N){rr.push(c[i+h]/c[i]-1);let m=0;for(let q=i+1;q<=i+h;q++)m=Math.min(m,c[q]/c[i]-1);dd.push(m)}const k=rr.length;return k?{n:k,win:rr.filter(x=>x>0).length/k*100,avg:rr.reduce((a,x)=>a+x,0)/k*100,dd:dd.reduce((a,x)=>a+x,0)/k*100}:{n:0}})}};
-  const P=st(pull);return{H,pull:P,touch:st(touch),base:st(()=>true,true),last:P.ev.slice(-3).map(i=>I.b[i].d),now:pull(N-1)}}
+  const P=st(pull);return{H,lo,pull:P,touch:st(touch),base:st(()=>true,true),last:P.ev.slice(-3).map(i=>I.b[i].d),now:pull(N-1)}}
 function renderPullBT(){const el=$('#pbTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
   const key=cur.sym+'|'+A.D.c.length+'|'+A.D.c[A.D.c.length-1];if(key===pbKey)return;pbKey=key;
   const pc=v=>(v>=0?'+':'')+v.toFixed(1)+'%',cell=x=>x.n?`<td class="num">${Math.round(x.win)}% <small class="pbavg">${pc(x.avg)}</small> <small class="muted">물림 ${pc(x.dd)}</small></td>`:'<td class="muted">—</td>';
