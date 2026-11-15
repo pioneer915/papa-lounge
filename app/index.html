@@ -58,7 +58,9 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .gbody{display:grid;gap:10px;min-width:0} .gtabs{justify-self:start;flex-wrap:wrap} .gpane{display:grid;gap:10px;min-width:0} .gpane[hidden]{display:none}
 .gstack .gpane+.gpane{border-top:1px dashed var(--line);padding-top:10px} .gsub{font-size:12.5px;font-weight:700;color:var(--ink);margin:0}
 .gtabs button.tblink{color:var(--neon-buy);animation:gniBlink 2.2s ease-in-out infinite} .noblink .gtabs button.tblink{animation:none!important}
-.ptsug li{color:var(--ink)}
+.ptsug li{color:var(--ink)} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
+.ptd{border-top:1px solid var(--line);padding:6px 0} .ptd>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--neon-buy);list-style-position:inside} .ptd>summary small{font-weight:400;margin-left:6px} .ptd[open]>summary{margin-bottom:6px}
+.ptfoot{font-size:11px;color:var(--muted);margin:8px 0 0} .ptnone{margin:0 0 4px;font-size:12.5px}
 #fgMiniBox{cursor:pointer;border-radius:6px} #fgMiniBox:hover b,#fgMiniBox[aria-expanded="true"] b{color:var(--neon-buy)} #fgMiniBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
 .fgpop{position:fixed;z-index:63;width:min(320px,calc(100vw - 16px));display:grid;gap:8px;border-color:var(--neon-buy);padding:12px} .fgpop .gauge{justify-self:center} .ptsug .pttf{margin-right:4px} .ptinfo{margin-bottom:2px} .ptmin{font-size:12px;color:var(--muted)} .ptmin select{margin-left:4px}
 @media (max-width:560px){.ptgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pttable .ptbarh{display:none}}
@@ -2417,12 +2419,14 @@ function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sy
   if(patTab==='S'){const RS={};for(const k of ['M','W','D','N'])RS[k]=patGet(k);const S=patSummary(RS);
     const byK=k=>S.items.filter(x=>x.k===k);
     const AL=patAlerts();
-    B.innerHTML=`<h3 class="pth">⚡ 지금 특이점 <small class="muted">평소와 10%p 이상 다르고 지금 해당되는 것</small></h3>${AL.length?`<ul class="ptalert">${AL.map(x=>`<li class="ptblink"><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t}</li>`).join('')}</ul>`:'<p class="muted">지금은 평소와 다른 특이점이 없어요.</p>'}<h3 class="pth">결론 요약</h3>${['M','W','D','N'].map(k=>{const r=RS[k],it=byK(k);
+    const SUG=S.sug.slice(0,5);
+    B.innerHTML=`<h3 class="pth">⚡ 지금 특이점</h3>${AL.length?`<ul class="ptalert">${AL.map(x=>`<li class="ptblink"><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t}</li>`).join('')}</ul>`:'<p class="muted ptnone">없음 — 지금은 평소와 다른 점이 없어요.</p>'}
+      <h3 class="pth">핵심 정리 <small class="muted">고도화 제안 · 평소와 확실히 다른 것만</small></h3>${SUG.length?`<ol class="pnote ptsug">${SUG.map(x=>`<li><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t.replace(/→ (.*)$/,'→ <b>$1</b>')}</li>`).join('')}</ol>`:'<p class="muted ptnone">평소와 확실히 다른 패턴이 아직 없어요.</p>'}
+      <details class="ptd"><summary>봉별 요약 자세히</summary>${['M','W','D','N'].map(k=>{const r=RS[k],it=byK(k);
       if(k==='N'&&!r)return `<div class="ptsum"><span class="pttf">분봉</span><div class="muted">${patMin&&patMin.loading?patMinN+'분봉 받는 중…':patMinN+'분봉 시세를 받지 못했어요'}</div></div>`;
       if(!r||!r.ok)return `<div class="ptsum"><span class="pttf">${PT_NM[k]}</span><div class="muted">이력 부족</div></div>`;
-      return `<div class="ptsum"><span class="pttf">${k==='N'?patMinN+'분봉':PT_NM[k]}</span><ul>${it.map(x=>`<li>${x.t}</li>`).join('')}</ul></div>`}).join('')}
-      <h3 class="pth">고도화 제안 <small class="muted">제안만 · 전략 반영은 대표님 결정</small></h3>${S.sug.length?`<ol class="pnote ptsug">${S.sug.map(x=>`<li><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t.replace(/→ (.*)$/,'→ <b>$1</b>')}</li>`).join('')}</ol>`:'<p class="muted">평소와 확실히 다른 패턴이 아직 없어요 (표본 5번 이상 · 차이 10%p 이상 기준).</p>'}
-      <ol class="pnote"><li><b>평소</b> = 아무 봉에서나 같은 기간 뒤 결과 · <b>적중</b> = 매수 신호는 상승, 매도 신호는 하락</li><li>과거 통계 · 참고용${live?'':' · 지금은 예시 데이터'}</li></ol>`;return}
+      return `<div class="ptsum"><span class="pttf">${k==='N'?patMinN+'분봉':PT_NM[k]}</span><ul>${it.map(x=>`<li>${x.t}</li>`).join('')}</ul></div>`}).join('')}</details>
+      <p class="ptfoot">과거 통계 · 참고용 · 전략 반영은 대표님 결정${live?'':' · 지금은 예시 데이터'}</p>`;return}
   const k=patTab,r=patGet(k),U=PT.U[k];
   if(!r){B.innerHTML=k==='N'?`<div class="row between">${minSel}</div><p class="muted">${patMin&&patMin.loading?patMinN+'분봉 받는 중…':patMinN+'분봉 시세를 받지 못했어요'}</p>`:'<p class="muted">데이터 없음</p>';return}
   if(!r.ok){B.innerHTML=`${k==='N'?minSel:''}<p class="muted">이력이 부족해요 (${r.n}봉)</p>`;return}
@@ -2444,12 +2448,13 @@ function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sy
     <p class="ptline">분할매수 간격 참고: 1차 <b>${pc(p.med*50)}</b> · 2차 <b>${pc(p.med*100)}</b> · 3차 <b>${pc(p.deep*100)}</b> <small class="muted">(고점 대비 · ${p.cnt}번 눌림 기준 · ${Math.round(p.th*100)}% 이상 되돌림만 셈)</small></p>`:`<p class="muted">${Math.round(p.th*100)}% 이상 눌림이 아직 없어요.</p>`;
   B.innerHTML=`<div class="row between ptinfo"><small class="muted">${k==='N'?patMinN+'분봉':PT_NM[k]} ${r.n}봉 · ${r.from.slice(0,10)} ~ ${r.to.slice(0,k==='N'?16:10)} · ${src}</small>${k==='N'?minSel:''}</div>
     ${FL.size?`<ul class="ptalert">${[...FL.values()].map(t=>`<li class="ptblink">⚡ ${t}</li>`).join('')}</ul>`:''}
-    <h3 class="pth">① 시기별 패턴 <small class="muted">${k==='M'?'달마다':k==='W'?'그 달의 몇째 주마다':k==='D'?'요일마다':'하루 중 시각마다'} 그 봉 하나의 등락</small></h3>${seasonT}
-    <h3 class="pth">② 연속 하락·상승 뒤</h3>${strT}
-    <h3 class="pth">③ 내 신호 성적표 <small class="muted">신호가 새로 켜진 봉 기준</small></h3>${sigT}
-    <h3 class="pth">④ 닮은꼴 <small class="muted">참고용 · 미래 예측 아님</small></h3>${anT}
-    <h3 class="pth">⑤ 눌림·반등 폭</h3>${pullT}
-    <ol class="pnote"><li><b>적중</b> = 매수 신호 뒤 상승 · 매도 신호 뒤 하락 · <b>잘 맞음/안 맞음</b> = ${hl[1]} 적중이 평소보다 10%p 이상 높음/낮음 (5번 이상)</li><li>흐린 줄 = 표본 적음</li></ol>`}
+    <h3 class="pth">핵심</h3><ul class="ptkey">${patSummary({[k]:r}).items.map(x=>`<li>${x.t}</li>`).join('')}</ul>
+    <details class="ptd"><summary>① 시기별 패턴 <small class="muted">${k==='M'?'달':k==='W'?'주차':k==='D'?'요일':'시각'}마다</small></summary>${seasonT}</details>
+    <details class="ptd"><summary>② 연속 하락·상승 뒤</summary>${strT}</details>
+    <details class="ptd"><summary>③ 내 신호 성적표 <small class="muted">적중 = 매수 뒤 상승·매도 뒤 하락 · ${hl[1]} 기준</small></summary>${sigT}</details>
+    <details class="ptd"><summary>④ 닮은꼴 <small class="muted">참고용</small></summary>${anT}</details>
+    <details class="ptd"><summary>⑤ 눌림·반등 폭</summary>${pullT}</details>
+    <p class="ptfoot">눌러서 펼치기 · 흐린 줄 = 표본 적음 · 잘 맞음/안 맞음 = 5번 이상 · 평소보다 10%p 이상</p>`}
 document.addEventListener('change',e=>{if(e.target.id==='patMinSel'){patMinN=+e.target.value;store.set('patMinN',patMinN);renderPat()}});
 (()=>{const P=$('#patPanel'),fab=$('#patFab');if(!P)return;const W=store.get('patWin',{open:false,x:null,y:null,w:760,h:640});
   const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||760)),h=Math.max(260,Math.min(vh-16,W.h||640));P.style.width=w+'px';P.style.height=h+'px';
