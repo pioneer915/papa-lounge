@@ -980,7 +980,7 @@ function runStrategy(F,from,fresh,O){
   const wIdx=[],mIdx=[];let wj=-1,mj=-1;
   for(let i=0;i<n;i++){const mon=ymd(mondayOf(D.b[i].d)),mo=D.b[i].d.slice(0,7);while(wj+1<W.b.length&&W.b[wj+1].k<mon)wj++;while(mj+1<M.b.length&&M.b[mj+1].k<mo)mj++;wIdx[i]=wj;mIdx[i]=mj}
   const TIER=[.5,.8,1]; // 바닥 반등 분할 진입 누적 비중 50% → 80% → 100%
-  const cbW={},cbM={},tbW={up:[],lo:[]},tbM={up:[],lo:[]};let upEp=0;
+  const cbW={},cbM={},tbW={up:[],lo:[],mid:[]},tbM={up:[],lo:[]};let upEp=0;
   let pkEp=false,tpEp=false,cyc=0,pos=0,lock=false,eq=1,pk=1,mdd=0,bh=1,bpk=1,bmdd=0,trades=0,expo=0,days=0,start=-1,lastW=-1;const done={},curve=[],log=[];let today=null,pS=-1;
   const dh=D.macd.h,wh=W.macd.h,mh=M.macd.h,wMin=rollMin(wh,OS.W.n),mMin=rollMin(mh,OS.M.n),wMax=rollMax(wh,OS.W.n);
   for(let i=2;i<n;i++){
@@ -1008,7 +1008,7 @@ function runStrategy(F,from,fresh,O){
     const confirm=gD&&!wTop&&dR>D.rsi[i-1]&&D.c[i]>D.c[i-1]; // 이평선 눌림 매수: 일봉 0선 아래 상승 + 주봉 고점 둔화 아님 + RSI·종가 상승
     const once=k=>{if(done[k]===w)return false;done[k]=w;return true};
     const bW=causalBand(W.c,w,TB.W.n,D.c[i],cbW),bM=causalBand(M.c,m,TB.M.n,D.c[i],cbM);
-    tbW.up[i]=bW?bW.up:null;tbW.lo[i]=bW?bW.lo:null;tbM.up[i]=bM?bM.up:null;tbM.lo[i]=bM?bM.lo:null;
+    tbW.up[i]=bW?bW.up:null;tbW.lo[i]=bW?bW.lo:null;tbW.mid[i]=bW?bW.mid:null;tbM.up[i]=bM?bM.up:null;tbM.lo[i]=bM?bM.lo:null;
     const c0=D.c[i],tch=RULE.touch;
     const lowW=!!bW&&c0<bW.lo,lowM=!!bM&&c0<bM.lo,lowTW=!!bW&&!lowW&&c0<=bW.lo*(1+tch),lowTM=!!bM&&!lowM&&c0<=bM.lo*(1+tch),trLow=lowW||lowM||lowTW||lowTM;
     const hiW=!!bW&&c0>bW.up,hiM=!!bM&&c0>bM.up,hiTW=!!bW&&!hiW&&c0>=bW.up*(1-tch),hiTM=!!bM&&!hiM&&c0>=bM.up*(1-tch);
@@ -1060,7 +1060,7 @@ function runStrategy(F,from,fresh,O){
     if(Math.abs(np-pos)>1e-9){if(pS>=0){eq*=1-Math.abs(np-pos)*RULE.cost;trades++}log.push({d:D.b[i].d,act,from:pos,to:np,px:D.c[i]})}
     else if(act)log.push({d:D.b[i].d,act,from:pos,to:np,px:D.c[i]});
     pos=np;
-    if(i===n-1)today={trT:trLow?Math.round(Math.max(trTg,inZone?ltT:0,lt.floor)):0,lowTW,lowTM,hiTW,hiTM,upLv,upSell:O.upSell,mode:O.mode,lowTxt,hiTxt,wMax:wMax[w],act,confirm,stopHit,bW,bM,lowW,lowM,hiW,hiM,trLow,trHigh,z2,z5,lt,ltT,osW,wDeep,mDeep,wMin:wMin[w],mMin:mMin[m],inZone,gD,gW,wTop,gM,hD,hW,hM,dPrev:dh[i-1],mUpD:D.macd.m[i]>D.macd.m[i-1],wPrev:wh[w],mPrev:mh[m],cyc,mState,mUp:hM>mh[m],wRisk,wPeak,takeProfit,wR:W.rsi[w],dR,psarUp:W.ps.bull[w],aboveMa20:W.c[w]>W.ma20[w],mAbove};
+    if(i===n-1)today={pullW:!!bW&&tbW.mid[i-5]!=null&&bW.mid>tbW.mid[i-5]&&D.c[i]<=bW.lo*(1+RULE.touch),trT:trLow?Math.round(Math.max(trTg,inZone?ltT:0,lt.floor)):0,lowTW,lowTM,hiTW,hiTM,upLv,upSell:O.upSell,mode:O.mode,lowTxt,hiTxt,wMax:wMax[w],act,confirm,stopHit,bW,bM,lowW,lowM,hiW,hiM,trLow,trHigh,z2,z5,lt,ltT,osW,wDeep,mDeep,wMin:wMin[w],mMin:mMin[m],inZone,gD,gW,wTop,gM,hD,hW,hM,dPrev:dh[i-1],mUpD:D.macd.m[i]>D.macd.m[i-1],wPrev:wh[w],mPrev:mh[m],cyc,mState,mUp:hM>mh[m],wRisk,wPeak,takeProfit,wR:W.rsi[w],dR,psarUp:W.ps.bull[w],aboveMa20:W.c[w]>W.ma20[w],mAbove};
     if(pS>=0)curve.push({d:D.b[i].d,eq,bh});
   }
   if(start<0||pS<0)return{ok:false};
@@ -1124,6 +1124,7 @@ function analyze(bars){
       d:L5.v==null?'확정 일봉 500개가 쌓이면 표시합니다':`500일선 ${fmtPx(L5.v,mk)} · 현재가 ${fmtPx(D.c[D.c.length-1],mk)} · 오늘 저가 ${fmtPx(D.b[D.b.length-1].l,mk)} · 터치 = 저가가 500일선 +1% 이내, 이탈 = 종가가 500일선 아래 · −5% 2차(+5%) · −10% 3차(+10%) · 매수 비중은 아래 '장기 이평선' 줄의 500일선 ${L5.w}%에 합산(별도 추가 매수 아님) · 500일선 −${RULE.stop500}% 아래 + 월봉 하락 위험이면 손절이 우선${D.c[D.c.length-1]<L5.v*(1-RULE.stop500/100)?' · <b style="color:var(--up)">지금 손절 기준선 아래</b>':''}`},
     {t:'추세전환 하방 터치·이탈 (최우선)',g:'buy',m:T.trLow?(confirm||rec>=T.trT?'on':'wait'):'off',st:T.trLow?(confirm?'strong':'warn'):'idle',v:T.trLow?`${T.lowTxt} · 목표 ${T.trT}% ${rec>=T.trT?'채움 (추가 매수 없음)':confirm?'· 반등 확인 ✓':'· 일봉 반등 대기'}`:'하방 띠에서 떨어져 있음 · 해당 없음',
       d:`현재가 ${fmtPx(D.c[D.c.length-1],cur?cur.market:'US')} · ${bt2(T.bW,'주봉(3년)')} · ${bt2(T.bM,'월봉(10년)')} · 매일 그날까지의 데이터로 다시 계산 · 터치(하한 1% 이내) 주 30%·월 40% · 이탈 주 60%·월 80%·둘 다 100% (일봉 반등 확인 후 주당 +50%p), 이 동안 축소·익절 없음 · 500일선 손절은 항상 우선`,wide:true},
+    {t:'상승추세 눌림 (주봉 곡선 상승 + 하방 터치) · 참고',g:'buy',m:T.pullW?'on':'off',st:T.pullW?'strong':'idle',v:T.pullW?'곡선 상승 중 하방 터치 → 눌림목 매수 참고':'해당 없음',d:'대표님 가설 실제 시세 검증(2026-11-15): QQQ·QLD·SPY 주봉에서 13~26주 뒤 상승 확률이 높고 그 사이 하락 폭이 작음 · 삼성전자 일봉·SOXL은 효과 없거나 반대 · MACD 0선 위 조건은 거의 항상 함께 충족 · 참고 표시(권장 비중에는 반영 안 함)'},
     {t:'추세전환 상방 터치·이탈 (최우선)',g:'sell',m:!T.upSell?'na':T.upLv>0?'on':'off',st:T.upLv?'fail':'idle',v:!T.upSell?'상방 매도 꺼짐':T.upLv>0?`${T.hiTxt} · ${T.upLv===3?'기본 비중까지 매도':T.upLv===2?'절반 익절':'30% 익절'}`:'상방 띠에서 떨어져 있음 · 해당 없음',
       d:`${bt2(T.bW,'주봉(3년)')} · ${bt2(T.bM,'월봉(10년)')} · 터치(상한 1% 이내) 보유분 30% 매도 · 이탈 절반 · 주·월 동시 이탈 → 추세 유지 기본 비중까지 · 같은 구간에서는 단계가 올라갈 때만 추가 매도 · 이 동안 매수 없음`},
     {t:'MACD 역추세 분할 매수',g:'buy',m:!rev?'na':T.hW<T.wPrev?'on':'off',st:'idle',v:!rev?'반등 확인형 사용 중 (역추세 분할형에서만)':T.hW<T.wPrev?`주봉 ${T.hW>0?'양봉 약해짐 → 목표 20%':`음봉 강해짐 → 목표 ${Math.round((.2+.8*Math.min(1,T.wMin<0?T.hW/T.wMin:1))*100)}%`}`:'주봉 히스토그램 상승 중 · 해당 없음',
@@ -2293,9 +2294,9 @@ function ptStat(a){const n=a.length;if(!n)return{n:0,up:null,dn:null,avg:null,up
 function ptFwd(c,i,h){return i+h<c.length&&c[i]>0?c[i+h]/c[i]-1:null}
 function ptQuant(a,q){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),p=(s.length-1)*q,lo=Math.floor(p);return s[lo]+(s[Math.min(s.length-1,lo+1)]-s[lo])*(p-lo)}
 function ptSignals(I,k){const c=I.c,n=c.length;
-  const cb={},up=Array(n).fill(null),lo=Array(n).fill(null);for(let i=30;i<n;i++){const r=causalBand(c,i-1,PT.band[k],c[i],cb);if(r){up[i]=r.up;lo[i]=r.lo}}
+  const cb={},up=Array(n).fill(null),lo=Array(n).fill(null),mid=Array(n).fill(null);for(let i=30;i<n;i++){const r=causalBand(c,i-1,PT.band[k],c[i],cb);if(r){up[i]=r.up;lo[i]=r.lo;mid[i]=r.mid}}
   const m=I.macd.m,s=I.macd.s,h=I.macd.h,R=I.rsi,C=I.cci,ok=v=>v!=null&&isFinite(v);
-  const SG=[['buy','추세전환 하방 터치 (1% 이내)',i=>ok(lo[i])&&c[i]<=lo[i]*1.01],['buy','추세전환 하방 이탈',i=>ok(lo[i])&&c[i]<lo[i]],
+  const SG=[['buy','추세전환 하방 터치 (1% 이내)',i=>ok(lo[i])&&c[i]<=lo[i]*1.01],['buy','추세전환 하방 이탈',i=>ok(lo[i])&&c[i]<lo[i]],['buy','상승추세 눌림 (곡선 상승 + 하방 터치)',i=>ok(lo[i])&&ok(mid[i-1])&&mid[i]>mid[i-1]&&c[i]<=lo[i]*1.01],
     ['buy','MACD 골든크로스',i=>ok(m[i])&&ok(s[i])&&m[i]>s[i]],['buy','MACD 0선 아래 반등',i=>ok(h[i])&&ok(h[i-1])&&h[i]<0&&h[i]>h[i-1]],
     ['buy','RSI 30 이하',i=>ok(R[i])&&R[i]<=30],['buy','CCI -100 아래 → 복귀',i=>ok(C[i])&&ok(C[i-1])&&C[i-1]<-100&&C[i]>=-100],
     ...(k==='D'?(()=>{const a2=sma(c,200),a5=sma(c,500);return[['buy','200일선 터치·이탈 (1% 이내)',i=>ok(a2[i])&&(I.b[i].l<=a2[i]*1.01||c[i]<a2[i])],['buy','500일선 터치·이탈 (1% 이내)',i=>ok(a5[i])&&(I.b[i].l<=a5[i]*1.01||c[i]<a5[i])]]})():[]),

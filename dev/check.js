@@ -48,11 +48,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
 
   // 2. 전략 신호
-  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 13줄 · 매수 첫 줄 500일선)', async () => {
+  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 14줄 · 매수 첫 줄 500일선)', async () => {
     const v = await page.$eval('#verdict', e => e.textContent.trim());
     const n = await page.$$eval('#checks .ckrow', a => a.length), g = await page.$$eval('#checks .ckgrp', a => a.length), c = await page.$$eval('#checks .ckchip', a => a.length);
     const first = await page.$eval('#checks .ckgrp.buy .ckrow .ckt', e => e.textContent);
-    return v && n === 13 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
+    return v && n === 14 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
   });
 
   // 3. 차트 (월·주·일 모두 그려지는지)
@@ -683,7 +683,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       if (!feb || feb.up !== 0 || Math.abs(feb.avg + 1) > .01) return '시기별(2월) 계산 이상';
       // 11번 연속 하락 → 1월 상승: 11연속 하락은 5까지만 표시, 5연속 하락 뒤 다음 봉은 항상 하락(6번째)
       const s5 = r.streak.find(x => x.side === 'dn' && x.s === 5); if (!s5 || s5.r[0].up !== 0) return '연속 하락 계산 이상';
-      if (r.sig.length !== 12 || r.sig.filter(x => x.side === 'buy').length !== 6) return '신호 성적표 줄 수 이상';
+      if (r.sig.length !== 13 || r.sig.filter(x => x.side === 'buy').length !== 7) return '신호 성적표 줄 수 이상';
       // 눌림: 100→110→99(-10%)→120→96(-20%)→130 (일봉 6% 기준)
       const path = [100, 105, 110, 104, 99, 105, 112, 120, 110, 96, 104, 115, 130], ds = []; for (const v of path) for (let k = 0; k < 5; k++) ds.push(v);
       const day = (cs2) => cs2.map((c, i) => { const d = new Date('2020-01-01'); d.setDate(d.getDate() + i); return { d: d.toISOString().slice(0, 10), o: c, h: c, l: c, c, v: 1 }; });
@@ -705,7 +705,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     for (const t of ['M', 'W', 'D', 'N']) {
       await page.click(`#patTabs [data-pt="${t}"]`); await page.waitForTimeout(t === 'N' ? 1500 : 300);
       const r = await page.evaluate(() => ({ tb: document.querySelectorAll('#patBody .pttable').length, sig: [...document.querySelectorAll('#patBody .pttable')][2]?.querySelectorAll('tbody tr').length, an: !!document.querySelector('#patBody .ptan'), txt: document.querySelector('#patBody').textContent }));
-      if (r.tb < 4 || r.sig !== (t === 'D' ? 14 : 12)) return `${t}: 표 ${r.tb}개 · 신호 ${r.sig}줄`;
+      if (r.tb < 4 || r.sig !== (t === 'D' ? 15 : 13)) return `${t}: 표 ${r.tb}개 · 신호 ${r.sig}줄`;
       if (!/예시 데이터/.test(r.txt + await page.textContent('#patSym'))) return `${t}: 예시 데이터 표시 없음`;
     }
     await page.selectOption('#patMinSel', '120'); await page.waitForTimeout(1500);
