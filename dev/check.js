@@ -565,6 +565,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return /(상승|하락) (가속|둔화)/.test(v) ? true : '마우스 값에 상태 없음: ' + v;
   });
 
+  // 6-19j. 자금 흐름 패널: 섹터·테마·규모·국내 순위표 + 회전 지도
+  await check('자금 흐름 · 순위표 · 회전 지도', async () => {
+    await page.waitForFunction(() => document.querySelectorAll('#flBody tr[data-fl-sym]').length > 0, null, { timeout: 15000 }).catch(() => {});
+    const res = {};
+    for (const [k, n] of [['sec', 12], ['thm', 14], ['size', 6], ['kr', 14]]) {
+      await page.click(`#flTabs [data-fl="${k}"]`); await page.waitForTimeout(60);
+      const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#flBody tr[data-fl-sym]').length, dots: document.querySelectorAll('#flBody .fldot').length, sum: (document.querySelector('#flBody .flsum') || {}).textContent || '' }));
+      if (r.rows !== n || r.dots !== n || !/돈이 들어오는 곳/.test(r.sum)) return `${k}: 줄 ${r.rows} · 점 ${r.dots} (기대 ${n})`;
+    }
+    await page.click('#flPer [data-p="w1"]'); const sel = await page.$$eval('#flBody td.flsel', a => a.length); await page.click('#flPer [data-p="m1"]'); await page.click('#flTabs [data-fl="sec"]');
+    if (sel !== 14) return '정렬 기간 표시 이상 ' + sel;
+    return /예시 데이터/.test(await page.textContent('#flSrc')) ? true : '예시 데이터 표시 없음';
+  });
+
   // 6-19e. 백테스트 · 패턴분석 매매 연도별 (그 해 전까지 데이터로 고른 신호만)
   await check('백테스트 · 패턴분석 매매 연도별', async () => {
     await page.click('#bkTabs [data-g="pt"]'); await page.waitForTimeout(300);

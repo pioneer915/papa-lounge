@@ -58,7 +58,16 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .gbody{display:grid;gap:10px;min-width:0} .gtabs{justify-self:start;flex-wrap:wrap} .gpane{display:grid;gap:10px;min-width:0} .gpane[hidden]{display:none}
 .gstack .gpane+.gpane{border-top:1px dashed var(--line);padding-top:10px} .gsub{font-size:12.5px;font-weight:700;color:var(--ink);margin:0}
 .gtabs button.tblink{color:var(--neon-buy);animation:gniBlink 2.2s ease-in-out infinite} .noblink .gtabs button.tblink{animation:none!important}
-.ptsug li{color:var(--ink)} #qSym .qf{white-space:nowrap} #pbTable .pbavg{color:var(--neon-buy);font-weight:700} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
+.ptsug li{color:var(--ink)}
+.flsum{margin:0;font-size:12.5px} .flsum .q1{color:var(--neon-buy)} .flsum .q3{color:var(--neon-red)}
+.flgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)} @media (min-width:1000px){.flgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.fltable{width:100%;border-collapse:collapse;font-size:12.5px} .fltable th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap} .fltable td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap} .fltable .l{text-align:left} .fltable td.num{font-family:var(--f-mono)} .fltable tr[data-fl-sym]{cursor:pointer} .fltable tr[data-fl-sym]:hover td{background:var(--panel2)}
+.fltable td.flsel{font-weight:700} .fltable .flvup{color:var(--neon-buy);font-weight:700} .fltable .flvdn{color:var(--muted)}
+.flq{font-size:10.5px;font-weight:700;padding:0 6px;border-radius:4px;border:1px solid} .flq.q1{color:var(--neon-buy);border-color:var(--neon-buy)} .flq.q2{color:var(--neon-yellow);border-color:var(--neon-yellow)} .flq.q3{color:var(--neon-red);border-color:var(--neon-red)} .flq.q4{color:var(--neon-sell);border-color:var(--neon-sell)}
+.flmapw{position:relative;width:100%;aspect-ratio:1.25/1;max-height:380px;border:1px solid var(--line);border-radius:8px;overflow:hidden} .flmap{position:absolute;inset:0;width:100%;height:100%} .flmap line{stroke:var(--line);stroke-width:.4;vector-effect:non-scaling-stroke}
+.flmap .z1{fill:rgba(57,255,136,.06)} .flmap .z2{fill:rgba(255,225,77,.05)} .flmap .z3{fill:rgba(255,51,85,.06)} .flmap .z4{fill:rgba(47,184,255,.06)}
+.fllab{position:absolute;inset:0;font-size:11px} .fllab>.t1,.fllab>.t2,.fllab>.t3,.fllab>.t4{position:absolute;font-weight:700;font-size:11px;opacity:.8} .fllab .t1{right:6px;top:4px;color:var(--neon-buy)} .fllab .t2{right:6px;bottom:4px;color:var(--neon-yellow)} .fllab .t3{left:6px;bottom:4px;color:var(--neon-red)} .fllab .t4{left:6px;top:4px;color:var(--neon-sell)}
+.fldot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:10.5px;font-weight:700;padding:0 4px;border-radius:3px;background:#03060a;border:1px solid currentColor;line-height:15px} .fldot.q1{color:var(--neon-buy)} .fldot.q2{color:var(--neon-yellow)} .fldot.q3{color:var(--neon-red)} .fldot.q4{color:var(--neon-sell)} #qSym .qf{white-space:nowrap} #pbTable .pbavg{color:var(--neon-buy);font-weight:700} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
 .ptd{border-top:1px solid var(--line);padding:6px 0} .ptd>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--neon-buy);list-style-position:inside} .ptd>summary small{font-weight:400;margin-left:6px} .ptd[open]>summary{margin-bottom:6px}
 .ptfoot{font-size:11px;color:var(--muted);margin:8px 0 0} .ptnone{margin:0 0 4px;font-size:12.5px}
 #fgMiniBox{cursor:pointer;border-radius:6px} #fgMiniBox:hover b,#fgMiniBox[aria-expanded="true"] b{color:var(--neon-buy)} #fgMiniBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
@@ -372,6 +381,15 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <section class="panel mktp" id="arPanel" aria-label="자산 순위 TOP 30">
     <div class="row between"><h2>자산 순위 TOP 30</h2><div class="row"><small class="muted" id="arSrc"></small><button type="button" class="ghost collapse-btn" data-collapse="ar">간략히</button></div></div>
     <div class="argrid" id="arGrid" data-body="ar"></div>
+  </section>
+
+  <section class="panel mktp" id="flPanel" aria-label="자금 흐름">
+    <div class="row between"><h2>자금 흐름</h2><div class="row"><small class="muted" id="flSrc"></small><button type="button" class="ghost collapse-btn" data-collapse="fl">간략히</button></div></div>
+    <div data-body="fl" style="display:grid;gap:8px">
+      <div class="row between" style="gap:8px;flex-wrap:wrap"><div class="tabs" id="flTabs" role="group" aria-label="자금 흐름 구분"><button type="button" data-fl="sec">섹터</button><button type="button" data-fl="thm">테마</button><button type="button" data-fl="size">규모</button><button type="button" data-fl="kr">국내</button></div>
+      <div class="tabs" id="flPer" role="group" aria-label="정렬 기간"><button type="button" data-p="w1">1주</button><button type="button" data-p="m1">1개월</button><button type="button" data-p="m3">3개월</button></div></div>
+      <div id="flBody"></div>
+    </div>
   </section>
 
   <div class="grid-main">
@@ -1246,7 +1264,7 @@ async function query(q,pre){
     if(pxMode==='raw'){const r=await loadSplits(info);if(!r.ok){pxMode='adj';store.set('pxMode','adj');document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px==='adj'))}}
     $('#pxNote').textContent=pxNoteText();
     if(tf==='N')await ensureMinute(true);
-    showExt(null);renderQuote();refreshExt();if(!mkData||(c.live&&!mkData.live))loadMk();if(!arData)loadAR();renderChart();renderStrategy();renderTarget();renderSim();renderPat();patBadge();
+    showExt(null);renderQuote();refreshExt();if(!mkData||(c.live&&!mkData.live))loadMk();if(!arData)loadAR();if(!flData)loadFlow();renderChart();renderStrategy();renderTarget();renderSim();renderPat();patBadge();
     const sample=!c.live;
     $('#srcState').textContent=sample?'예시 데이터':'공개 시세';$('#srcState').className=sample?'':'up';
     $('#srcTime').textContent=(sample?'':c.source+' · ')+c.ts;
@@ -1377,6 +1395,41 @@ function renderFund(){if(!cur)return;const el=$('#qSym'),c=cache[cur.sym];if(!el
   else if(f.op){const ch=f.op.prev?(f.op.v-f.op.prev)/Math.abs(f.op.prev)*100:null,v=f.op.v,cu=f.op.cur==='KRW'?krwK(Math.abs(v)):usdK(Math.abs(v));parts.push(`영업이익 ${v<0?'-':''}${cu} (${f.op.d.slice(0,7)} 분기 · 전분기 대비 ${ch==null?'—':(ch>=0?'+':'')+ch.toFixed(1)+'%'})`)}
   else parts.push('영업이익 —');
   el.innerHTML=parts.map((t,i)=>i?`<span class="qf">${esc(t)}</span>`:esc(t)).join(' · ')}
+/* 자금 흐름 (대표님 요청 2026-11-15): 섹터·테마·규모·국내 대표 ETF의 상대 강도(벤치마크 대비 1주·1개월·3개월)와 거래대금 증가(최근 20일 ÷ 그 전 60일)
+   회전 지도: 가로 = 3개월 상대수익률, 세로 = 최근 1개월 상대수익률 − 그 전 1개월 → 주도(오른쪽 위)·약화(오른쪽 아래)·소외(왼쪽 아래)·회복(왼쪽 위) · 30분마다 · 바탕화면 앱(웹 미리보기는 예시) */
+const FL_G={
+  sec:{nm:'섹터',bench:'SPY',L:[['XLK','기술'],['SMH','반도체'],['XLC','커뮤니케이션'],['XLY','경기소비재'],['XLP','필수소비재'],['XLV','헬스케어'],['XLF','금융'],['XLI','산업재'],['XLE','에너지'],['XLB','소재'],['XLU','유틸리티'],['XLRE','부동산']]},
+  thm:{nm:'테마',bench:'SPY',L:[['BOTZ','로봇·AI'],['SKYY','클라우드'],['IGV','소프트웨어'],['CIBR','사이버보안'],['LIT','2차전지·리튬'],['URA','우라늄·원자력'],['ITA','방산·항공'],['XBI','바이오'],['TAN','태양광'],['ARKK','혁신성장'],['IBIT','비트코인'],['GDX','금광'],['KWEB','중국 인터넷'],['XHB','주택건설']]},
+  size:{nm:'규모',bench:'SPY',L:[['SPY','대형주 S&P500'],['QQQ','나스닥100'],['RSP','S&P500 동일가중'],['MDY','중형주 S&P400'],['IWM','소형주 러셀2000'],['IWC','초소형주']]},
+  kr:{nm:'국내',bench:'^KS11',L:[['091160','KODEX 반도체'],['139260','TIGER 200 IT'],['305720','KODEX 2차전지산업'],['244580','KODEX 바이오'],['449450','PLUS K방산'],['091180','KODEX 자동차'],['091170','KODEX 은행'],['102970','KODEX 증권'],['117460','KODEX 에너지화학'],['117680','KODEX 철강'],['117700','KODEX 건설'],['266360','KODEX K콘텐츠'],['069500','KODEX 200 (대형)'],['229200','KODEX 코스닥150']]}};
+let flData=null,flBusy=false,flTab=store.get('flTab','sec'),flPer=store.get('flPer','m1');
+const flYs=s=>/^\d{6}$/.test(s)?s+'.KS':s;
+async function flSeries(s){if(!PROXY){const r=rng(hash('fl'+s+ymd(new Date()))),c=[],v=[];let p=100,d=(r()-.5)*.004;for(let i=0;i<130;i++){p*=1+d+(r()-.5)*.03;c.push(p);v.push(1e6*(1+r())*(i>100?1+(hash(s)%5)/5:1))}return{c,v,sample:true}}
+  const j=await fetchJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(flYs(s))}?range=6mo&interval=1d`,15000),q=j.chart.result[0].indicators.quote[0],c=[],v=[];
+  q.close.forEach((x,i)=>{if(x!=null&&x>0){c.push(x);v.push(q.volume[i]||0)}});if(c.length<70)throw 0;return{c,v}}
+function flCalc(S,B){const n=S.c.length,ret=(a,k)=>a.length>k?a[a.length-1]/a[a.length-1-k]-1:null,rb=k=>B?ret(B.c,k):0;
+  const r={w1:ret(S.c,5),m1:ret(S.c,21),m3:ret(S.c,63)},rel={w1:r.w1-rb(5),m1:r.m1-rb(21),m3:r.m3-rb(63)};
+  const prevRel=(S.c.length>42&&B&&B.c.length>42?(S.c[n-22]/S.c[n-43]-1)-(B.c[B.c.length-22]/B.c[B.c.length-43]-1):0);
+  const dv=S.c.map((x,i)=>x*S.v[i]),avg=(a,b)=>{const s=dv.slice(a,b).filter(x=>x>0);return s.length?s.reduce((p,x)=>p+x,0)/s.length:null},a20=avg(n-20,n),a60=avg(n-80,n-20);
+  const x=rel.m3*100,y=(rel.m1-prevRel)*100;return{r,rel,vol:a20&&a60?a20/a60:null,x,y,q:x>=0?(y>=0?'주도':'약화'):(y>=0?'회복':'소외')}}
+async function loadFlow(){if(flBusy)return;flBusy=true;try{const all=new Set();for(const g of Object.values(FL_G)){all.add(g.bench);g.L.forEach(([s])=>all.add(s))}
+  const S={},list=[...all];let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<list.length){const s=list[i++];try{S[s]=await flSeries(s)}catch(e){S[s]=null}}}));
+  const out={};for(const[k,g]of Object.entries(FL_G)){const B=S[g.bench];out[k]=g.L.map(([s,nm])=>S[s]?{s,nm,...flCalc(S[s],B)}:{s,nm,fail:true})}
+  flData={g:out,live:PROXY,ts:now()}}finally{flBusy=false;renderFlow()}}
+function renderFlow(){const box=$('#flBody');if(!box)return;document.querySelectorAll('#flTabs [data-fl]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fl===flTab)));document.querySelectorAll('#flPer [data-p]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===flPer)));
+  if(!flData){box.innerHTML='<p class="muted">자금 흐름 받는 중…</p>';return}
+  $('#flSrc').textContent=flData.live?`Yahoo Finance · ${flData.ts}`:'예시 데이터 (실제 흐름 아님)';
+  const G=FL_G[flTab],rows=flData.g[flTab].filter(r=>!r.fail).sort((a,b)=>b.rel[flPer]-a.rel[flPer]),fail=flData.g[flTab].filter(r=>r.fail);
+  const pc=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>0?'up':v<0?'down':'muted',QC={'주도':'q1','약화':'q2','소외':'q3','회복':'q4'};
+  const inflow=rows.filter(r=>r.rel.m1>0&&r.vol>=1.1).slice(0,3).map(r=>r.nm),outflow=rows.slice().reverse().filter(r=>r.rel.m1<0).slice(0,3).map(r=>r.nm);
+  const sum=`<p class="flsum"><b class="q1">돈이 들어오는 곳</b> ${inflow.length?inflow.join(' · '):'뚜렷한 곳 없음'} <span class="muted">/</span> <b class="q3">빠지는 곳</b> ${outflow.length?outflow.join(' · '):'—'} <small class="muted">(${G.bench==='^KS11'?'코스피':'S&P500'} 대비 1개월 · 거래대금 증가 기준)</small></p>`;
+  const tbl=`<table class="fltable"><thead><tr><th class="l">${G.nm}</th><th>1주</th><th>1개월</th><th>3개월</th><th title="최근 20일 평균 거래대금 ÷ 그 전 60일 평균">거래대금</th><th>단계</th></tr></thead><tbody>${rows.map(r=>`<tr data-fl-sym="${r.s}" title="${esc(r.nm)} (${r.s}) · 클릭하면 시세조회 · 수익률은 ${G.bench==='^KS11'?'코스피':'S&P500'} 대비"><td class="l"><b>${esc(r.nm)}</b> <small class="muted">${r.s}</small></td>${['w1','m1','m3'].map(k=>`<td class="num ${cl(r.rel[k])}${k===flPer?' flsel':''}">${pc(r.rel[k])}</td>`).join('')}<td class="num ${r.vol>=1.2?'flvup':r.vol<=.8?'flvdn':''}">${r.vol==null?'—':r.vol.toFixed(2)+'배'}</td><td><span class="flq ${QC[r.q]}">${r.q}</span></td></tr>`).join('')}</tbody></table>${fail.length?`<small class="muted">받지 못함: ${fail.map(r=>r.nm).join(', ')}</small>`:''}`;
+  const mx=Math.max(5,...rows.map(r=>Math.abs(r.x))),my=Math.max(3,...rows.map(r=>Math.abs(r.y))),W=100,H=100,X=v=>50+v/mx*44,Y=v=>50-v/my*42;
+  const map=`<svg class="flmap" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="회전 지도"><rect x="50" y="0" width="50" height="50" class="z1"/><rect x="50" y="50" width="50" height="50" class="z2"/><rect x="0" y="50" width="50" height="50" class="z3"/><rect x="0" y="0" width="50" height="50" class="z4"/><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/></svg>
+    <div class="fllab"><span class="t1">주도</span><span class="t2">약화</span><span class="t3">소외</span><span class="t4">회복</span>${rows.map(r=>`<span class="fldot ${QC[r.q]}" style="left:${X(r.x).toFixed(1)}%;top:${Y(r.y).toFixed(1)}%" title="${esc(r.nm)} · 3개월 ${pc(r.rel.m3)} · 최근 흐름 ${(r.y>=0?'+':'')+r.y.toFixed(1)}%p">${esc(r.nm.replace(/^(KODEX|TIGER|PLUS) /,''))}</span>`).join('')}</div>`;
+  box.innerHTML=sum+`<div class="flgrid"><div class="tablewrap">${tbl}</div><div><div class="flmapw">${map}</div><small class="muted">가로 = 3개월 상대수익률 · 세로 = 최근 1개월 흐름이 좋아지는지(위)·나빠지는지(아래)</small></div></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('#flTabs [data-fl]');if(t){flTab=t.dataset.fl;store.set('flTab',flTab);renderFlow();return}const p=e.target.closest('#flPer [data-p]');if(p){flPer=p.dataset.p;store.set('flPer',flPer);renderFlow();return}
+  const tr=e.target.closest('#flBody tr[data-fl-sym]');if(tr){const s=tr.dataset.flSym;query(s).then(()=>{const c=$('#cvMain');if(c)c.closest('section').scrollIntoView({block:'start',behavior:'smooth'})})}});
 function renderQuote(){
   const c=cache[cur.sym],p=priceOf(cur.sym),pv=prevOf(cur.sym),ch=p-pv,cp=ch/pv*100;
   $('#qName').textContent=cur.name;
@@ -2248,7 +2301,7 @@ if(!store.get('colV3',false)){store.set('colV3',true);store.set('collapse',COL)}
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos'].forEach(applyCollapse);
+['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos','fl'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};
@@ -2734,6 +2787,7 @@ setInterval(async()=>{if(tick%5===4)loadMk();if(++tick%5===0&&PROXY){const syms=
   if(!cur)return;const c=cache[cur.sym];if(c&&c.live){await loadBars(cur,true);curA=analyze(cache[cur.sym].bars);if(tf==='N')await ensureMinute(true);renderQuote();refreshExt();renderChart();renderStrategy();renderTarget();renderPortfolio();patBadge()}else $('#srcTime').textContent='확인 '+now()},60000);
 setInterval(loadFg,15*60000);
 setInterval(loadAR,30*60000); /* 자산 순위: 30분마다 */
+setInterval(loadFlow,30*60000); /* 자금 흐름: 30분마다 */
 // keep the local server alive while this window is open (it exits a few minutes after the window closes)
 if(PROXY){const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,30000)}
 
