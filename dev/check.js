@@ -576,6 +576,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     }
     await page.click('#flPer [data-p="w1"]'); const sel = await page.$$eval('#flBody td.flsel', a => a.length); await page.click('#flPer [data-p="m1"]'); await page.click('#flTabs [data-fl="sec"]');
     if (sel !== 14) return '정렬 기간 표시 이상 ' + sel;
+    const ld = await page.evaluate(() => { const b = document.querySelector('#flBody .flbar.fllead'), d = document.querySelector('#flBody .flbars > .fldonut'); return [!!b, b ? getComputedStyle(b).animationDuration : '', !!d]; });
+    if (!ld[2]) return '도넛이 막대 그래프 안에 겹쳐 있지 않음'; if (ld[0] && ld[1] !== '3.6s') return '대표 주도 깜빡임 속도 이상 ' + ld[1];
     return /예시 데이터/.test(await page.textContent('#flSrc')) ? true : '예시 데이터 표시 없음';
   });
 
