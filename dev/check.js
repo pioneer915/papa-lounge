@@ -13,7 +13,7 @@ function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
     ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
-    ['const T=bt.today,rec=Math.round(bt.pos*100)', 'const T=bt.today,rec=window.__forceRec??Math.round(bt.pos*100)'],
+    ['const rec=Math.round(bt.pos*100)', 'const rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
     if (!s.includes(a)) throw new Error('점검 고리를 걸 위치를 못 찾음 (코드가 바뀜): ' + a);
@@ -531,6 +531,16 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (r.top < 0 || r.top > 30 || !r.inView) return '창 위치 이상';
     await page.evaluate(() => document.querySelector('header').click()); await page.waitForTimeout(100); if (!(await page.$eval('#fgPop', e => e.hidden))) return '바깥을 눌러도 안 닫힘';
     await page.click('#fgMiniBox'); await page.keyboard.press('Escape'); await page.$eval('#cvMain', e => e.scrollIntoView({ block: 'center' })); return (await page.$eval('#fgPop', e => e.hidden)) ? true : 'Esc로 안 닫힘';
+  });
+
+  // 6-19g. 백테스트 · 눌림 매수 (상승추세 눌림 일·주·월봉 성적)
+  await check('백테스트 · 눌림 매수 탭', async () => {
+    await page.click('#bkTabs [data-g="pb"]'); await page.waitForTimeout(400);
+    const r = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#pbTable tbody tr')].map(t => t.textContent), ck: [...document.querySelectorAll('#checks .ckt')].some(e => e.textContent.startsWith('상승추세 눌림 (곡선 상승')) }));
+    await page.click('#bkTabs [data-g="bt"]');
+    const g = ['일봉', '주봉', '월봉'].every(k => r.rows.some(t => t.startsWith(k)));
+    if (!g || !r.rows.some(t => t.startsWith('눌림 매수')) || !r.rows.some(t => t.startsWith('평소'))) return '표 이상: ' + r.rows.slice(0, 4).join(' / ');
+    return r.ck ? true : '체크리스트 줄 없음';
   });
 
   // 6-19e. 백테스트 · 패턴분석 매매 연도별 (그 해 전까지 데이터로 고른 신호만)

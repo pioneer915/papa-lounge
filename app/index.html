@@ -452,7 +452,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       <section class="panel" data-sec="bk">
         <div class="row between"><h2>백테스트</h2><div class="row"><button type="button" class="ghost collapse-btn" data-collapse="bk">간략히</button></div></div>
         <div class="gbody" data-body="bk">
-        <div class="tabs gtabs" id="bkTabs" role="group" aria-label="백테스트 종류"><button type="button" data-g="bt">전략</button><button type="button" data-g="bb">곡선추세 띠 매매</button><button type="button" data-g="fb">예상 경로</button><button type="button" data-g="pt">패턴분석</button></div>
+        <div class="tabs gtabs" id="bkTabs" role="group" aria-label="백테스트 종류"><button type="button" data-g="bt">전략</button><button type="button" data-g="bb">곡선추세 띠 매매</button><button type="button" data-g="fb">예상 경로</button><button type="button" data-g="pt">패턴분석</button><button type="button" data-g="pb">눌림 매수</button></div>
         <div class="gpane" data-pane="bt">
         <div class="row between"><div class="row"><div class="tabs" id="btTabs" role="group" aria-label="백테스트 기간"><button type="button" data-p="1">최근 1년</button><button type="button" data-p="3">3년</button><button type="button" data-p="5">5년</button><button type="button" data-p="0" aria-pressed="true">전체</button></div><small class="muted" id="btRange"></small></div></div>
         <div class="muted" id="btSummary" hidden style="font-size:13px"></div>
@@ -471,6 +471,11 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <div id="bbNote"></div>
         </div>
       </div>
+        <div class="gpane" data-pane="pb">
+          <div class="row between"><small class="muted">상승추세 눌림(곡선 상승 + 하방 터치) 뒤 성적 · 그날까지 데이터로 그린 띠</small><small id="pbSum"></small></div>
+          <div class="tablewrap"><table id="pbTable" class="tctable bbtable"></table></div>
+          <ol class="pnote"><li><b>눌림 매수</b> = 곡선추세가 오르는 중에 종가가 하방 띠 1% 이내·아래로 새로 들어온 봉 · <b>하방 터치만</b> = 곡선 방향 상관없이</li><li><b>물림</b> = 그 기간 안 평균 최대 하락 · 신호가 적으면(5번 미만) 참고만</li></ol>
+        </div>
         <div class="gpane" data-pane="pt">
           <div class="row between"><small class="muted">일봉 · 연도별 · 그 해 전까지 데이터로 고른 신호로만 매매</small><small id="ptbtSum"></small></div>
           <div class="tablewrap"><table id="ptbtTable" class="tctable bbtable"></table></div>
@@ -980,7 +985,7 @@ function runStrategy(F,from,fresh,O){
   const wIdx=[],mIdx=[];let wj=-1,mj=-1;
   for(let i=0;i<n;i++){const mon=ymd(mondayOf(D.b[i].d)),mo=D.b[i].d.slice(0,7);while(wj+1<W.b.length&&W.b[wj+1].k<mon)wj++;while(mj+1<M.b.length&&M.b[mj+1].k<mo)mj++;wIdx[i]=wj;mIdx[i]=mj}
   const TIER=[.5,.8,1]; // 바닥 반등 분할 진입 누적 비중 50% → 80% → 100%
-  const cbW={},cbM={},tbW={up:[],lo:[],mid:[]},tbM={up:[],lo:[]};let upEp=0;
+  const cbW={},cbM={},tbW={up:[],lo:[],mid:[]},tbM={up:[],lo:[],mid:[]};let upEp=0;
   let pkEp=false,tpEp=false,cyc=0,pos=0,lock=false,eq=1,pk=1,mdd=0,bh=1,bpk=1,bmdd=0,trades=0,expo=0,days=0,start=-1,lastW=-1;const done={},curve=[],log=[];let today=null,pS=-1;
   const dh=D.macd.h,wh=W.macd.h,mh=M.macd.h,wMin=rollMin(wh,OS.W.n),mMin=rollMin(mh,OS.M.n),wMax=rollMax(wh,OS.W.n);
   for(let i=2;i<n;i++){
@@ -1008,7 +1013,7 @@ function runStrategy(F,from,fresh,O){
     const confirm=gD&&!wTop&&dR>D.rsi[i-1]&&D.c[i]>D.c[i-1]; // 이평선 눌림 매수: 일봉 0선 아래 상승 + 주봉 고점 둔화 아님 + RSI·종가 상승
     const once=k=>{if(done[k]===w)return false;done[k]=w;return true};
     const bW=causalBand(W.c,w,TB.W.n,D.c[i],cbW),bM=causalBand(M.c,m,TB.M.n,D.c[i],cbM);
-    tbW.up[i]=bW?bW.up:null;tbW.lo[i]=bW?bW.lo:null;tbW.mid[i]=bW?bW.mid:null;tbM.up[i]=bM?bM.up:null;tbM.lo[i]=bM?bM.lo:null;
+    tbW.up[i]=bW?bW.up:null;tbW.lo[i]=bW?bW.lo:null;tbW.mid[i]=bW?bW.mid:null;tbM.up[i]=bM?bM.up:null;tbM.lo[i]=bM?bM.lo:null;tbM.mid[i]=bM?bM.mid:null;
     const c0=D.c[i],tch=RULE.touch;
     const lowW=!!bW&&c0<bW.lo,lowM=!!bM&&c0<bM.lo,lowTW=!!bW&&!lowW&&c0<=bW.lo*(1+tch),lowTM=!!bM&&!lowM&&c0<=bM.lo*(1+tch),trLow=lowW||lowM||lowTW||lowTM;
     const hiW=!!bW&&c0>bW.up,hiM=!!bM&&c0>bM.up,hiTW=!!bW&&!hiW&&c0>=bW.up*(1-tch),hiTM=!!bM&&!hiM&&c0>=bM.up*(1-tch);
@@ -1060,7 +1065,7 @@ function runStrategy(F,from,fresh,O){
     if(Math.abs(np-pos)>1e-9){if(pS>=0){eq*=1-Math.abs(np-pos)*RULE.cost;trades++}log.push({d:D.b[i].d,act,from:pos,to:np,px:D.c[i]})}
     else if(act)log.push({d:D.b[i].d,act,from:pos,to:np,px:D.c[i]});
     pos=np;
-    if(i===n-1)today={pullW:!!bW&&tbW.mid[i-5]!=null&&bW.mid>tbW.mid[i-5]&&D.c[i]<=bW.lo*(1+RULE.touch),trT:trLow?Math.round(Math.max(trTg,inZone?ltT:0,lt.floor)):0,lowTW,lowTM,hiTW,hiTM,upLv,upSell:O.upSell,mode:O.mode,lowTxt,hiTxt,wMax:wMax[w],act,confirm,stopHit,bW,bM,lowW,lowM,hiW,hiM,trLow,trHigh,z2,z5,lt,ltT,osW,wDeep,mDeep,wMin:wMin[w],mMin:mMin[m],inZone,gD,gW,wTop,gM,hD,hW,hM,dPrev:dh[i-1],mUpD:D.macd.m[i]>D.macd.m[i-1],wPrev:wh[w],mPrev:mh[m],cyc,mState,mUp:hM>mh[m],wRisk,wPeak,takeProfit,wR:W.rsi[w],dR,psarUp:W.ps.bull[w],aboveMa20:W.c[w]>W.ma20[w],mAbove};
+    if(i===n-1)today={pullM:(()=>{if(!bM)return false;let k=i-1;while(k>0&&mIdx[k]===m)k--;return tbM.mid[k]!=null&&bM.mid>tbM.mid[k]&&D.c[i]<=bM.lo*(1+RULE.touch)})(),pullW:!!bW&&tbW.mid[i-5]!=null&&bW.mid>tbW.mid[i-5]&&D.c[i]<=bW.lo*(1+RULE.touch),trT:trLow?Math.round(Math.max(trTg,inZone?ltT:0,lt.floor)):0,lowTW,lowTM,hiTW,hiTM,upLv,upSell:O.upSell,mode:O.mode,lowTxt,hiTxt,wMax:wMax[w],act,confirm,stopHit,bW,bM,lowW,lowM,hiW,hiM,trLow,trHigh,z2,z5,lt,ltT,osW,wDeep,mDeep,wMin:wMin[w],mMin:mMin[m],inZone,gD,gW,wTop,gM,hD,hW,hM,dPrev:dh[i-1],mUpD:D.macd.m[i]>D.macd.m[i-1],wPrev:wh[w],mPrev:mh[m],cyc,mState,mUp:hM>mh[m],wRisk,wPeak,takeProfit,wR:W.rsi[w],dR,psarUp:W.ps.bull[w],aboveMa20:W.c[w]>W.ma20[w],mAbove};
     if(pS>=0)curve.push({d:D.b[i].d,eq,bh});
   }
   if(start<0||pS<0)return{ok:false};
@@ -1082,7 +1087,8 @@ function analyze(bars){
   const M=withInd(F.M),W=withInd(F.W),D=withInd(F.D);
   const bt=runStrategy(F);
   if(!bt.ok)return{ok:false,reason:'규칙 엔진 계산에 필요한 이력 부족',F};
-  const T=bt.today,rec=Math.round(bt.pos*100),allow=rec;
+  const T=bt.today;{const c=D.c,n2=c.length,cb={},a=n2>2?causalBand(c,n2-2,250,c[n2-1],cb):null,b0=n2>3?causalBand(c,n2-3,250,c[n2-2],cb):null;T.pullD=!!(a&&b0&&a.mid>b0.mid&&c[n2-1]<=a.lo*(1+RULE.touch))}
+  const rec=Math.round(bt.pos*100),allow=rec;
   const z200=maZone(D,200,RULE.s200),z500=maZone(D,500,RULE.s500);
   const pct200=RULE.p200[z200.lvl],pct500=RULE.p500[z500.lvl];
   const {mState,wRisk,wPeak,takeProfit,wR,dR,gD,gW,wTop,gM,confirm}=T;
@@ -1124,7 +1130,7 @@ function analyze(bars){
       d:L5.v==null?'확정 일봉 500개가 쌓이면 표시합니다':`500일선 ${fmtPx(L5.v,mk)} · 현재가 ${fmtPx(D.c[D.c.length-1],mk)} · 오늘 저가 ${fmtPx(D.b[D.b.length-1].l,mk)} · 터치 = 저가가 500일선 +1% 이내, 이탈 = 종가가 500일선 아래 · −5% 2차(+5%) · −10% 3차(+10%) · 매수 비중은 아래 '장기 이평선' 줄의 500일선 ${L5.w}%에 합산(별도 추가 매수 아님) · 500일선 −${RULE.stop500}% 아래 + 월봉 하락 위험이면 손절이 우선${D.c[D.c.length-1]<L5.v*(1-RULE.stop500/100)?' · <b style="color:var(--up)">지금 손절 기준선 아래</b>':''}`},
     {t:'추세전환 하방 터치·이탈 (최우선)',g:'buy',m:T.trLow?(confirm||rec>=T.trT?'on':'wait'):'off',st:T.trLow?(confirm?'strong':'warn'):'idle',v:T.trLow?`${T.lowTxt} · 목표 ${T.trT}% ${rec>=T.trT?'채움 (추가 매수 없음)':confirm?'· 반등 확인 ✓':'· 일봉 반등 대기'}`:'하방 띠에서 떨어져 있음 · 해당 없음',
       d:`현재가 ${fmtPx(D.c[D.c.length-1],cur?cur.market:'US')} · ${bt2(T.bW,'주봉(3년)')} · ${bt2(T.bM,'월봉(10년)')} · 매일 그날까지의 데이터로 다시 계산 · 터치(하한 1% 이내) 주 30%·월 40% · 이탈 주 60%·월 80%·둘 다 100% (일봉 반등 확인 후 주당 +50%p), 이 동안 축소·익절 없음 · 500일선 손절은 항상 우선`,wide:true},
-    {t:'상승추세 눌림 (주봉 곡선 상승 + 하방 터치) · 참고',g:'buy',m:T.pullW?'on':'off',st:T.pullW?'strong':'idle',v:T.pullW?'곡선 상승 중 하방 터치 → 눌림목 매수 참고':'해당 없음',d:'대표님 가설 실제 시세 검증(2026-11-15): QQQ·QLD·SPY 주봉에서 13~26주 뒤 상승 확률이 높고 그 사이 하락 폭이 작음 · 삼성전자 일봉·SOXL은 효과 없거나 반대 · MACD 0선 위 조건은 거의 항상 함께 충족 · 참고 표시(권장 비중에는 반영 안 함)'},
+    {t:'상승추세 눌림 (곡선 상승 + 하방 터치) · 참고',g:'buy',m:(T.pullD||T.pullW||T.pullM)?'on':'off',st:(T.pullD||T.pullW||T.pullM)?'strong':'idle',v:(T.pullD||T.pullW||T.pullM)?[T.pullD&&'일봉',T.pullW&&'주봉',T.pullM&&'월봉'].filter(Boolean).join('·')+' 곡선 상승 중 하방 터치 → 눌림목 매수 참고':'일·주·월봉 모두 해당 없음',d:'일봉 250봉·주봉 3년·월봉 10년 곡선추세가 오르는 중에 종가가 하방 띠 1% 이내·아래 · 대표님 가설 실제 시세 검증(2026-11-15): 지수 ETF·주봉에서 유효, 삼성전자 일봉·SOXL은 효과 없거나 반대 · 백테스트 → 눌림 매수 탭에서 이 종목 성적 확인 · 참고 표시(권장 비중에는 반영 안 함)'},
     {t:'추세전환 상방 터치·이탈 (최우선)',g:'sell',m:!T.upSell?'na':T.upLv>0?'on':'off',st:T.upLv?'fail':'idle',v:!T.upSell?'상방 매도 꺼짐':T.upLv>0?`${T.hiTxt} · ${T.upLv===3?'기본 비중까지 매도':T.upLv===2?'절반 익절':'30% 익절'}`:'상방 띠에서 떨어져 있음 · 해당 없음',
       d:`${bt2(T.bW,'주봉(3년)')} · ${bt2(T.bM,'월봉(10년)')} · 터치(상한 1% 이내) 보유분 30% 매도 · 이탈 절반 · 주·월 동시 이탈 → 추세 유지 기본 비중까지 · 같은 구간에서는 단계가 올라갈 때만 추가 매도 · 이 동안 매수 없음`},
     {t:'MACD 역추세 분할 매수',g:'buy',m:!rev?'na':T.hW<T.wPrev?'on':'off',st:'idle',v:!rev?'반등 확인형 사용 중 (역추세 분할형에서만)':T.hW<T.wPrev?`주봉 ${T.hW>0?'양봉 약해짐 → 목표 20%':`음봉 강해짐 → 목표 ${Math.round((.2+.8*Math.min(1,T.wMin<0?T.hW/T.wMin:1))*100)}%`}`:'주봉 히스토그램 상승 중 · 해당 없음',
@@ -1903,15 +1909,16 @@ function btFor(A,yrsBack,fresh){
   return A[key]=runStrategy(A.F,ymd(d),fresh)}
 $('#btTabs').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)return;btPeriod=+v;store.set('btPeriod',btPeriod);renderBacktest()});
 /* 패널 묶음 탭 (2026-11-14 정리): 백테스트 3종 · 스캐너 2종 — 고른 탭 기억 */
-const GTAB={bk:['bt','bb','fb','pt'],scan:['sc','wl']};
+const GTAB={bk:['bt','bb','fb','pt','pb'],scan:['sc','wl']};
 function gtabShow(g,k){const P=document.querySelector(`section[data-sec="${g}"]`);if(!P)return;if(!GTAB[g].includes(k))k=GTAB[g][0];store.set('gtab_'+g,k);
   P.querySelectorAll('.gtabs [data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===k)));P.querySelectorAll('.gpane[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k);
-  if(k==='bt'&&cur&&curA)renderBacktest();if(k==='pt')renderPatBT();gtabBlink()}
+  if(k==='bt'&&cur&&curA)renderBacktest();if(k==='pt')renderPatBT();if(k==='pb')renderPullBT();gtabBlink()}
 function gtabBlink(){document.querySelectorAll('.gtabs [data-g]').forEach(b=>{const x=document.querySelector(`.gpane[data-pane="${b.dataset.g}"]`);b.classList.toggle('tblink',!!(x&&x.hidden&&x.querySelector('.blink')))})}
 document.addEventListener('click',e=>{const b=e.target.closest('.gtabs [data-g]');if(!b)return;gtabShow(b.closest('section[data-sec]').dataset.sec,b.dataset.g)});
 for(const g in GTAB)gtabShow(g,store.get('gtab_'+g,GTAB[g][0]));
 {const fbp=document.querySelector('.gpane[data-pane="fb"]');if(fbp&&window.MutationObserver)new MutationObserver(()=>gtabBlink()).observe(fbp,{childList:true,subtree:true})} /* 예상선 신뢰율 깜빡임이 다른 탭에 가려지면 탭 이름이 깜빡임 */
 function renderBacktest(){
+  if(!document.querySelector('.gpane[data-pane="pb"]').hidden)renderPullBT();
   if(!document.querySelector('.gpane[data-pane="pt"]').hidden)renderPatBT();
   document.querySelectorAll('#btTabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===btPeriod));
   const A=curA,bt=A&&A.ok?btFor(A,btPeriod,true):null,btCarry=A&&A.ok&&btPeriod?btFor(A,btPeriod,false):null;
@@ -2323,6 +2330,23 @@ function patTradeBT(I){const c=I.c,b=I.b,n=c.length,H=5,SG=ptSignals(I,'D'),cost
     const bh=c[y1]/c[y0-1];eqAll*=eq;bhAll*=bh;
     rows.push({y,ret:eq-1,bh:bh-1,tr,win:tr?win/tr*100:null,hold:!!pos,buy:gb.map(q=>SG[q][1]),sell:gs.map(q=>SG[q][1]),part:b[y1].d.slice(5,7)!=='12'})}
   return{rows,eq:eqAll-1,bh:bhAll-1}}
+/* 상승추세 눌림 백테스트 (대표님 요청 2026-11-15): 일·주·월봉별 신호 뒤 상승 확률·평균·물림 · 평소·하방 터치만과 비교 */
+let pbKey='';
+function pullStats(I,n,H){const c=I.c,N=c.length,cb={},lo=[],mid=[];for(let i=30;i<N;i++){const z=causalBand(c,i-1,n,c[i],cb);if(z){lo[i]=z.lo;mid[i]=z.mid}}
+  const touch=i=>lo[i]!=null&&c[i]<=lo[i]*1.01,pull=i=>touch(i)&&mid[i-1]!=null&&mid[i]>mid[i-1];
+  const st=(fn,all)=>{const ev=[];for(let i=31;i<N;i++)if(fn(i)&&(all||!fn(i-1)))ev.push(i);return{ev,h:H.map(h=>{const rr=[],dd=[];for(const i of ev)if(i+h<N){rr.push(c[i+h]/c[i]-1);let m=0;for(let q=i+1;q<=i+h;q++)m=Math.min(m,c[q]/c[i]-1);dd.push(m)}const k=rr.length;return k?{n:k,win:rr.filter(x=>x>0).length/k*100,avg:rr.reduce((a,x)=>a+x,0)/k*100,dd:dd.reduce((a,x)=>a+x,0)/k*100}:{n:0}})}};
+  const P=st(pull);return{H,pull:P,touch:st(touch),base:st(()=>true,true),last:P.ev.slice(-3).map(i=>I.b[i].d),now:pull(N-1)}}
+function renderPullBT(){const el=$('#pbTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
+  const key=cur.sym+'|'+A.D.c.length+'|'+A.D.c[A.D.c.length-1];if(key===pbKey)return;pbKey=key;
+  const pc=v=>(v>=0?'+':'')+v.toFixed(1)+'%',cell=x=>x.n?`<td class="num">${Math.round(x.win)}% <small class="${x.avg>=0?'up':'down'}">${pc(x.avg)}</small> <small class="muted">물림 ${pc(x.dd)}</small></td>`:'<td class="muted">—</td>';
+  const TF=[['D','일봉',250,[5,20,60],'일'],['W','주봉',156,[4,13,26],'주'],['M','월봉',120,[3,6,12],'개월']];let body='',hits=[];
+  for(const[k,lb,n,H,u]of TF){const r=pullStats(A[k],n,H);
+    body+=`<tr class="ref"><td colspan="5"><b>${lb}</b> <small class="muted">${H.map(h=>h+u).join(' · ')} 뒤 상승 확률 · 평균 · 물림</small>${r.now?' <b class="ptnow">지금</b>':''}</td></tr>`;
+    for(const[nm,x]of[['<b class="gcl">눌림 매수</b>',r.pull],['하방 터치만',r.touch],['평소',r.base]])body+=`<tr><td>${nm}</td><td class="num">${x===r.base?'—':x.ev.length+'번'}</td>${x.h.map(cell).join('')}</tr>`;
+    if(r.last.length)body+=`<tr><td colspan="5" class="muted" style="font-size:11.5px">최근 눌림 신호: ${r.last.join(', ')}</td></tr>`;
+    const m=r.pull.h[1],b=r.base.h[1];if(m.n>=5)hits.push(`${lb} ${Math.round(m.win)}%(평소 ${Math.round(b.win)}%)`)}
+  el.innerHTML=`<thead><tr><th>구분</th><th>횟수</th><th>짧게</th><th>중간</th><th>길게</th></tr></thead><tbody>${body}</tbody>`;
+  $('#pbSum').textContent=hits.length?'중간 기간 상승 확률 · '+hits.join(' · '):'신호가 적어요 (5번 미만)'}
 let ptbtKey='';
 function renderPatBT(){const el=$('#ptbtTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
   const I=A.D,key=cur.sym+'|'+I.c.length+'|'+I.c[I.c.length-1];if(key===ptbtKey)return;ptbtKey=key;
