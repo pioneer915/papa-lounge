@@ -550,6 +550,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return off === 0 ? true : '범례로 꺼도 세로선이 남음';
   });
 
+  // 6-19h. 종목명 아래 줄: 시총·배당·운용보수·영업이익 (웹 미리보기는 예시 안내)
+  await check('종목명 아래 · 기본 정보 줄', async () => {
+    const q = await page.textContent('#qSym');
+    if (/Yahoo|휴장|마지막 봉|마지막 거래일/.test(q)) return '예전 내용이 남아 있음: ' + q;
+    return /예시 데이터/.test(q) && /시총·배당·실적은 바탕화면 앱에서/.test(q) ? true : '내용 이상: ' + q;
+  });
+
   // 6-19e. 백테스트 · 패턴분석 매매 연도별 (그 해 전까지 데이터로 고른 신호만)
   await check('백테스트 · 패턴분석 매매 연도별', async () => {
     await page.click('#bkTabs [data-g="pt"]'); await page.waitForTimeout(300);

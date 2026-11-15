@@ -58,7 +58,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .gbody{display:grid;gap:10px;min-width:0} .gtabs{justify-self:start;flex-wrap:wrap} .gpane{display:grid;gap:10px;min-width:0} .gpane[hidden]{display:none}
 .gstack .gpane+.gpane{border-top:1px dashed var(--line);padding-top:10px} .gsub{font-size:12.5px;font-weight:700;color:var(--ink);margin:0}
 .gtabs button.tblink{color:var(--neon-buy);animation:gniBlink 2.2s ease-in-out infinite} .noblink .gtabs button.tblink{animation:none!important}
-.ptsug li{color:var(--ink)} #pbTable .pbavg{color:var(--neon-buy);font-weight:700} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
+.ptsug li{color:var(--ink)} #qSym .qf{white-space:nowrap} #pbTable .pbavg{color:var(--neon-buy);font-weight:700} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
 .ptd{border-top:1px solid var(--line);padding:6px 0} .ptd>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--neon-buy);list-style-position:inside} .ptd>summary small{font-weight:400;margin-left:6px} .ptd[open]>summary{margin-bottom:6px}
 .ptfoot{font-size:11px;color:var(--muted);margin:8px 0 0} .ptnone{margin:0 0 4px;font-size:12.5px}
 #fgMiniBox{cursor:pointer;border-radius:6px} #fgMiniBox:hover b,#fgMiniBox[aria-expanded="true"] b{color:var(--neon-buy)} #fgMiniBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
@@ -1305,7 +1305,7 @@ function parseAR(html){const doc=new DOMParser().parseFromString(html,'text/html
     const k=/precious-metals/.test(tr.className)?'metal':/crypto/.test(tr.className)?'crypto':/etf/.test(tr.className)?'etf':'co';
     const d=(tr.querySelector('.sparkline-td path')||{getAttribute:()=>''}).getAttribute('d')||'',ys=[...d.matchAll(/[ML]\s*[-\d.]+\s*,\s*([-\d.]+)/g)].map(m=>-parseFloat(m[1]));
     if(!(cap>0))continue;out.push({rank:num(rk.dataset.sort||rk.textContent),name:nm.textContent.trim(),code:String(code||'').trim(),kind:k,cap,px,ch,sp:ys.length>2?ys:[]})}
-  out.sort((a,b)=>a.rank-b.rank);return out.slice(0,30)}
+  out.sort((a,b)=>a.rank-b.rank);return out.slice(0,100)}
 function arTarget(r){const c=r.code,nm=AR_KO[c]||r.name;
   if(r.kind==='metal'){const m=AR_METAL[c];return m?{sym:m,market:'US',name:nm,known:true}:null}
   if(r.kind==='crypto')return /^[A-Z0-9]{2,10}$/.test(c)?{sym:c+'-USD',market:'US',name:nm,known:true}:null;
@@ -1319,7 +1319,7 @@ function arSample(){const L=[['GOLD','Gold','metal',27],['AAPL','Apple','co',4.6
 async function loadAR(){if(arBusy)return;arBusy=true;
   try{if(!PROXY){arData={rows:arSample(),live:false,ts:now()};return}
     let rows=null,err='';try{rows=parseAR(await fetchRaw(AR_URL,20000));if(rows.length<10){err='순위 표를 읽지 못함 (사이트 구조가 바뀌었을 수 있음)';rows=null}}catch(e){err='사이트에 접속하지 못함'}
-    if(rows)arData={rows,live:true,ts:now()};else if(arData&&arData.live)arData.err=err+' · 이전 값';else arData={rows:[],live:true,ts:now(),err}}
+    if(rows)arData={rows:rows.slice(0,30),all:rows,live:true,ts:now()};if(rows&&cur)renderFund();else if(arData&&arData.live)arData.err=err+' · 이전 값';else arData={rows:[],live:true,ts:now(),err}}
   finally{arBusy=false;renderAR()}}
 const AR_PER=5;let arPage=0; /* 5개씩 넘겨 보기 (대표님 요청 2026-11-13) */
 function renderAR(){if(!arData)return;const g=$('#arGrid');
@@ -1341,10 +1341,46 @@ document.addEventListener('click',e=>{const pg=e.target.closest('#arGrid [data-a
   if(!tr.dataset.ar){qMsg('해외 현지 상장 종목은 시세조회를 지원하지 않아요',true);return}
   const t=arTarget(arData.rows[+tr.dataset.ar]);if(!t)return;
   query(t.name,t).then(()=>{const c=$('#cvMain');if(c)c.closest('section,.panel').scrollIntoView({block:'start',behavior:'smooth'})})});
+/* 종목 기본 정보 (대표님 요청 2026-11-15): 시총(자산 순위) · 배당률(배당 방식) · ETF 운용보수 · 최근 분기 영업이익(전분기 대비)
+   야후(시총·영업이익·배당 기록) · 나스닥(미국 ETF 운용보수·시총) · 네이버(국내 시총·배당·ETF 보수) · companiesmarketcap(전체 순위, 100위까지) · 바탕화면 앱에서만 */
+const fundCache={};
+const usdK=v=>v==null?'—':v>=1e12?'$'+(v/1e12).toFixed(2)+'조':v>=1e8?'$'+fmtN(v/1e8,0)+'억':'$'+fmtN(v/1e4,0)+'만';
+const krwK=v=>v==null?'—':v>=1e12?(v/1e12).toFixed(2)+'조원':fmtN(v/1e8,0)+'억원';
+async function loadFund(info){if(!PROXY||!info)return;const k=info.sym,old=fundCache[k];if(old&&Date.now()-old.at<6*3600e3)return;
+  const kr=info.market==='KR',ys=kr?info.sym+'.KS':info.sym,f={at:Date.now()},J=async u=>{try{return JSON.parse(await fetchRaw(u,12000))}catch(e){return null}};
+  const now=Math.floor(Date.now()/1000),[ts,ch,nq,nv]=await Promise.all([
+    J(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(ys)}?type=trailingMarketCap,quarterlyOperatingIncome&period1=${now-3*365*86400}&period2=${now}`),
+    J(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=2y&interval=1mo&events=div`),
+    kr?null:J(`https://api.nasdaq.com/api/quote/${encodeURIComponent(info.sym)}/summary?assetclass=${/ETF/.test(info.name)||cache[k]?.etf?'etf':'stocks'}`),
+    kr?J(`https://m.stock.naver.com/api/stock/${info.sym}/integration`):null]);
+  try{for(const r of ts.timeseries.result){const t=r.meta.type[0],a=(r[t]||[]).filter(Boolean);if(t==='trailingMarketCap'&&a.length)f.mcap=a.at(-1).reportedValue.raw;if(t==='quarterlyOperatingIncome'&&a.length>=2){const q1=a.at(-1),q0=a.at(-2);f.op={v:q1.reportedValue.raw,prev:q0.reportedValue.raw,d:q1.asOfDate,cur:q1.currencyCode}}}}catch(e){}
+  try{const r=ch.chart.result[0],m=r.meta;f.etf=m.instrumentType==='ETF';const dv=Object.values((r.events||{}).dividends||{}).filter(x=>x.date>now-365*86400);const px=m.regularMarketPrice;
+    f.divN=dv.length;if(dv.length&&px)f.divY=dv.reduce((a,x)=>a+x.amount,0)/px*100}catch(e){}
+  if(nq&&nq.data&&nq.data.summaryData){const sd=nq.data.summaryData,num=x=>{const v=parseFloat(String(x||'').replace(/[^0-9.]/g,''));return isFinite(v)?v:null};
+    if(nq.data.assetClass==='ETF'||f.etf){f.etf=true;if(sd.ExpenseRatio)f.fee=sd.ExpenseRatio.value}
+    if(f.mcap==null&&sd.MarketCap)f.mcap=num(sd.MarketCap.value);if(sd.Yield&&num(sd.Yield.value)!=null&&f.divY==null)f.divY=num(sd.Yield.value)}
+  else if(!kr&&f.etf){const e=await J(`https://api.nasdaq.com/api/quote/${encodeURIComponent(info.sym)}/summary?assetclass=etf`);try{const sd=e.data.summaryData;if(sd.ExpenseRatio)f.fee=sd.ExpenseRatio.value;if(f.mcap==null&&sd.MarketCap)f.mcap=parseFloat(sd.MarketCap.value.replace(/[^0-9.]/g,''))}catch(x){}}
+  if(nv){if(nv.stockEndType==='etf')f.etf=true;const g=c=>((nv.totalInfos||[]).find(x=>x.code===c)||(nv.etfKeyIndicator&&[].concat(nv.etfKeyIndicator).find(x=>x&&x.code===c))||{}).value;
+    const all=JSON.stringify(nv),fp=all.match(/"code":"fundPay","key":"[^"]*","value":"([^"]+)"/);if(fp)f.fee=fp[1];
+    const ek=nv.etfKeyIndicator&&!Array.isArray(nv.etfKeyIndicator)?nv.etfKeyIndicator:null;f.mcapTxt=g('marketValue')?g('marketValue')+'원':ek&&ek.marketValue?ek.marketValue+'원':null;if(ek&&ek.totalFee!=null&&!f.fee)f.fee=ek.totalFee+'%';const dy=g('dividendYieldRatio');if(dy&&dy!=='-'){f.divY=parseFloat(dy);f.divTxt=dy}}
+  fundCache[k]=f;if(cur&&cur.sym===k)renderFund()}
+function arRankOf(info){const L=arData&&arData.live&&arData.all;if(!L)return null;const map={GOOGL:'GOOG','BRK.B':'BRK-B'},code=info.market==='KR'?info.sym+'.KS':(map[info.sym]||info.sym.replace('.','-'));
+  const r=L.find(x=>x.code===code||(info.market==='KR'&&x.code===info.sym+'.KQ'));return r?r.rank:'100위 밖'}
+function renderFund(){if(!cur)return;const el=$('#qSym'),c=cache[cur.sym];if(!el)return;
+  if(!PROXY||!c||!c.live){el.textContent=`${cur.sym} · 예시 데이터${PROXY?'':' · 시총·배당·실적은 바탕화면 앱에서'}`;return}
+  const f=fundCache[cur.sym];if(!f){el.textContent=`${cur.sym} · 시총·배당·실적 받는 중…`;return}
+  const kr=cur.market==='KR',rk=arRankOf(cur),parts=[cur.sym];
+  const mc=f.mcapTxt||(f.mcap!=null?(kr?krwK(f.mcap):usdK(f.mcap)):null);parts.push(`시총 ${mc||'—'}${rk!=null?` (전체 ${typeof rk==='number'?rk+'위':rk})`:''}`);
+  const how=f.divN>=11?'월 배당':f.divN>=4?'분기 배당':f.divN>=2?'반기 배당':f.divN===1?'연 1회 배당':'무배당';
+  parts.push(f.divY!=null&&f.divY>0?`배당 ${f.divTxt||f.divY.toFixed(2)+'%'} (${how})`:`배당 없음`);
+  if(f.etf)parts.push(`운용보수 ${f.fee||'—'}`);
+  else if(f.op){const ch=f.op.prev?(f.op.v-f.op.prev)/Math.abs(f.op.prev)*100:null,v=f.op.v,cu=f.op.cur==='KRW'?krwK(Math.abs(v)):usdK(Math.abs(v));parts.push(`영업이익 ${v<0?'-':''}${cu} (${f.op.d.slice(0,7)} 분기 · 전분기 대비 ${ch==null?'—':(ch>=0?'+':'')+ch.toFixed(1)+'%'})`)}
+  else parts.push('영업이익 —');
+  el.innerHTML=parts.map((t,i)=>i?`<span class="qf">${esc(t)}</span>`:esc(t)).join(' · ')}
 function renderQuote(){
   const c=cache[cur.sym],p=priceOf(cur.sym),pv=prevOf(cur.sym),ch=p-pv,cp=ch/pv*100;
   $('#qName').textContent=cur.name;
-  $('#qSym').textContent=`${cur.sym} · ${cur.market==='KR'?'국내':'미국'} · ${c.source} · ${marketStatus(cur.market)} · 마지막 봉 ${c.bars[c.bars.length-1].d}`;
+  renderFund();loadFund(cur);
   $('#qPrice').textContent=fmtPx(p,cur.market);
   $('#qChg').className='qchg '+cls(ch);$('#qChg').textContent=`${ch>=0?'▲':'▼'} ${fmtN(Math.abs(ch),cur.market==='KR'?0:2)} (${pct(cp)})`;
   $('#qKrw').textContent=cur.market==='US'&&fx.rate?`≈ ${fmtKrw(p*fx.rate)}`:'';
