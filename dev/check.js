@@ -557,6 +557,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return /예시 데이터/.test(q) && /시총·배당·실적은 바탕화면 앱에서/.test(q) ? true : '내용 이상: ' + q;
   });
 
+  // 6-19i. 추세전환 보조 차트: 상승 가속·둔화 / 하락 가속·둔화 표시
+  await check('추세전환 · 가속·둔화 표시', async () => {
+    const el = await page.$('.subbox[data-s="TREND"] .cvs'); await el.scrollIntoViewIfNeeded(); const bb = await el.boundingBox();
+    await page.mouse.move(bb.x + bb.width * .7, bb.y + bb.height * .5); await page.waitForTimeout(80);
+    const v = await page.$eval('.subbox[data-s="TREND"] .vval', e => e.textContent); await page.mouse.move(2, 2);
+    return /(상승|하락) (가속|둔화)/.test(v) ? true : '마우스 값에 상태 없음: ' + v;
+  });
+
   // 6-19e. 백테스트 · 패턴분석 매매 연도별 (그 해 전까지 데이터로 고른 신호만)
   await check('백테스트 · 패턴분석 매매 연도별', async () => {
     await page.click('#bkTabs [data-g="pt"]'); await page.waitForTimeout(300);

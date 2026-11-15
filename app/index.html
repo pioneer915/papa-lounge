@@ -1654,7 +1654,8 @@ function renderSubOne(box,mainDv){
   if(sub==='MACD'){const cw=Math.max(1,pw/N*.6);for(let i=off;i<I.b.length;i++){const v=I.macd.h[i];x.fillStyle=v>=0?(v>=(I.macd.h[i-1]??v)?'#ff3355':'#ff8fa3'):(v<=(I.macd.h[i-1]??v)?'#1fb0ff':'#8fd6ff');x.fillRect(X(i)-cw/2,Math.min(Y(0),Y(v)),cw,Math.max(1,Math.abs(Y(v)-Y(0))))}}
   if(sub==='TREND'){ // 곡선추세 값을 막대로: 상승 빨강 · 하락 파랑 (색이 바뀌는 곳 = 추세 전환)
     const t=geo.tr;if(t){const cw=Math.max(1,pw/N*.7);for(let i=off;i<I.b.length;i++){const v=t.curve[i];if(v==null)continue;const upT=i>off?v>=t.curve[i-1]:t.curve[i+1]>=v;
-      x.fillStyle=upT?'#ff3355':'#1f6bff';x.fillRect(X(i)-cw/2,Y(v),cw,Math.max(1,T+ph-Y(v)))}
+      x.fillStyle=upT?'#ff3355':'#1f6bff';x.fillRect(X(i)-cw/2,Y(v),cw,Math.max(1,T+ph-Y(v)));const st=trendState(t,i);if(st>=0){x.fillStyle=TS_COL[st];x.fillRect(X(i)-cw/2,T+ph+3,Math.max(cw,pw/N),5)}}
+      {let li=I.b.length-1;while(li>off&&t.curve[li]==null)li--;const st=trendState(t,li);if(st>=0){const txt='지금: '+TS_NM[st];x.font='700 12px IBM Plex Sans KR, sans-serif';x.fillStyle=TS_COL[st];x.textBaseline='top';x.textAlign='right';x.fillText(txt,L+pw-4,T-6);x.textAlign='left';x.font='10.5px IBM Plex Mono, monospace'}}
       x.fillStyle=C.muted;x.textBaseline='middle';x.fillText(cur.market==='KR'?fmtN(hi,0):fmtN(hi,2),L+pw+6,T+4);x.fillText(cur.market==='KR'?fmtN(lo,0):fmtN(lo,2),L+pw+6,T+ph-4)}
     series=[];
   }
@@ -1679,7 +1680,7 @@ function renderSubOne(box,mainDv){
     for(const[a1,b1,a2,b2]of[[0,yy,w,yy],[xx,0,xx,h]]){const l=document.createElementNS(NS,'line');for(const[k2,v2]of Object.entries({x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);sv.appendChild(l)}
     const t=document.createElementNS(NS,'text');t.setAttribute('x',Math.min(xx+5,w-70));t.setAttribute('y',Math.max(10,yy-4));t.setAttribute('fill',col);t.setAttribute('font-size','10.5');t.setAttribute('font-family','IBM Plex Mono, monospace');t.textContent=subFmt(sub,f.v);sv.appendChild(t)}}
   box.querySelector('.smarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
-  x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (상승 빨강 · 하락 파랑)':'CCI 20',L+4,2);
+  x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (빨강 상승 · 파랑 하락 · 아래 띠: 진한색 가속 · 연한색 둔화)':'CCI 20',L+4,2);
 }
 
 /* draggable labels with arrow connectors */
@@ -1797,8 +1798,12 @@ $('#cvMain').addEventListener('click',e=>{if(!geo||panDrag.moved){panDrag.moved=
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(meas.length||Object.values(subFix).some(f=>f.length))){meas=[];for(const k in subFix)delete subFix[k];drawMeasure();if(geo)renderSub()}});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.chartbox')&&!e.target.closest('input,textarea,button')){e.preventDefault();const s=getSelection();if(s&&!s.isCollapsed)s.removeAllRanges()}});
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const r=s.getRangeAt(0);if(document.querySelector('.chartbox')&&[...document.querySelectorAll('.chartbox')].some(b=>b.contains(r.startContainer)||b.contains(r.endContainer)))s.removeAllRanges()});
+/* 곡선추세 상태 (대표님 요청 2026-11-15): 기울기(이번 봉 변화율)를 몇 봉 전 기울기와 비교 → 상승 가속·상승 둔화·하락 가속·하락 둔화 */
+const TS_L={D:5,W:4,M:3,N:6},TS_NM=['상승 가속','상승 둔화','하락 가속','하락 둔화'],TS_COL=['#ff3355','#ff9fb0','#1f6bff','#8fb8ff'];
+function trendState(t,i){const L=TS_L[tf]||5,c=t&&t.curve;if(!c||c[i]==null||c[i-1]==null)return -1;const s1=c[i]/c[i-1]-1,j=c[i-L]!=null&&c[i-L-1]!=null?i-L:null;
+  if(j==null){for(let k=i+1;k<=i+L+1;k++)if(c[k]==null)return s1>=0?0:2}const s0=j==null?s1:c[j]/c[j-1]-1;return s1>=0?(s1>=s0?0:1):(s1<=s0?2:3)}
 const subFix={};function subFmt(s,v){return s==='TREND'?fmtPx(v,cur.market):s==='RSI'?fmtN(v,1):fmtN(v,2)}
-function subVal(sub,i,I){return sub==='MACD'?`히스토그램 ${fmtN(I.macd.h[i],2)} · MACD ${fmtN(I.macd.m[i],2)} · 시그널 ${fmtN(I.macd.s[i],2)}`:sub==='RSI'?`RSI ${fmtN(I.rsi[i],1)}`:sub==='TREND'?(geo.tr&&geo.tr.curve[i]!=null?`곡선추세 ${fmtPx(geo.tr.curve[i],cur.market)} (${i>0&&geo.tr.curve[i-1]!=null&&geo.tr.curve[i]<geo.tr.curve[i-1]?'하락':'상승'}) · 상한 ${fmtPx(geo.tr.up[i],cur.market)} · 하한 ${fmtPx(geo.tr.dn[i],cur.market)} · 직선 ${fmtPx(geo.tr.line[i],cur.market)}`:'추세 계산 구간 밖'):`CCI ${fmtN(I.cci[i],0)}`}
+function subVal(sub,i,I){return sub==='MACD'?`히스토그램 ${fmtN(I.macd.h[i],2)} · MACD ${fmtN(I.macd.m[i],2)} · 시그널 ${fmtN(I.macd.s[i],2)}`:sub==='RSI'?`RSI ${fmtN(I.rsi[i],1)}`:sub==='TREND'?(geo.tr&&geo.tr.curve[i]!=null?`곡선추세 ${fmtPx(geo.tr.curve[i],cur.market)} (${TS_NM[trendState(geo.tr,i)]||(i>0&&geo.tr.curve[i-1]!=null&&geo.tr.curve[i]<geo.tr.curve[i-1]?'하락':'상승')}) · 상한 ${fmtPx(geo.tr.up[i],cur.market)} · 하한 ${fmtPx(geo.tr.dn[i],cur.market)} · 직선 ${fmtPx(geo.tr.line[i],cur.market)}`:'추세 계산 구간 밖'):`CCI ${fmtN(I.cci[i],0)}`}
 function hideHover(){$('#tip').hidden=true;$('#vlMain').hidden=true;$('#hlMain').hidden=true;document.querySelectorAll('.subbox .vline,.subbox .hline').forEach(v=>v.hidden=true)}
 for(const cv of document.querySelectorAll('.subbox .cvs'))cv.addEventListener('click',e=>{if(!geo||panDrag.moved){panDrag.moved=false;return}const bx=cv.closest('.subbox'),s2=bx.dataset.s,sc=bx._sc,r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const{I,off,N,L,pw}=geo;
   const i=Math.floor((mx-L)/pw*N)+off;if(!sc||i<off||i>=I.b.length||my<sc.T||my>sc.T+sc.ph)return;const f=subFix[s2]=subFix[s2]||[];if(f.length>=2)f.length=0;f.push({d:I.b[i].d,v:sc.hi-(my-sc.T)/sc.ph*(sc.hi-sc.lo)});renderSub();drawMeasure()}); /* 보조 차트 클릭 → 가로·세로 선 고정 (2개까지, 세 번째 클릭 = 새로 · Esc = 지우기) */
