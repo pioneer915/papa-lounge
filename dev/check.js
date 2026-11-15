@@ -578,6 +578,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (sel !== 14) return '정렬 기간 표시 이상 ' + sel;
     const ld = await page.evaluate(() => { const b = document.querySelector('#flBody tr.fllead td'); return [!!b, b ? getComputedStyle(b).animationDuration : '', !document.querySelector('#flBody .fldonut')]; });
     if (!ld[2]) return '도넛이 남아 있음'; if (ld[0] && ld[1] !== '3.6s') return '대표 주도 깜빡임 속도 이상 ' + ld[1];
+    const a0 = await page.textContent('#flBody .flalpha b'); await page.click('#flBody [data-fla="1"]'); const a1 = await page.textContent('#flBody .flalpha b'); await page.click('#flBody [data-fla="-1"]');
+    if (parseInt(a1) !== parseInt(a0) + 5) return `막대 농도 조절 이상 ${a0} → ${a1}`;
+    const pk = await page.$$eval('#flPicks .flpick', a => a.length); if (pk !== 4) return `단계별 대표 칸 ${pk}개 (기대 4)`;
     return /예시 데이터/.test(await page.textContent('#flSrc')) ? true : '예시 데이터 표시 없음';
   });
 
