@@ -539,12 +539,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const r = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#pbTable tbody tr')].map(t => t.textContent), ck: [...document.querySelectorAll('#checks .ckt')].some(e => e.textContent.startsWith('상승추세 눌림 (곡선 상승')) }));
     await page.click('#bkTabs [data-g="bt"]');
     const g = ['일봉', '주봉', '월봉'].every(k => r.rows.some(t => t.startsWith(k)));
-    if (!g || !r.rows.some(t => t.startsWith('눌림 매수')) || !r.rows.some(t => t.startsWith('평소'))) return '표 이상: ' + r.rows.slice(0, 4).join(' / ');
+    if (!g || !r.rows.some(t => t.startsWith('눌림 매수 · 차트 세로선')) || !r.rows.some(t => t.startsWith('눌림 매수 · 그날 기준')) || !r.rows.some(t => t.startsWith('평소'))) return '표 이상: ' + r.rows.slice(0, 4).join(' / ');
     if (!r.ck) return '체크리스트 줄 없음';
     const av = await page.$eval('#pbTable .pbavg', e => getComputedStyle(e).color); if (av !== 'rgb(57, 255, 136)') return '평균 수익 색 ' + av;
     await page.click('#tfTabs [data-tf="D"]'); await page.waitForTimeout(200);
     const pv = await page.evaluate(() => [...document.querySelectorAll('#ov line.pullv')].map(l => l.getAttribute('stroke')));
-    if (!(await page.$$eval('#ov line.pullt', a => a.length))) return '그날 기준 하방 눈금 없음';
     const sv = await page.$$eval('.subbox[data-s="TREND"] .dvs line.pullv', a => a.length), mv = await page.$$eval('#ov line.pullv:not(.pullt)', a => a.length); if (sv !== mv) return `보조 차트(추세전환) 눌림 세로선 ${sv}개 · 위 차트 ${mv}개`;
     if (!pv.length || pv.some(c => !/#39ff88/i.test(c))) return '차트 눌림 세로선 이상: ' + pv.slice(0, 2).join(',');
     await page.click('#chartLegend [data-lg="pull"]'); const off = await page.$$eval('#ov line.pullv, .dvs line.pullv', a => a.length); await page.click('#chartLegend [data-lg="pull"]');
