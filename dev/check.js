@@ -571,8 +571,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const res = {};
     for (const [k, n] of [['sec', 12], ['thm', 14], ['size', 6], ['kr', 14]]) {
       await page.click(`#flTabs [data-fl="${k}"]`); await page.waitForTimeout(60);
-      const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#flBody tr[data-fl-sym]').length, dots: document.querySelectorAll('#flBody .fldot').length, sum: (document.querySelector('#flBody .flsum') || {}).textContent || '' }));
-      if (r.rows !== n || r.dots !== n || !/돈이 들어오는 곳/.test(r.sum)) return `${k}: 줄 ${r.rows} · 점 ${r.dots} (기대 ${n})`;
+      const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#flBody tr[data-fl-sym]').length, dots: document.querySelectorAll('#flBody .flbar').length, sum: (document.querySelector('#flBody .flsum') || {}).textContent || '' }));
+      if (r.rows !== n || r.dots !== n || !/돈이 들어오는 곳/.test(r.sum) || !(await page.$('#flBody .fldonut svg circle'))) return `${k}: 줄 ${r.rows} · 막대 ${r.dots} (기대 ${n}) · 도넛`;
     }
     await page.click('#flPer [data-p="w1"]'); const sel = await page.$$eval('#flBody td.flsel', a => a.length); await page.click('#flPer [data-p="m1"]'); await page.click('#flTabs [data-fl="sec"]');
     if (sel !== 14) return '정렬 기간 표시 이상 ' + sel;
