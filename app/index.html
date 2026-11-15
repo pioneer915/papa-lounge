@@ -2369,7 +2369,7 @@ function patTradeBT(I){const c=I.c,b=I.b,n=c.length,H=5,SG=ptSignals(I,'D'),cost
   return{rows,eq:eqAll-1,bh:bhAll-1}}
 /* 상승추세 눌림 백테스트 (대표님 요청 2026-11-15): 일·주·월봉별 신호 뒤 상승 확률·평균·물림 · 평소·하방 터치만과 비교 */
 let pbKey='',pullCache={};
-function pullEv(){if(!geo||!cur||HID.has('pull')||tf==='N'||!geo.tr)return null; /* 차트에 그려진 추세전환 띠·곡선추세 색 그대로 (대표님 결정 2026-11-15): 곡선 상승(빨강) 구간에서 종가가 하방 띠 1% 이내·아래로 새로 들어온 봉 */
+function pullEv(){if(!geo||!cur||HID.has('pull')||!geo.tr)return null; /* 차트에 그려진 추세전환 띠·곡선추세 색 그대로 (대표님 결정 2026-11-15): 곡선 상승(빨강) 구간에서 종가가 하방 띠 1% 이내·아래로 새로 들어온 봉 */
   const I=geo.I,t=geo.tr,c=I.c,ev=[];let prev=false;
   for(let i=geo.off;i<I.b.length;i++){const d=t.dn[i],v=t.curve[i];if(d==null||v==null){prev=false;continue}
     const upT=t.curve[i-1]!=null?v>=t.curve[i-1]:t.curve[i+1]!=null?t.curve[i+1]>=v:false,on=upT&&c[i]<=d*1.01;if(on&&!prev)ev.push(i);prev=on}
@@ -2384,10 +2384,10 @@ function pullStats(I,n,H,tr){const c=I.c,N=c.length,cb={},lo=[],mid=[];for(let i
   const P=st(pull);let CH=null;if(tr){const on=i=>{const d=tr.dn[i],v=tr.curve[i];if(d==null||v==null)return false;const u=tr.curve[i-1]!=null?v>=tr.curve[i-1]:tr.curve[i+1]!=null&&tr.curve[i+1]>=v;return u&&c[i]<=d*1.01};CH=st(on)}
   return{H,lo,pull:P,chart:CH,touch:st(touch),base:st(()=>true,true),last:(CH||P).ev.slice(-3).map(i=>I.b[i].d),now:CH?CH.ev.includes(N-1):pull(N-1)}}
 function renderPullBT(){const el=$('#pbTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
-  const key=cur.sym+'|'+A.D.c.length+'|'+A.D.c[A.D.c.length-1];if(key===pbKey)return;pbKey=key;
+  const key=cur.sym+'|'+A.D.c.length+'|'+A.D.c[A.D.c.length-1]+'|'+(minI&&minI.sym===cur.sym?minI.n+':'+minI.I.c.length:'');if(key===pbKey)return;pbKey=key;
   const pc=v=>(v>=0?'+':'')+v.toFixed(1)+'%',cell=x=>x.n?`<td class="num">${Math.round(x.win)}% <small class="pbavg">${pc(x.avg)}</small> <small class="muted">물림 ${pc(x.dd)}</small></td>`:'<td class="muted">—</td>';
-  const TF=[['D','일봉',250,[5,20,60],'일'],['W','주봉',156,[4,13,26],'주'],['M','월봉',120,[3,6,12],'개월']];let body='',hits=[];
-  for(const[k,lb,n,H,u]of TF){const I0=A[k],r=pullStats(I0,n,H,trendCalc(I0,I0.b.length-Math.min(NVIEW[k],I0.b.length)));
+  const TF=[['D','일봉',250,[5,20,60],'일'],['W','주봉',156,[4,13,26],'주'],['M','월봉',120,[3,6,12],'개월']];const MI=minI&&minI.sym===cur.sym&&minI.I&&minI.I.c.length>260?minI:null;if(MI)TF.push(['N',MI.n+'분봉',200,[1,6,26],'봉']); /* 분봉: 차트에서 분봉을 연 뒤 함께 표시 */let body='',hits=[];
+  for(const[k,lb,n,H,u]of TF){const I0=k==='N'?MI.I:A[k],r=pullStats(I0,n,H,trendCalc(I0,I0.b.length-Math.min(NVIEW[k],I0.b.length)));
     body+=`<tr class="ref"><td colspan="5"><b>${lb}</b> <small class="muted">${H.map(h=>h+u).join(' · ')} 뒤 상승 확률 · 평균 · 물림</small>${r.now?' <b class="ptnow">지금</b>':''}</td></tr>`;
     for(const[nm,x]of[['<b class="gcl">눌림 매수 · 차트 세로선</b>',r.chart],['눌림 매수 · 그날 기준(실전)',r.pull],['하방 터치만',r.touch],['평소',r.base]].filter(z=>z[1]))body+=`<tr><td>${nm}</td><td class="num">${x===r.base?'—':x.ev.length+'번'}</td>${x.h.map(cell).join('')}</tr>`;
     if(r.last.length)body+=`<tr><td colspan="5" class="muted" style="font-size:11.5px">최근 눌림 신호: ${r.last.join(', ')}</td></tr>`;
