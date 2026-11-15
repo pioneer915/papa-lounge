@@ -571,13 +571,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const res = {};
     for (const [k, n] of [['sec', 12], ['thm', 14], ['size', 6], ['kr', 14]]) {
       await page.click(`#flTabs [data-fl="${k}"]`); await page.waitForTimeout(60);
-      const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#flBody tr[data-fl-sym]').length, dots: document.querySelectorAll('#flBody .flbar').length, sum: (document.querySelector('#flBody .flsum') || {}).textContent || '' }));
-      if (r.rows !== n || r.dots !== n || !/돈이 들어오는 곳/.test(r.sum) || !(await page.$('#flBody .fldonut svg circle'))) return `${k}: 줄 ${r.rows} · 막대 ${r.dots} (기대 ${n}) · 도넛`;
+      const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#flBody tr[data-fl-sym]').length, dots: [...document.querySelectorAll('#flBody tr[data-fl-sym]')].filter(e => /linear-gradient/.test(e.getAttribute('style') || '')).length, sum: (document.querySelector('#flBody .flsum') || {}).textContent || '' }));
+      if (r.rows !== n || r.dots !== n || !/돈이 들어오는 곳/.test(r.sum)) return `${k}: 줄 ${r.rows} · 막대 ${r.dots} (기대 ${n}) · 도넛`;
     }
     await page.click('#flPer [data-p="w1"]'); const sel = await page.$$eval('#flBody td.flsel', a => a.length); await page.click('#flPer [data-p="m1"]'); await page.click('#flTabs [data-fl="sec"]');
     if (sel !== 14) return '정렬 기간 표시 이상 ' + sel;
-    const ld = await page.evaluate(() => { const b = document.querySelector('#flBody .flbar.fllead'), d = document.querySelector('#flBody .flbars > .fldonut'); return [!!b, b ? getComputedStyle(b).animationDuration : '', !!d]; });
-    if (!ld[2]) return '도넛이 막대 그래프 안에 겹쳐 있지 않음'; if (ld[0] && ld[1] !== '3.6s') return '대표 주도 깜빡임 속도 이상 ' + ld[1];
+    const ld = await page.evaluate(() => { const b = document.querySelector('#flBody tr.fllead td'); return [!!b, b ? getComputedStyle(b).animationDuration : '', !document.querySelector('#flBody .fldonut')]; });
+    if (!ld[2]) return '도넛이 남아 있음'; if (ld[0] && ld[1] !== '3.6s') return '대표 주도 깜빡임 속도 이상 ' + ld[1];
     return /예시 데이터/.test(await page.textContent('#flSrc')) ? true : '예시 데이터 표시 없음';
   });
 
