@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up,sty)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up,sty})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
     ['const rec=Math.round(bt.pos*100)', 'const rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -349,9 +349,27 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const cmp = await page.$$eval('#btStats .cmp', a => a.length);
     await page.click('#stModeTabs [data-m="conf"]'); await page.waitForTimeout(200);
     const na2 = await page.$$eval('#checks .ckrow.na', a => a.map(e => e.querySelector('.ckt').textContent));
-    if (na1.join(',') !== '일봉 MACD 바닥,월봉 MACD,주봉 MACD 필터,주봉 고점 둔화 축소') return '역추세형 사용 안 함 줄: ' + na1.join(',');
-    if (na2.join(',') !== 'MACD 역추세 분할 매수,MACD 역추세 분할 매도') return '확인형 사용 안 함 줄: ' + na2.join(',');
-    return cmp === 3 ? true : `백테스트 방식 비교 ${cmp}줄`;
+    const up = '추세전환 상방 터치·이탈 (최우선)', f1 = na1.filter(x => x !== up), f2 = na2.filter(x => x !== up);
+    if (!na1.includes(up)) return '상방 매도 기본 꺼짐인데 사용 안 함 표시가 없음';
+    if (f1.join(',') !== '일봉 MACD 바닥,월봉 MACD,주봉 MACD 필터,주봉 고점 둔화 축소') return '역추세형 사용 안 함 줄: ' + na1.join(',');
+    if (f2.join(',') !== 'MACD 역추세 분할 매수,MACD 역추세 분할 매도') return '확인형 사용 안 함 줄: ' + na2.join(',');
+    return cmp === 6 ? true : `백테스트 비교 ${cmp}줄 (유형 3 + 방식 3)`;
+  });
+
+  // 6-13b. 전략 유형: 안정형(기본) · 공격형 · 예전 전략 비교 (2026-11-16 실제 시세 실험 반영)
+  await check('전략 유형 · 안정형/공격형', async () => {
+    const r = await page.evaluate(() => { const b = __t.bars(), g = __t.run(b, 'conf', false, 'g'), h = __t.run(b, 'conf', false, 'h'), o = __t.run(b, 'conf', true, 'old');
+      const has = (x, re) => x.log.some(l => re.test(l.act || ''));
+      return { eg: g.expo, eh: h.expo, eo: o.expo, fill: has(g, /기본 비중 채움/), s200: has(g, /200일선 −5% 이탈/), oFill: has(o, /기본 비중 채움|200일선 −5%/), hPk: has(h, /주봉 고점 둔화|RSI 과열 익절/), floor: g.today.lt.floor <= 100 && h.today.lt.floor <= 100 }; });
+    if (!(r.eg > r.eo) || !(r.eh >= r.eg)) return `평균 비중 순서 이상: 예전 ${r.eo.toFixed(2)} · 안정 ${r.eg.toFixed(2)} · 공격 ${r.eh.toFixed(2)}`;
+    if (!r.fill) return '안정형에 기본 비중 채움 매매가 없음'; if (r.oFill) return '예전 전략에 새 규칙이 섞임'; if (r.hPk) return '공격형에 고점 축소·RSI 익절이 섞임'; if (!r.floor) return '기본 비중이 100%를 넘음';
+    const d0 = await page.evaluate(() => [document.querySelector('#styTabs [data-sty="g"]').getAttribute('aria-pressed'), document.querySelector('#btnUpSell').getAttribute('aria-pressed')]);
+    if (d0.join() !== 'true,false') return '기본값 이상 (안정형 · 상방 매도 꺼짐이어야 함): ' + d0.join();
+    await page.click('#styTabs [data-sty="h"]'); await page.waitForTimeout(250);
+    const me = await page.$$eval('#btStats .cmp.me em', a => a.map(e => e.textContent).join('|')), all = await page.$eval('#btStats', e => e.textContent);
+    await page.click('#styTabs [data-sty="g"]'); await page.waitForTimeout(250);
+    if (!/공격형 \(사용 중\)/.test(me)) return '공격형 선택이 백테스트에 반영 안 됨: ' + me;
+    return /안정형/.test(all) && /예전 전략/.test(all) ? true : '유형 비교 줄 없음';
   });
 
   // 6-14. 다이버전스: 계산(가짜 데이터) · 보조 차트·위 차트 표시 · 색 · 깜빡임 · 범례 끄기
