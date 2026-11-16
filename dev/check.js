@@ -748,8 +748,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return await page.evaluate(() => {
       const mk = (cs, d0) => cs.map((c, i) => { const d = new Date(d0); d.setMonth(d.getMonth() + i); const s = d.toISOString().slice(0, 10); return { d: s, o: c, h: c * 1.01, l: c * .99, c, v: 1 }; });
       // 1월만 +5%, 나머지 달 -1% (10년)
-      const cs = [100]; for (let i = 1; i < 120; i++) { const m = (i % 12); cs.push(cs[i - 1] * (m === 0 ? 1.05 : .99)); }
-      const r = __t.patAnalyze(mk(cs, '2016-01-15'), 'M'); if (!r.ok) return '분석 안 됨';
+      const cs = [100]; for (let i = 1; i < 300; i++) { const m = (i % 12); cs.push(cs[i - 1] * (m === 0 ? 1.05 : .99)); }
+      const r = __t.patAnalyze(mk(cs, '2001-01-15'), 'M'); if (!r.ok) return '분석 안 됨';
       const jan = r.season.find(x => x.lab === '1월'), feb = r.season.find(x => x.lab === '2월');
       if (!jan || jan.up !== 100 || Math.abs(jan.avg - 5) > .01) return '시기별(1월) 계산 이상 ' + JSON.stringify(jan);
       if (!feb || feb.up !== 0 || Math.abs(feb.avg + 1) > .01) return '시기별(2월) 계산 이상';
@@ -762,6 +762,10 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       const p = __t.patAnalyze(day(ds), 'D').pull; if (p.cnt !== 2 || Math.abs(p.med * 100 + 15) > .01 || Math.abs(p.max * 100 + 20) > .01) return '눌림 폭 계산 이상 ' + JSON.stringify(p);
       const S = __t.patSummary({ M: r }); if (!S.items.some(x => /1월/.test(x.t))) return '결론 요약에 강한 달이 없음';
       if (!S.sug.some(x => /1월/.test(x.t))) return '고도화 제안에 강한 달이 없음';
+      if (!jan.ok || !jan.v || !(jan.v.eA > 0 && jan.v.eB > 0)) return '앞·뒤 기간 검증 계산 이상 ' + JSON.stringify(jan.v);
+      // 앞 절반에서만 1월이 강한 경우 → 검증 실패(우연일 수 있음)
+      const c2 = [100]; for (let i = 1; i < 300; i++) c2.push(c2[i - 1] * ((i % 12) === 0 && i < 150 ? 1.05 : (i % 2 ? 1.01 : .99)));
+      const j2 = __t.patAnalyze(mk(c2, '2001-01-15'), 'M').season.find(x => x.lab === '1월'); if (j2.ok) return '한쪽 기간에서만 통한 패턴이 검증됨으로 처리됨';
       return true;
     });
   });
@@ -792,7 +796,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('패턴분석 · 지금 특이점 깜빡임', async () => {
     const r = await page.evaluate(() => {
       const nowM = new Date().getMonth() + 1, cs = [100], bars = [];
-      for (let i = 0; i < 120; i++) { const d = new Date(2016, i, 15); if (i) cs.push(cs[i - 1] * (d.getMonth() + 1 === nowM ? 1.05 : .99)); bars.push({ d: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`, o: cs[i], h: cs[i] * 1.01, l: cs[i] * .99, c: cs[i], v: 1 }); }
+      for (let i = 0; i < 300; i++) { const d = new Date(2001, i, 15); if (i) cs.push(cs[i - 1] * (d.getMonth() + 1 === nowM ? 1.05 : .99)); bars.push({ d: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`, o: cs[i], h: cs[i] * 1.01, l: cs[i] * .99, c: cs[i], v: 1 }); }
       const fm = __t.ptFlags(bars, 'M');
       const path = [100, 105, 110, 104, 99, 105, 112, 120, 114, 108, 115, 125, 130, 123, 117, 125, 135, 140, 130, 120, 112], ds = []; for (const v of path) for (let k = 0; k < 5; k++) ds.push(v);
       const day = ds.map((c, i) => { const d = new Date('2020-01-01'); d.setDate(d.getDate() + i); return { d: d.toISOString().slice(0, 10), o: c, h: c, l: c, c, v: 1 }; });

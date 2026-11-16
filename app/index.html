@@ -58,7 +58,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .gbody{display:grid;gap:10px;min-width:0} .gtabs{justify-self:start;flex-wrap:wrap} .gpane{display:grid;gap:10px;min-width:0} .gpane[hidden]{display:none}
 .gstack .gpane+.gpane{border-top:1px dashed var(--line);padding-top:10px} .gsub{font-size:12.5px;font-weight:700;color:var(--ink);margin:0}
 .gtabs button.tblink{color:var(--neon-buy);animation:gniBlink 2.2s ease-in-out infinite} .noblink .gtabs button.tblink{animation:none!important}
-.ptsug li{color:var(--ink)}
+.ptsug li{color:var(--ink)} .ptstar{color:var(--neon-yellow)} .ptweak{color:var(--muted)}
 #flBody{min-width:0;display:grid;gap:6px} .fltable .fln.q1{color:var(--neon-buy)} .fltable .fln.q2{color:var(--neon-yellow)} .fltable .fln.q3{color:var(--neon-red)} .fltable .fln.q4{color:var(--neon-sell)} .flalpha button{padding:1px 9px;font-size:13px} .flalpha b{font-family:var(--f-mono);font-size:12px;min-width:3em;text-align:center}
 .flpicks{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))} @media (max-width:900px){.flpicks{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (max-width:560px){.flpicks{grid-template-columns:minmax(0,1fr)}} #flBody>.row{flex-wrap:wrap} #flBody .flcap{min-width:0;overflow-wrap:anywhere} .flpick{border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0} .flpick.q1{border-color:rgba(57,255,136,.5)} .flpick.q2{border-color:rgba(255,225,77,.5)} .flpick.q3{border-color:rgba(255,51,85,.5)} .flpick.q4{border-color:rgba(47,184,255,.5)}
 .flpick ol{margin:4px 0 0;padding-left:18px;display:grid;gap:2px;font-size:12px} .flpick li{display:flex;align-items:center;gap:4px;min-width:0} .flpn{background:none;border:0;padding:0;color:var(--ink);font-weight:600;cursor:pointer;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1} .flpn:hover{color:var(--neon-buy)} .flpadd{padding:0 6px;font-size:12px;line-height:18px} .flpa{padding:1px 6px;font-size:11px} .flpick p{margin:4px 0 0;font-size:12px} #flBody .tablewrap{overflow-x:auto} .flsum{margin:0;font-size:12.5px} .flsum .q1{color:var(--neon-buy)} .flsum .q3{color:var(--neon-red)}
@@ -2431,7 +2431,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]'
 /* ---------- 패턴분석 창 (대표님 요청 2026-11-14) ---------- */
 /* 현재 종목의 월·주·일·분봉 패턴: 시기별 · 연속 하락·상승 뒤 · 내 신호 성적표 · 닮은꼴 · 눌림·반등 폭 → 결론 요약 + 고도화 제안 (제안만 · 전략 반영은 대표님 결정) */
 /* 모든 계산은 그 봉까지의 데이터만 사용 (추세전환 띠도 그날까지 데이터로 다시 계산 = 전략 엔진과 같은 방식) */
-const PT={H:{M:[1,3,6],W:[1,4,13],D:[1,5,20],N:[1,6,26]},U:{M:'개월',W:'주',D:'일',N:'봉'},band:{M:120,W:156,D:250,N:200},zz:{M:.15,W:.1,D:.06,N:.02},L:{M:12,W:13,D:20,N:26},minN:5,edge:10,seasonN:{M:4,W:8,D:30,N:20}};
+const PT={H:{M:[1,3,6],W:[1,4,13],D:[1,5,20],N:[1,6,26]},U:{M:'개월',W:'주',D:'일',N:'봉'},band:{M:120,W:156,D:250,N:200},zz:{M:.15,W:.1,D:.06,N:.02},L:{M:12,W:13,D:20,N:26},minN:15,edge:10,vEdge:5,seasonN:{M:4,W:8,D:30,N:20}};
 const PT_NM={M:'월봉',W:'주봉',D:'일봉',N:'분봉'};
 function ptStat(a){const n=a.length;if(!n)return{n:0,up:null,dn:null,avg:null,ups:0};let u=0,d=0,s=0;for(const v of a){if(v>0)u++;else if(v<0)d++;s+=v}return{n,up:u/n*100,dn:d/n*100,avg:s/n*100,ups:u}}
 function ptFwd(c,i,h){return i+h<c.length&&c[i]>0?c[i+h]/c[i]-1:null}
@@ -2505,22 +2505,28 @@ function patAnalyze(I,k){
   const b=I.b,c=I.c,n=c.length,H=PT.H[k],out={k,n,H,from:n?b[0].d:null,to:n?b[n-1].d:null,ok:n>=40};if(!out.ok)return out;
   const st=Math.min(30,Math.floor(n/4)),fw=(i,q)=>ptFwd(c,i,H[q]);
   out.base=H.map((h,q)=>{const a=[];for(let i=st;i<n;i++){const f=fw(i,q);if(f!=null)a.push(f)}return ptStat(a)});
+  /* 검증 (2026-11-16 실제 시세 진단 반영): 과거를 앞 60%·뒤 40%로 나눠 두 구간 모두에서 같은 방향(각 5%p 이상)으로 평소와 달랐던 것만 '검증됨' — 한쪽에서만 통한 것은 우연일 수 있음 */
+  const sp=Math.floor(n*.6),upOf=(idx,fn)=>{let m=0,u=0;for(const i of idx){const v=fn(i);if(v==null)continue;m++;if(v>0)u++}return{n:m,up:m?u/m*100:null}};
+  const allIdx=[];for(let i=st;i<n;i++)allIdx.push(i);
+  const vchk=(idx,fn,buy=true)=>{const A=idx.filter(i=>i<sp),B=idx.filter(i=>i>=sp),a=upOf(A,fn),z=upOf(B,fn),ba=upOf(allIdx.filter(i=>i<sp),fn),bz=upOf(allIdx.filter(i=>i>=sp),fn);
+    if(a.up==null||z.up==null||ba.up==null||bz.up==null)return{nA:a.n,nB:z.n,eA:null,eB:null,ok:false};const sg=buy?1:-1,eA=(a.up-ba.up)*sg,eB=(z.up-bz.up)*sg;
+    return{nA:a.n,nB:z.n,eA,eB,ok:a.n>=5&&z.n>=3&&eA*eB>0&&Math.abs(eA)>=PT.vEdge&&Math.abs(eB)>=PT.vEdge}};
   /* ① 시기별: 월봉=달 · 주봉=그 달의 몇째 주 · 일봉=요일 · 분봉=시각 (그 봉 하나의 등락) */
   const sKey=k==='M'?(x=>+x.d.slice(5,7)):k==='W'?(x=>Math.min(5,Math.ceil(+x.d.slice(8,10)/7))):k==='D'?(x=>new Date(x.d.slice(0,10)+'T00:00:00').getDay()):(x=>x.d.slice(11,16)+(x.ses==='pre'?' 프리':x.ses==='post'?' 애프터':''));
   const sLab=k==='M'?(v=>v+'월'):k==='W'?(v=>v+'째 주'):k==='D'?(v=>'일월화수목금토'[v]+'요일'):(v=>v);
-  const g=new Map();for(let i=1;i<n;i++){const key=sKey(b[i]);if(key===''||key==null||!(c[i-1]>0))continue;if(!g.has(key))g.set(key,[]);g.get(key).push(c[i]/c[i-1]-1)}
-  out.season=[...g.entries()].sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0).map(([key,a])=>({key,lab:sLab(key),...ptStat(a)}));
+  const g=new Map(),one=i=>i>0&&c[i-1]>0?c[i]/c[i-1]-1:null;for(let i=1;i<n;i++){const key=sKey(b[i]);if(key===''||key==null||!(c[i-1]>0))continue;if(!g.has(key))g.set(key,[]);g.get(key).push(i)}
+  out.season=[...g.entries()].sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0).map(([key,ix])=>{const S=ptStat(ix.map(one)),v=vchk(ix,one),e=S.up-out.base[0].up;return{key,lab:sLab(key),...S,v,ok:v.ok&&S.n>=Math.max(PT.minN,PT.seasonN[k])&&Math.abs(e)>=PT.edge&&v.eA*e>0}});
   /* ② 연속 하락·상승: 정확히 s번째 연속이 나온 봉에서 h봉 뒤 */
   const dn=Array(n).fill(0),us=Array(n).fill(0);for(let i=1;i<n;i++){if(c[i]<c[i-1])dn[i]=dn[i-1]+1;else if(c[i]>c[i-1])us[i]=us[i-1]+1}
-  out.streak=[];for(const side of ['dn','up'])for(let s=1;s<=5;s++){const arr=side==='dn'?dn:us,r=H.map(()=>[]);for(let i=st;i<n;i++)if(arr[i]===s)H.forEach((h,q)=>{const f=fw(i,q);if(f!=null)r[q].push(f)});out.streak.push({side,s,r:r.map(ptStat),now:arr[n-1]===s})}
+  out.streak=[];for(const side of ['dn','up'])for(let s=1;s<=5;s++){const arr=side==='dn'?dn:us,r=H.map(()=>[]),ix=[];for(let i=st;i<n;i++)if(arr[i]===s){ix.push(i);H.forEach((h,q)=>{const f=fw(i,q);if(f!=null)r[q].push(f)})}const S=r.map(ptStat),v=vchk(ix,i=>fw(i,1)),e=S[1].n?S[1].up-out.base[1].up:0;out.streak.push({side,s,r:S,v,ok:v.ok&&S[1].n>=PT.minN&&Math.abs(e)>=PT.edge&&v.eA*e>0,now:arr[n-1]===s})}
   out.streakNow={dn:dn[n-1],up:us[n-1]};
   /* ③ 내 신호 성적표: 신호가 새로 켜진 봉 기준 (계속 켜져 있는 봉은 한 번만) · 매수 신호 적중 = h봉 뒤 상승 · 매도 신호 적중 = 하락 */
   const SG=ptSignals(I,k);
-  out.sig=SG.map(([side,lab,f])=>{const r=H.map(()=>[]);let last=null,cnt=0;for(let i=Math.max(st,2);i<n;i++){if(!f(i)||f(i-1))continue;cnt++;last=b[i].d;H.forEach((hh,q)=>{const v=fw(i,q);if(v!=null)r[q].push(v)})}
+  out.sig=SG.map(([side,lab,f])=>{const r=H.map(()=>[]),ix=[];let last=null,cnt=0;for(let i=Math.max(st,2);i<n;i++){if(!f(i)||f(i-1))continue;cnt++;ix.push(i);last=b[i].d;H.forEach((hh,q)=>{const v=fw(i,q);if(v!=null)r[q].push(v)})}
     const S=r.map(ptStat),hit=S.map(x=>x.n?(side==='buy'?x.up:x.dn):null),bh=out.base.map(x=>side==='buy'?x.up:x.dn),edge=hit.map((v,q)=>v==null||bh[q]==null?null:v-bh[q]);
-    const e=edge[1],nn=S[1].n,grade=nn<PT.minN?'few':e>=PT.edge?'good':e<=-PT.edge?'bad':'mid';
+    const e=edge[1],nn=S[1].n,v=vchk(ix,i=>fw(i,1),side==='buy'),big=Math.abs(e)>=PT.edge,grade=nn<PT.minN?'few':!big?'mid':v.ok&&v.eA*e>0?(e>0?'good':'bad'):'maybe';
     let now=false;if(f(n-1))for(let i=Math.max(2,n-3);i<n;i++)if(f(i)&&!f(i-1))now=true;
-    return{side,lab,cnt,last,S,hit,edge,grade,now}});
+    return{side,lab,cnt,last,S,hit,edge,grade,v,now}});
   /* ④ 닮은꼴: 최근 L봉의 모양(로그 가격 흐름을 표준화)과 가장 닮은 과거 구간 5개 → 그 뒤 h봉 흐름 (겹치지 않게) */
   const L=PT.L[k],hh=H[1];
   if(n>=L*3+hh){const lg=c.map(v=>Math.log(v)),z=a=>{const mu=a.reduce((x,y)=>x+y,0)/a.length,sd=Math.sqrt(a.reduce((x,y)=>x+(y-mu)**2,0)/a.length)||1;return a.map(v=>(v-mu)/sd)},path=e=>{const a=[];for(let q=e-L+1;q<=e;q++)a.push(lg[q]-lg[e]);return a};
@@ -2540,34 +2546,34 @@ function patSummary(RS){const items=[],sug=[],pc=v=>(v>=0?'+':'')+v.toFixed(1)+'
   for(const k of ['M','W','D','N']){const r=RS[k];if(!r||!r.ok)continue;const nm=PT_NM[k],H=r.H,b1=r.base[1],hl=`${H[1]}${U[k]} 뒤`;
     const ss=r.season.filter(x=>x.n>=PT.seasonN[k]);if(ss.length>=3){const best=ss.reduce((a,x)=>x.avg>a.avg?x:a),worst=ss.reduce((a,x)=>x.avg<a.avg?x:a);
       items.push({k,t:`${k==='N'?'시각':k==='D'?'요일':k==='W'?'주차':'달'}: <b class="up">${best.lab}</b> 강함 (상승 ${best.ups}/${best.n}번 · 평균 ${pc(best.avg)}) · <b class="down">${worst.lab}</b> 약함 (상승 ${Math.round(worst.up)}% · 평균 ${pc(worst.avg)})`});
-      const b0=r.base[0];if(k==='M'&&best.n>=6&&best.up>=b0.up+15)sug.push({k,sc:(best.up-b0.up)*Math.sqrt(best.n),t:`월봉 ${best.lab} 상승 ${best.ups}/${best.n}번 (평소 ${Math.round(b0.up)}%) → ${best.lab} 앞두고 매수 계획 앞당기기 검토`});
-      if(k==='M'&&worst.n>=6&&worst.up<=b0.up-15)sug.push({k,sc:(b0.up-worst.up)*Math.sqrt(worst.n),t:`월봉 ${worst.lab} 상승 ${Math.round(worst.up)}%뿐 (평소 ${Math.round(b0.up)}%) → ${worst.lab}엔 신규 매수 서두르지 않기 검토`})}
+      const b0=r.base[0];if(best.ok&&best.up>b0.up)sug.push({k,sc:(best.up-b0.up)*Math.sqrt(best.n),t:`${nm} ${best.lab} 상승 ${best.ups}/${best.n}번 (평소 ${Math.round(b0.up)}%) → ${best.lab} 앞두고 매수 계획 앞당기기 검토`});
+      if(worst.ok&&worst.up<b0.up)sug.push({k,sc:(b0.up-worst.up)*Math.sqrt(worst.n),t:`${nm} ${worst.lab} 상승 ${Math.round(worst.up)}%뿐 (평소 ${Math.round(b0.up)}%) → ${worst.lab}엔 신규 매수 서두르지 않기 검토`})}
     const sd=r.streak.filter(x=>x.side==='dn'&&x.s>=2&&x.r[1].n>=8).map(x=>({...x,e:x.r[1].up-b1.up}));if(sd.length){const t=sd.reduce((a,x)=>x.e>a.e?x:a);
       items.push({k,t:`${t.s}연속 하락 → ${hl} 상승 확률 <b class="${t.e>=0?'up':'down'}">${Math.round(t.r[1].up)}%</b> (평소 ${Math.round(b1.up)}% · ${t.r[1].n}번)`});
-      if(t.e>=PT.edge)sug.push({k,sc:t.e*Math.sqrt(t.r[1].n),t:`${nm} ${t.s}연속 하락 → ${hl} 상승 ${Math.round(t.r[1].up)}% (평소 ${Math.round(b1.up)}%, ${t.r[1].n}번) → 연속 하락 때 분할매수 추가 검토`})}
+      if(t.ok&&t.e>0)sug.push({k,sc:t.e*Math.sqrt(t.r[1].n),t:`${nm} ${t.s}연속 하락 → ${hl} 상승 ${Math.round(t.r[1].up)}% (평소 ${Math.round(b1.up)}%, ${t.r[1].n}번) → 연속 하락 때 분할매수 추가 검토`})}
     const su=r.streak.filter(x=>x.side==='up'&&x.s>=2&&x.r[1].n>=8).map(x=>({...x,e:x.r[1].up-b1.up}));if(su.length){const t=su.reduce((a,x)=>x.e<a.e?x:a);
-      if(t.e<=-PT.edge)sug.push({k,sc:-t.e*Math.sqrt(t.r[1].n),t:`${nm} ${t.s}연속 상승 → ${hl} 상승 ${Math.round(t.r[1].up)}%뿐 (평소 ${Math.round(b1.up)}%, ${t.r[1].n}번) → 연속 상승 때 일부 익절 검토`})}
+      if(t.ok&&t.e<0)sug.push({k,sc:-t.e*Math.sqrt(t.r[1].n),t:`${nm} ${t.s}연속 상승 → ${hl} 상승 ${Math.round(t.r[1].up)}%뿐 (평소 ${Math.round(b1.up)}%, ${t.r[1].n}번) → 연속 상승 때 일부 익절 검토`})}
     const sg=r.sig.filter(x=>x.grade==='good'||x.grade==='bad');
     for(const x of sg){const lb=`${nm} ${x.lab}`,hs=`${hl} ${x.side==='buy'?'상승':'하락'} ${Math.round(x.hit[1])}% (평소 ${Math.round(x.hit[1]-x.edge[1])}%, ${x.S[1].n}번)`;
       const to=x.side==='buy'?(x.grade==='good'?'이 종목은 이 매수 신호 가중치 ↑ 검토':'이 신호만으로 사지 않기 · 확인 조건 추가 검토'):(x.grade==='good'?'이 매도 신호 유지·강화 검토':'이 신호만으로 팔지 않기 검토');
       sug.push({k,sc:Math.abs(x.edge[1])*Math.sqrt(x.S[1].n),t:`${lb}: ${hs} → ${to}`})}
     const gb=sg.filter(x=>x.grade==='good').sort((a,b2)=>b2.edge[1]-a.edge[1]),bd=sg.filter(x=>x.grade==='bad').sort((a,b2)=>a.edge[1]-b2.edge[1]);
-    if(gb.length||bd.length)items.push({k,t:`신호: ${gb.length?'잘 맞음 <b class="ok">'+gb.slice(0,3).map(x=>x.lab).join(' · ')+'</b>':''}${gb.length&&bd.length?' / ':''}${bd.length?'안 맞음 <b class="bad">'+bd.slice(0,3).map(x=>x.lab).join(' · ')+'</b>':''}`});
-    else items.push({k,t:'신호: 평소와 확실히 다른 신호 없음 (표본 5번 이상 · 차이 10%p 이상 기준)'});
+    if(gb.length||bd.length)items.push({k,t:`검증된 신호: ${gb.length?'잘 맞음 <b class="ok">'+gb.slice(0,3).map(x=>x.lab).join(' · ')+'</b>':''}${gb.length&&bd.length?' / ':''}${bd.length?'안 맞음 <b class="bad">'+bd.slice(0,3).map(x=>x.lab).join(' · ')+'</b>':''}`});
+    else items.push({k,t:'검증된 신호 없음 <small class="muted">(15번 이상 · 평소와 10%p 이상 · 앞·뒤 기간 모두 같은 방향)</small>'});
     const on=r.sig.filter(x=>x.now);if(on.length)items.push({k,t:`지금 켜진 신호: ${on.map(x=>`<b class="${x.grade==='good'?'ok':x.grade==='bad'?'bad':''}">${x.lab}</b>`).join(' · ')}`});
     if(r.analog&&r.analog.list.length){const a=r.analog.stat;items.push({k,t:`닮은꼴 ${a.n}개 → ${r.analog.h}${U[k]} 뒤 평균 <b class="${a.avg>=0?'up':'down'}">${pc(a.avg)}</b> (${a.ups}개 상승) · 참고`})}
     const p=r.pull;if(p.cnt>=3){items.push({k,t:`눌림: 평소 ${pc(p.med*100)} · 깊을 때 ${pc(p.deep*100)} · 지금 고점 대비 <b class="${p.cur<=p.med?'ok':''}">${pc(p.cur*100)}</b>${p.cur<=p.med?' (평소 눌림 도달)':''}`});
       if(k==='D'||(k==='W'&&!(RS.D&&RS.D.ok&&RS.D.pull.cnt>=3)))sug.push({k,sc:5,t:`${nm} 평소 눌림 ${pc(p.med*100)} · 깊을 때 ${pc(p.deep*100)} (${p.cnt}번) → 분할매수 간격 1차 ${pc(p.med*50)} · 2차 ${pc(p.med*100)} · 3차 ${pc(p.deep*100)} 참고`})}}
   sug.sort((a,b2)=>b2.sc-a.sc);return{items,sug:sug.slice(0,8)}}
-/* 지금 해당되는 특이점 (대표님 결정 2026-11-14): 깜빡임(네온 그린·번짐 없음)으로 알림 · 기준 = 5번 이상 · 평소 대비 10%p 이상 */
+/* 지금 해당되는 특이점 (대표님 결정 2026-11-14 · 2026-11-16 검증 기준 강화): 깜빡임(네온 그린·번짐 없음)으로 알림 · 기준 = 15번 이상 · 평소 대비 10%p 이상 · 앞·뒤 기간 모두 같은 방향(검증됨) */
 function ptFlags(r){const f=new Map();if(!r||!r.ok)return f;const k=r.k,b1=r.base[1],b0=r.base[0],T=new Date(),pc=v=>(v>=0?'+':'')+v.toFixed(1)+'%',hl=`${r.H[1]}${PT.U[k]} 뒤`;
   r.sig.forEach((x,i)=>{if(!x.now||(x.grade!=='good'&&x.grade!=='bad'))return;const to=x.side==='buy'?(x.grade==='good'?'매수 검토':'이 신호만으로 사지 않기'):(x.grade==='good'?'매도 검토':'이 신호만으로 팔지 않기');
-    f.set('sig:'+i,`${x.lab} 지금 켜짐 · ${x.grade==='good'?'잘 맞음':'안 맞음'} (${hl} ${x.side==='buy'?'상승':'하락'} ${Math.round(x.hit[1])}%, 평소 ${Math.round(x.hit[1]-x.edge[1])}%) → ${to}`)});
-  for(const side of ['dn','up']){const sN=r.streakNow[side];if(sN<2||sN>5)continue;const x=r.streak.find(z=>z.side===side&&z.s===sN);if(!x||x.r[1].n<PT.minN)continue;const e=x.r[1].up-b1.up;if(Math.abs(e)<PT.edge)continue;
+    f.set('sig:'+i,`${x.lab} 지금 켜짐 · 검증됨 ${x.grade==='good'?'잘 맞음':'안 맞음'} (${hl} ${x.side==='buy'?'상승':'하락'} ${Math.round(x.hit[1])}%, 평소 ${Math.round(x.hit[1]-x.edge[1])}%) → ${to}`)});
+  for(const side of ['dn','up']){const sN=r.streakNow[side];if(sN<2||sN>5)continue;const x=r.streak.find(z=>z.side===side&&z.s===sN);if(!x||!x.ok)continue;const e=x.r[1].up-b1.up;
     const to=side==='dn'?(e>0?'분할매수 검토':'추가 하락 주의'):(e<0?'일부 익절 검토':'추세 이어짐 · 서두른 매도 자제');
     f.set(`str:${side}:${sN}`,`지금 ${sN}연속 ${side==='dn'?'하락':'상승'} · ${hl} 상승 ${Math.round(x.r[1].up)}% (평소 ${Math.round(b1.up)}%, ${x.r[1].n}번) → ${to}`)}
   const nk=k==='M'?T.getMonth()+1:k==='W'?Math.min(5,Math.ceil(T.getDate()/7)):k==='D'&&T.getDay()>0&&T.getDay()<6?T.getDay():null;
-  if(nk!=null){const x=r.season.find(z=>z.key===nk);if(x&&x.n>=Math.max(PT.minN,PT.seasonN[k])&&Math.abs(x.up-b0.up)>=PT.edge){const strong=x.up>b0.up,nw=k==='M'?'이번 달':k==='W'?'이번 주':'오늘';
+  if(nk!=null){const x=r.season.find(z=>z.key===nk);if(x&&x.ok){const strong=x.up>b0.up,nw=k==='M'?'이번 달':k==='W'?'이번 주':'오늘';
     f.set('sea:'+nk,`${nw}(${x.lab}) ${strong?'강한':'약한'} 시기 · 상승 ${x.ups}/${x.n}번 (평소 ${Math.round(b0.up)}%) → ${strong?'매수 계획에 유리':'신규 매수 서두르지 않기'}`)}}
   const p=r.pull;if(k!=='N'&&p.cnt>=3&&p.cur!=null&&p.cur<=p.med)f.set('pull',`지금 고점 대비 ${pc(p.cur*100)} · 평소 눌림(${pc(p.med*100)}) 도달 → 분할매수 구간 검토`);
   return f}
@@ -2592,7 +2598,7 @@ function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sy
     const AL=patAlerts();
     const SUG=S.sug.slice(0,5);
     B.innerHTML=`<h3 class="pth">⚡ 지금 특이점</h3>${AL.length?`<ul class="ptalert">${AL.map(x=>`<li class="ptblink"><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t}</li>`).join('')}</ul>`:'<p class="muted ptnone">없음 — 지금은 평소와 다른 점이 없어요.</p>'}
-      <h3 class="pth">핵심 정리 <small class="muted">고도화 제안 · 평소와 확실히 다른 것만</small></h3>${SUG.length?`<ol class="pnote ptsug">${SUG.map(x=>`<li><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t.replace(/→ (.*)$/,'→ <b>$1</b>')}</li>`).join('')}</ol>`:'<p class="muted ptnone">평소와 확실히 다른 패턴이 아직 없어요.</p>'}
+      <h3 class="pth">핵심 정리 <small class="muted">고도화 제안 · 앞·뒤 기간 모두에서 검증된 것만</small></h3>${SUG.length?`<ol class="pnote ptsug">${SUG.map(x=>`<li><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t.replace(/^(월봉|주봉|일봉|분봉) /,'').replace(/→ (.*)$/,'→ <b>$1</b>')}</li>`).join('')}</ol>`:'<p class="muted ptnone">검증된 패턴이 아직 없어요 (앞·뒤 기간 모두에서 통한 것만 보여줘요).</p>'}
       <details class="ptd"><summary>봉별 요약 자세히</summary>${['M','W','D','N'].map(k=>{const r=RS[k],it=byK(k);
       if(k==='N'&&!r)return `<div class="ptsum"><span class="pttf">분봉</span><div class="muted">${patMin&&patMin.loading?patMinN+'분봉 받는 중…':patMinN+'분봉 시세를 받지 못했어요'}</div></div>`;
       if(!r||!r.ok)return `<div class="ptsum"><span class="pttf">${PT_NM[k]}</span><div class="muted">이력 부족</div></div>`;
@@ -2606,8 +2612,10 @@ function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sy
   const seasonT=`<table class="pttable"><thead><tr><th class="l">${k==='M'?'달':k==='W'?'주차':k==='D'?'요일':'시각'}</th><th>횟수</th><th>상승 확률</th><th>평균 등락</th><th class="ptbarh"></th></tr></thead><tbody>${r.season.map(x=>{const few=x.n<PT.seasonN[k];return `<tr class="${few?'few':''}${FL.has('sea:'+x.key)?' ptblink':''}"><td class="l">${x.lab}</td><td>${x.n}</td><td class="${x.up>=60?'up':x.up<=40?'down':''}">${pr(x.up)}</td><td class="${cl(x.avg)}">${pc(x.avg)}</td><td class="ptbarh"><span class="ptbar ${x.avg>=0?'p':'m'}" style="width:${(Math.abs(x.avg)/mx*50).toFixed(1)}%"></span></td></tr>`}).join('')}</tbody></table>`;
   const cellS=x=>x.n?`<td><span class="${x.up>=60?'up':x.up<=40?'down':''}">${pr(x.up)}</span> <small class="${cl(x.avg)}">${pc(x.avg)}</small></td>`:'<td class="muted">—</td>';
   const strT=`<table class="pttable"><thead><tr><th class="l">상황</th>${hl.map(h=>`<th>${h}<br><small>상승 확률 · 평균</small></th>`).join('')}<th>횟수</th></tr></thead><tbody><tr class="base"><td class="l">평소 (아무 때나)</td>${r.base.map(cellS).join('')}<td>${r.base[1].n}</td></tr>${r.streak.map(x=>`<tr class="${x.r[1].n<PT.minN?'few':''}${x.now?' now':''}${FL.has(`str:${x.side}:${x.s}`)?' ptblink':''}"><td class="l">${x.s}연속 ${x.side==='dn'?'하락':'상승'}${x.now?' <b class="ptnow">지금</b>':''}</td>${x.r.map(cellS).join('')}<td>${x.r[1].n}</td></tr>`).join('')}</tbody></table>`;
-  const G={good:['ok','잘 맞음'],bad:['bad','안 맞음'],mid:['muted','보통'],few:['muted','표본 적음']};
-  const sigT=`<table class="pttable"><thead><tr><th class="l">신호</th><th>횟수</th>${hl.map(h=>`<th>${h}<br><small>적중 · 평균</small></th>`).join('')}<th>판정</th></tr></thead><tbody>${r.sig.map((x,si)=>`<tr class="${x.grade==='few'?'few':''}${FL.has('sig:'+si)?' ptblink':''}"><td class="l"><span class="ptside ${x.side}">${x.side==='buy'?'매수':'매도'}</span>${x.lab}${x.now?' <b class="ptnow">지금</b>':''}</td><td>${x.cnt}</td>${x.S.map((s2,q)=>s2.n?`<td><span class="${x.edge[q]>=PT.edge?'ok':x.edge[q]<=-PT.edge?'bad':''}">${pr(x.hit[q])}</span> <small class="${cl(s2.avg)}">${pc(s2.avg)}</small></td>`:'<td class="muted">—</td>').join('')}<td class="${G[x.grade][0]}">${G[x.grade][1]}</td></tr>`).join('')}</tbody></table>`;
+  const G={good:['ok','검증됨 · 잘 맞음'],bad:['bad','검증됨 · 안 맞음'],maybe:['muted','우연일 수 있음'],mid:['muted','보통'],few:['muted','표본 적음']},vt=x=>x.v&&x.v.eA!=null&&x.v.eB!=null&&(x.grade==='good'||x.grade==='bad'||x.grade==='maybe')?`<br><small class="muted">앞 ${(x.v.eA>=0?'+':'')+x.v.eA.toFixed(0)} · 뒤 ${(x.v.eB>=0?'+':'')+x.v.eB.toFixed(0)}%p</small>`:'';
+  /* 9종목 공통 실험(2026-11-16 · 앞·뒤 기간 모두): ★ 꾸준히 통함 · ▽ 꾸준히 약함 */
+  const COMMON={'RSI 30 이하':'★','MACD 골든크로스':'★','추세전환 상방 터치 (1% 이내)':'★','MACD 0선 아래 반등':'▽','CCI -100 아래 → 복귀':'▽'},cm=l=>COMMON[l]?` <b class="${COMMON[l]==='★'?'ptstar':'ptweak'}" title="${COMMON[l]==='★'?'9종목 실제 시세 실험에서 앞·뒤 기간 모두 꾸준히 통한 신호':'9종목 실제 시세 실험에서 꾸준히 약했던 신호'}">${COMMON[l]}</b>`:'';
+  const sigT=`<table class="pttable"><thead><tr><th class="l">신호</th><th>횟수</th>${hl.map(h=>`<th>${h}<br><small>적중 · 평균</small></th>`).join('')}<th>판정</th></tr></thead><tbody>${r.sig.map((x,si)=>`<tr class="${x.grade==='few'||x.grade==='maybe'?'few':''}${FL.has('sig:'+si)?' ptblink':''}"><td class="l"><span class="ptside ${x.side}">${x.side==='buy'?'매수':'매도'}</span>${x.lab}${cm(x.lab)}${x.now?' <b class="ptnow">지금</b>':''}</td><td>${x.cnt}</td>${x.S.map((s2,q)=>s2.n?`<td><span class="${x.edge[q]>=PT.edge?'ok':x.edge[q]<=-PT.edge?'bad':''}">${pr(x.hit[q])}</span> <small class="${cl(s2.avg)}">${pc(s2.avg)}</small></td>`:'<td class="muted">—</td>').join('')}<td class="${G[x.grade][0]}">${G[x.grade][1]}${vt(x)}</td></tr>`).join('')}</tbody></table>`;
   let anT='<p class="muted">이력이 부족해 닮은꼴을 찾지 못했어요.</p>';
   if(r.analog&&r.analog.list.length){const A=r.analog,Lh=A.L+A.h,all=[...A.cur,...A.list.flatMap(x=>[...x.past,...x.fut])],lo=Math.min(...all),hi=Math.max(...all),X=i=>(i/(Lh-1)*100).toFixed(1),Y=v=>(56-(v-lo)/(hi-lo||1)*52).toFixed(1);
     const mean=Array.from({length:A.h},(_,t)=>A.list.reduce((s2,x)=>s2+x.fut[t],0)/A.list.length);
@@ -2625,7 +2633,7 @@ function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sy
     <details class="ptd"><summary>③ 내 신호 성적표 <small class="muted">적중 = 매수 뒤 상승·매도 뒤 하락 · ${hl[1]} 기준</small></summary>${sigT}</details>
     <details class="ptd"><summary>④ 닮은꼴 <small class="muted">참고용</small></summary>${anT}</details>
     <details class="ptd"><summary>⑤ 눌림·반등 폭</summary>${pullT}</details>
-    <p class="ptfoot">눌러서 펼치기 · 흐린 줄 = 표본 적음 · 잘 맞음/안 맞음 = 5번 이상 · 평소보다 10%p 이상</p>`}
+    <p class="ptfoot">눌러서 펼치기 · 검증됨 = 15번 이상 · 평소보다 10%p 이상 · 과거 앞 60%·뒤 40% 기간 모두 같은 방향 · 흐린 줄 = 표본 적음 또는 우연일 수 있음 · ★ = 9종목 공통으로 통한 신호 · ▽ = 공통으로 약했던 신호</p>`}
 document.addEventListener('change',e=>{if(e.target.id==='patMinSel'){patMinN=+e.target.value;store.set('patMinN',patMinN);renderPat()}});
 (()=>{const P=$('#patPanel'),fab=$('#patFab');if(!P)return;const W=store.get('patWin',{open:false,x:null,y:null,w:760,h:640});
   const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||760)),h=Math.max(260,Math.min(vh-16,W.h||640));P.style.width=w+'px';P.style.height=h+'px';
