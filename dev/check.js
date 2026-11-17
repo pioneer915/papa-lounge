@@ -594,6 +594,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     }
     await page.click('#flPer [data-p="w1"]'); const sel = await page.$$eval('#flBody td.flsel', a => a.length); await page.click('#flPer [data-p="m1"]'); await page.click('#flTabs [data-fl="sec"]');
     if (sel !== 14) return '정렬 기간 표시 이상 ' + sel;
+    const jd = await page.evaluate(() => ({ mood: !!document.querySelector('#flBody .flmood b'), sc: [...document.querySelectorAll('#flBody .flscore')].map(e => +e.textContent), act: document.querySelectorAll('#flBody .flact').length, sp: document.querySelectorAll('#flBody svg.flsp polyline').length }));
+    if (!jd.mood || jd.sc.length !== 12 || jd.sc.some(v => !(v >= 0 && v <= 100)) || jd.act !== 12 || jd.sp < 10) return '시장 성격·힘 점수·판단·흐름선 이상 ' + JSON.stringify(jd);
     const ld = await page.evaluate(() => { const b = document.querySelector('#flBody tr.fllead td'); return [!!b, b ? getComputedStyle(b).animationDuration : '', !document.querySelector('#flBody .fldonut')]; });
     if (!ld[2]) return '도넛이 남아 있음'; if (ld[0] && ld[1] !== '3.6s') return '대표 주도 깜빡임 속도 이상 ' + ld[1];
     const a0 = await page.textContent('#flBody .flalpha b'); await page.click('#flBody [data-fla="1"]'); const a1 = await page.textContent('#flBody .flalpha b'); await page.click('#flBody [data-fla="-1"]');
