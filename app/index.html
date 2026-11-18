@@ -699,7 +699,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 <button type="button" class="calc-fab gu-fab" id="guFab" title="투자 대가 포트폴리오 창 열기/닫기" aria-label="투자 대가 포트폴리오">🏛 투자 대가</button>
 <section class="panel pwin" id="guPanel" tabindex="-1" role="dialog" aria-label="투자 대가 포트폴리오" hidden>
   <div class="row between cwin-head" id="guHead" title="여기를 끌어서 옮기세요"><h2>⠿ 투자 대가 포트폴리오 <small class="muted">공시 기준 · 참고용</small></h2><button type="button" class="ghost collapse-btn" id="guClose" title="닫기" aria-label="투자 대가 창 닫기">✕</button></div>
-  <div class="tabs" id="guTabs" role="group" aria-label="투자 대가"><button type="button" data-gu="all" title="대가들이 함께 보유·매수·매도한 종목 통계">📊 공통</button><button type="button" data-gu="brk">버핏</button><button type="button" data-gu="duq">드러켄밀러</button><button type="button" data-gu="mag">린치(마젤란)</button><button type="button" data-gu="pel">펠로시</button><button type="button" data-gu="psq">애크먼</button><button type="button" data-gu="bw">달리오</button><button type="button" data-gu="sci">버리</button></div>
+  <div class="tabs" id="guTabs" role="group" aria-label="투자 대가"><button type="button" data-gu="all" title="대가들이 함께 보유·매수·매도한 종목 통계">📊 공통</button><button type="button" data-gu="brk">버핏</button><button type="button" data-gu="duq">드러켄밀러</button><button type="button" data-gu="mag">린치(마젤란)</button><button type="button" data-gu="pel">펠로시</button><button type="button" data-gu="psq">애크먼</button><button type="button" data-gu="bw">달리오</button><button type="button" data-gu="sci">버리</button><button type="button" data-gu="oak">막스</button><button type="button" data-gu="cit">그리핀</button><button type="button" data-gu="ark">우드</button></div>
   <div class="pbody" id="guBody"></div>
   <div class="cresize" id="guRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
 </section>
@@ -2757,7 +2757,10 @@ const GURU=[
   {id:'pel',nm:'낸시 펠로시',org:'미국 하원 공식 신고 (배우자 폴 펠로시 거래 포함)',k:'house'},
   {id:'psq',nm:'빌 애크먼',org:'퍼싱 스퀘어',cik:2026053,k:'13f'},
   {id:'bw',nm:'레이 달리오',org:'브리지워터 (달리오는 2022년 경영 이양)',cik:1350694,k:'13f'},
-  {id:'sci',nm:'마이클 버리',org:'사이언 에셋 (2025-11 등록 해지 → 마지막 공시 기준)',cik:1649339,k:'13f'}];
+  {id:'sci',nm:'마이클 버리',org:'사이언 에셋 (2025-11 등록 해지 → 마지막 공시 기준)',cik:1649339,k:'13f'},
+  {id:'oak',nm:'하워드 막스',org:'오크트리 캐피털 (채권·부실채권 중심 → 13F에는 주식 일부만)',cik:949509,k:'13f'},
+  {id:'cit',nm:'켄 그리핀',org:'시타델 어드바이저스 (헤지·옵션이 많은 멀티 전략 → 비중은 참고만 · 최근 2분기만 비교)',cik:1423053,k:'13f',nq:2},
+  {id:'ark',nm:'캐시 우드',org:'ARK 인베스트',cik:1697748,k:'13f'}];
 let guTab=store.get('guTab','brk'),guData={},guBusy={},guMore=false;
 const guMail=()=>String(store.get('secMail','')||'').trim();
 const guUA=()=>guMail()?`GNI PAPA Lounge ${guMail()}`:'';
@@ -2780,11 +2783,11 @@ async function gu13fOne(G,acc){const key='g13_'+acc,c=store.get(key,null);if(c)r
   const r=gu13fParse(await guSec(base+xn));if(ix.includes('primary_doc.xml')){try{r.re=/RESTATEMENT/i.test(await guSec(base+'primary_doc.xml'))}catch(e){}}
   try{localStorage.setItem('gni_'+key,JSON.stringify(r))}catch(e){/* 저장 공간 부족 → 이번만 사용 */}return r}
 async function gu13f(G){const sub=JSON.parse(await guSec(`https://data.sec.gov/submissions/CIK${String(G.cik).padStart(10,'0')}.json`)),R=sub.filings.recent,per=new Map();
-  for(let i=0;i<R.form.length;i++){const f=R.form[i];if(f!=='13F-HR'&&f!=='13F-HR/A')continue;const p=R.reportDate[i];if(!per.has(p))per.set(p,{pd:p,fd:null,acc:null,am:[]});const o=per.get(p);
+  for(let i=0;i<R.form.length;i++){const f=R.form[i];if(f==='13F-NT'){const p=R.reportDate[i];if(!sub.nt||p>sub.nt)sub.nt=p;continue}if(f!=='13F-HR'&&f!=='13F-HR/A')continue;const p=R.reportDate[i];if(!per.has(p))per.set(p,{pd:p,fd:null,acc:null,am:[]});const o=per.get(p);
     if(f==='13F-HR'){if(!o.acc||R.filingDate[i]<o.fd){o.acc=R.accessionNumber[i];o.fd=R.filingDate[i]}}else o.am.push(R.accessionNumber[i])}
-  const Q=[...per.values()].filter(o=>o.acc).sort((a,b)=>a.pd<b.pd?1:-1).slice(0,8);
+  const Q=[...per.values()].filter(o=>o.acc).sort((a,b)=>a.pd<b.pd?1:-1).slice(0,G.nq||8);
   for(const q of Q){const b=await gu13fOne(G,q.acc);q.t=b.t;q.h={...b.h};for(const a of q.am){try{const x=await gu13fOne(G,a);if(x.re){q.t=x.t;q.h={...x.h}}else for(const[k,v]of Object.entries(x.h)){if(!q.h[k]){q.h[k]=v;q.t+=v[1]}}}catch(e){}}}
-  return{k:'13f',Q,last:Q[0]&&Q[0].acc}}
+  return{k:'13f',Q,last:Q[0]&&Q[0].acc,nt:sub.nt&&Q[0]&&sub.nt>Q[0].pd?sub.nt:null}}
 /* N-PORT (마젤란): 분기별 공개분 · 같은 날 여러 펀드 시리즈면 이름이 'Magellan'인 본 펀드만 */
 async function guNport(G){const sub=JSON.parse(await guSec(`https://data.sec.gov/submissions/CIK${String(G.cik).padStart(10,'0')}.json`)),R=sub.filings.recent,L=[];
   for(let i=0;i<R.form.length&&L.length<16;i++)if(R.form[i]==='NPORT-P')L.push({acc:R.accessionNumber[i],fd:R.filingDate[i],pd:R.reportDate[i]});
@@ -2861,7 +2864,7 @@ function guStats(){const by=new Map(),used=[];
   return{N,used,L}}
 async function guLoadAll(){for(const G of GURU)if(!guData[G.id]&&!guBusy[G.id])await loadGuru(G.id)}
 function renderGuruAll(B){const{N,used,L}=guStats(),busy=GURU.some(g=>guBusy[g.id]),miss=GURU.filter(g=>!used.some(u=>u.G===g));if(!guData.__all){guData.__all=1;guLoadAll()}
-  const nmG=id=>(GURU.find(g=>g.id===id)||{}).nm||id,short={brk:'버핏',duq:'드러켄밀러',mag:'마젤란',pel:'펠로시',psq:'애크먼',bw:'달리오',sci:'버리'};
+  const nmG=id=>(GURU.find(g=>g.id===id)||{}).nm||id,short={brk:'버핏',duq:'드러켄밀러',mag:'마젤란',pel:'펠로시',psq:'애크먼',bw:'달리오',sci:'버리',oak:'막스',cit:'그리핀',ark:'우드'};
   const who=x=>Object.keys(x.h).sort((a,b)=>x.h[b]-x.h[a]).map(k=>`<span class="guwho${x.ch[k]==='new'?' guin':x.ch[k]==='up'?' guup':x.ch[k]==='dn'?' gudn':''}" title="${esc(nmG(k))} 비중 ${guPct(x.h[k])}${x.ch[k]==='new'?' · 이번에 신규 편입':x.ch[k]==='up'?' · 이번에 늘림':x.ch[k]==='dn'?' · 이번에 줄임':''}">${short[k]} ${guPct(x.h[k])}${x.ch[k]==='new'?' 신규':x.ch[k]==='up'?' ▲':x.ch[k]==='dn'?' ▼':''}</span>`).join(' ');
   const tb=(rows,cols)=>rows.length?`<div class="tablewrap"><table class="gutable"><thead><tr><th>#</th><th class="l">종목</th>${cols.map(c=>`<th${c[2]?' class="l"':''}>${c[0]}</th>`).join('')}<th>관심</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td class="num muted">${i+1}</td><td class="l">${guTk(x.tk,x.nm)}</td>${cols.map(c=>`<td${c[2]?' class="l guwhos"':' class="num"'}>${c[1](x)}</td>`).join('')}<td>${guAdd(x.tk,x.nm)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">해당 없음</p>';
   const common=L.filter(x=>x.n>=2).sort((a,b)=>b.n-a.n||b.avg-a.avg).slice(0,25),
@@ -2885,7 +2888,7 @@ function renderGuru(){const P=$('#guPanel');if(!P||P.hidden)return;if(guTab==='a
   let body='';
   if(d.k==='13f'){if(!d.Q.length){B.innerHTML=head+'<p class="muted">공시 없음</p>';return}const Q0=d.Q[0],{rows,outs}=guRow13(G,d),nIn=rows.filter(r=>r.ch==='신규').length,nUp=rows.filter(r=>typeof r.ch==='number'&&r.ch>=.005).length,nDn=rows.filter(r=>typeof r.ch==='number'&&r.ch<=-.005).length,nOut=outs.filter(o=>o.outF===Q0.fd).length;
     const top10=rows.slice(0,10).reduce((a,r)=>a+r.w,0),show=guMore?rows.slice(0,100):rows.slice(0,20);
-    body=`<div class="gusum"><span>기준 <b>${guQ(Q0.pd)} 말</b> · 공시 ${Q0.fd}</span><span>보유 <b>${rows.length}</b>종목 · 신고 금액 <b>${usdK(Q0.t)}</b> · 상위 10개 비중 <b>${guPct(top10)}</b></span><span><b class="guin">신규 ${nIn}</b> · <b class="guup">추가 ${nUp}</b> · <b class="gudn">축소 ${nDn}</b> · <b class="guout">편출 ${nOut}</b> <small class="muted">(직전 분기 대비)</small></span></div>
+    body=`<div class="gusum">${d.nt?`<span class="gudn">${guQ(d.nt)}은 다른 회사 이름으로 함께 신고(13F-NT) → 아래는 마지막 자체 공시</span>`:''}<span>기준 <b>${guQ(Q0.pd)} 말</b> · 공시 ${Q0.fd}</span><span>보유 <b>${rows.length}</b>종목 · 신고 금액 <b>${usdK(Q0.t)}</b> · 상위 10개 비중 <b>${guPct(top10)}</b></span><span><b class="guin">신규 ${nIn}</b> · <b class="guup">추가 ${nUp}</b> · <b class="gudn">축소 ${nDn}</b> · <b class="guout">편출 ${nOut}</b> <small class="muted">(직전 분기 대비)</small></span></div>
       <div class="tablewrap"><table class="gutable"><thead><tr><th>#</th><th class="l">종목</th><th>비중</th><th>신고 금액</th><th>직전 분기 대비</th><th title="계속 보유 중인 첫 분기 (13F는 분기 말 기준 · 정확한 매매일 비공개)">편입</th><th>관심</th></tr></thead><tbody>${show.map((r,i)=>`<tr${r.ch==='신규'?' class="gunew"':''}><td class="num muted">${i+1}</td><td class="l">${guTk(r.tk,r.nm)}${r.pc?` <small class="guopt">${r.pc==='Put'?'풋옵션':'콜옵션'}</small>`:''}</td><td class="num"><span class="guw"><i style="width:${Math.min(100,r.w/(rows[0].w||1)*100).toFixed(1)}%"></i><b>${guPct(r.w)}</b></span></td><td class="num">${usdK(r.val)}</td><td>${guChip(r.ch)}</td><td class="num"><small>${r.old?`${guQ(r.inQ)} 이전부터`:`${guQ(r.inQ)}<br><span class="muted">공시 ${r.inF}</span>`}</small></td><td>${guAdd(r.tk,r.nm)}</td></tr>`).join('')}</tbody></table></div>
       ${rows.length>20?`<button type="button" class="ghost" data-gu-more="1">${guMore?'접기':`나머지 ${Math.min(rows.length,100)-20}개 더 보기`}</button>`:''}
       <h3 class="guh3">편출 <small class="muted">(최근 1년 · 다 판 종목)</small></h3>${outs.length?`<div class="tablewrap"><table class="gutable"><thead><tr><th class="l">종목</th><th>마지막 보유</th><th>마지막 비중</th><th>편출 공시일</th></tr></thead><tbody>${outs.sort((a,b)=>a.outF<b.outF?1:-1).slice(0,30).map(o=>`<tr><td class="l">${guTk(o.tk,o.nm)}${o.pc?` <small class="guopt">${o.pc==='Put'?'풋옵션':'콜옵션'}</small>`:''}</td><td class="num">${guQ(o.lastQ)} 말</td><td class="num">${guPct(o.w)}</td><td class="num gudn">${o.outF}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">없음</p>'}
