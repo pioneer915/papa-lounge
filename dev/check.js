@@ -254,9 +254,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#btnSubMk'); await page.waitForTimeout(80); if ((await page.$$eval('.subbox[data-s="RSI"] .smarks .smk', a => a.length)) !== n) return '다시 켜도 안 나타남';
     // 보조지표 탭: 누르면 숨기기, 다시 누르면 보이기 (4개 함께 보기)
     const vis = () => page.$$eval('.subbox', a => a.map(e => e.dataset.s + (e.hidden ? '-' : '+')).join(','));
-    if (await vis() !== 'MACD+,RSI+,CCI+,TREND+') return '처음에 4개가 다 안 보임: ' + await vis();
-    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); if (await vis() !== 'MACD+,RSI-,CCI+,TREND+' || await page.$eval('#subTabs [data-sub="RSI"]', e => e.getAttribute('aria-pressed')) !== 'false') return '눌러도 안 숨겨짐';
-    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); return await vis() === 'MACD+,RSI+,CCI+,TREND+' ? true : '다시 눌러도 안 보임';
+    if (await vis() !== 'MACD+,RSI+,CCI+,TREND+,SUP+') return '처음에 5개가 다 안 보임: ' + await vis();
+    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); if (await vis() !== 'MACD+,RSI-,CCI+,TREND+,SUP+' || await page.$eval('#subTabs [data-sub="RSI"]', e => e.getAttribute('aria-pressed')) !== 'false') return '눌러도 안 숨겨짐';
+    await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); if (await vis() !== 'MACD+,RSI+,CCI+,TREND+,SUP+') return '다시 눌러도 안 보임';
+    await page.waitForTimeout(150); const sp = await page.evaluate(() => { const c = document.querySelector('.subbox[data-s="SUP"] .cvs'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let y = 0, cy = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 240 && d[i + 1] > 210 && d[i + 2] < 100) y++; if (d[i] < 30 && d[i + 1] > 200 && d[i + 2] > 230) cy++; } return [y, cy]; });
+    return sp[0] > 50 && sp[1] > 50 ? true : '수급(개인 노랑·외국인 하늘색) 선이 안 보임 ' + sp;
   });
 
   // 6-10. 향후 예상 경로 (곡선추세 연장 + 완만화, 보이는 기간의 20%, 범례로 켜고 끄기)
