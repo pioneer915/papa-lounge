@@ -892,6 +892,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await (await page.$('#calcRz')).dblclick(); const [, , w3] = await box(); return eq(w3, 300);
   });
 
+  await check('투자 대가 창 · 7명 탭 · 예시 표 · 편입·편출 · 펠로시 거래', async () => {
+    await page.click('#guFab'); await page.waitForTimeout(80);
+    const r1 = await page.evaluate(() => ({ open: !document.querySelector('#guPanel').hidden, tabs: document.querySelectorAll('#guTabs [data-gu]').length, rows: document.querySelectorAll('#guBody .gutable tbody tr').length, demo: /예시 데이터/.test(document.querySelector('#guBody').textContent), inq: /편입/.test(document.querySelector('#guBody thead')?.textContent || ''), out: /편출/.test(document.querySelector('#guBody').textContent), btn: document.querySelectorAll('#guBody [data-gu-q]').length }));
+    if (!r1.open || r1.tabs !== 7 || r1.rows < 10 || !r1.demo || !r1.inq || !r1.out || r1.btn < 10) return '버핏 탭 이상 ' + JSON.stringify(r1);
+    await page.click('#guTabs [data-gu="pel"]'); await page.waitForTimeout(60);
+    const r2 = await page.evaluate(() => ({ rows: document.querySelectorAll('#guBody .gutable tbody tr').length, tx: /최근 거래/.test(document.querySelector('#guBody').textContent), dt: /2026-10-20/.test(document.querySelector('#guBody').textContent) }));
+    if (r2.rows < 5 || !r2.tx || !r2.dt) return '펠로시 탭 이상 ' + JSON.stringify(r2);
+    await page.click('#guTabs [data-gu="brk"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(40);
+    return eq(await page.$eval('#guPanel', e => e.hidden), true);
+  });
+
   // 10. 패널 간략히·순서 이동
   await check('패널 · 간략히 / ▲▼ 순서 이동', async () => {
     const body = '[data-body="tc"]';

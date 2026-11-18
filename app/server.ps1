@@ -10,7 +10,7 @@ $VERSION = '8'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
-$allowed = @('fchart.stock.naver.com','api.finance.naver.com','ac.stock.naver.com','m.stock.naver.com','news.google.com','translate.googleapis.com','query1.finance.yahoo.com','query2.finance.yahoo.com','stooq.com','stooq.pl','api.nasdaq.com','api.frankfurter.dev','api.frankfurter.app','production.dataviz.cnn.io','companiesmarketcap.com','stockanalysis.com')
+$allowed = @('fchart.stock.naver.com','api.finance.naver.com','ac.stock.naver.com','m.stock.naver.com','news.google.com','translate.googleapis.com','query1.finance.yahoo.com','query2.finance.yahoo.com','stooq.com','stooq.pl','api.nasdaq.com','api.frankfurter.dev','api.frankfurter.app','production.dataviz.cnn.io','companiesmarketcap.com','stockanalysis.com','data.sec.gov','www.sec.gov','api.openfigi.com','disclosures-clerk.house.gov')
 $UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0'
 $logFile = Join-Path $root 'server.log'
 $cfgFile = Join-Path $root 'telegram.json'
@@ -168,6 +168,16 @@ $relay = {
       'api.nasdaq.com'            { $req.Referer = 'https://www.nasdaq.com/'; $req.Headers.Add('Origin', 'https://www.nasdaq.com') }
       '*yahoo.com'                { $req.Referer = 'https://finance.yahoo.com/' }
       'production.dataviz.cnn.io' { $req.Referer = 'https://edition.cnn.com/markets/fear-and-greed'; $req.Headers.Add('Origin', 'https://edition.cnn.com') }
+    }
+    # SEC asks for an app name + contact e-mail (entered in the app, kept on this PC only)
+    $ua2 = $ctx.Request.QueryString['ua']
+    if ($ua2 -and $uri.Host -like '*sec.gov') { $req.UserAgent = $ua2 }
+    # OpenFIGI CUSIP -> ticker lookup is a POST with a small JSON body
+    $bd = $ctx.Request.QueryString['b']
+    if ($bd -and $uri.Host -eq 'api.openfigi.com') {
+      $req.Method = 'POST'; $req.ContentType = 'application/json'
+      $bb = [Text.Encoding]::UTF8.GetBytes($bd); $req.ContentLength = $bb.Length
+      $rs = $req.GetRequestStream(); $rs.Write($bb, 0, $bb.Length); $rs.Close()
     }
     $resp = $null
     try { $resp = $req.GetResponse() }

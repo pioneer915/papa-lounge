@@ -34,9 +34,16 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cwin .ckeys{gap:calc(6px * var(--cs,1))} .cwin .cwin-head button{font-size:calc(12px * var(--cs,1))} .cwin .ckeys button{padding:calc(9px * var(--cs,1)) 0;font-size:calc(15px * var(--cs,1))} .cwin .ckeys .cfx{font-size:calc(13.5px * var(--cs,1))}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
-.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.cap-fab{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab.alert{animation:gniBlink 2.2s ease-in-out infinite} .noblink .gu-fab.alert{animation:none!important} .calc-fab.cap-fab{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .pwin{position:fixed;z-index:61;display:flex;flex-direction:column;gap:8px;border-color:var(--neon-buy);padding:12px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)} .pwin.drag{opacity:.92} .pwin #patSym{font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;margin-left:6px}
-.pwin .cwin-head{flex-wrap:nowrap} .pwin .cwin-head h2{min-width:0;overflow:hidden;text-overflow:ellipsis} .pwin #patTabs{align-self:flex-start;flex-wrap:wrap} .pbody{flex:1;min-height:0;overflow:auto;padding-right:4px}
+.pwin .cwin-head{flex-wrap:nowrap} .pwin #guTabs{align-self:flex-start;flex-wrap:wrap} #guTabs button.tblink{color:var(--neon-buy);animation:gniBlink 2.2s ease-in-out infinite} .noblink #guTabs button.tblink{animation:none!important}
+.guhead{font-size:13px;margin-bottom:6px} .guhead b{color:var(--ink);font-size:15px} .gudemo{color:var(--neon-yellow)!important;font-size:12px!important}
+.gusum{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px}
+.gutable{width:100%;border-collapse:collapse;font-size:12.5px} .gutable th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap} .gutable td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle} .gutable .l{text-align:left} .gutable td.num{font-family:var(--f-mono)} .gutable td.gudesc{white-space:normal;min-width:180px;max-width:320px}
+.guw{position:relative;display:inline-block;min-width:76px;text-align:right} .guw i{position:absolute;left:0;top:2px;bottom:2px;background:rgba(57,255,136,.28);border-radius:2px} .guw b{position:relative;font-weight:700}
+.guin{color:var(--neon-buy)} .guup{color:var(--up)} .gudn{color:var(--down)} .guout{color:var(--neon-red)} .gutable tr.gunew td{background:rgba(57,255,136,.07)} .gutable tr.guoutr td{opacity:.55}
+.guopt{font-size:10.5px;color:var(--neon-yellow);border:1px solid var(--neon-yellow);border-radius:4px;padding:0 4px} .guh3{font-size:13px;margin:12px 0 4px;color:var(--neon-buy)} .gusrc{font-size:11.5px;margin-top:8px}
+.gumail{border:1px solid var(--neon-buy);border-radius:8px;padding:10px;font-size:13px} .gumail input{flex:1;min-width:0} .pwin .cwin-head h2{min-width:0;overflow:hidden;text-overflow:ellipsis} .pwin #patTabs{align-self:flex-start;flex-wrap:wrap} .pbody{flex:1;min-height:0;overflow:auto;padding-right:4px}
 .pth{font-size:13px;font-weight:700;color:var(--neon-buy);margin:14px 0 6px} .pth:first-child{margin-top:2px} .pth small{font-weight:400;margin-left:6px}
 .pttable{width:100%;border-collapse:collapse;font-size:12.5px} .pttable th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:bottom} .pttable th small{font-weight:400}
 .pttable td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-family:var(--f-mono)} .pttable td small{font-size:11px} .pttable .l{text-align:left;font-family:inherit;white-space:normal}
@@ -688,6 +695,13 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
 <button type="button" class="calc-fab cap-fab" id="btnCap" title="차트 화면을 그림 파일(JPEG)로 저장">📷 캡처</button>
 <button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
+<button type="button" class="calc-fab gu-fab" id="guFab" title="투자 대가 포트폴리오 창 열기/닫기" aria-label="투자 대가 포트폴리오">🏛 투자 대가</button>
+<section class="panel pwin" id="guPanel" tabindex="-1" role="dialog" aria-label="투자 대가 포트폴리오" hidden>
+  <div class="row between cwin-head" id="guHead" title="여기를 끌어서 옮기세요"><h2>⠿ 투자 대가 포트폴리오 <small class="muted">공시 기준 · 참고용</small></h2><button type="button" class="ghost collapse-btn" id="guClose" title="닫기" aria-label="투자 대가 창 닫기">✕</button></div>
+  <div class="tabs" id="guTabs" role="group" aria-label="투자 대가"><button type="button" data-gu="brk">버핏</button><button type="button" data-gu="duq">드러켄밀러</button><button type="button" data-gu="mag">린치(마젤란)</button><button type="button" data-gu="pel">펠로시</button><button type="button" data-gu="psq">애크먼</button><button type="button" data-gu="bw">달리오</button><button type="button" data-gu="sci">버리</button></div>
+  <div class="pbody" id="guBody"></div>
+  <div class="cresize" id="guRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
+</section>
 <section class="panel pwin" id="patPanel" tabindex="-1" role="dialog" aria-label="패턴분석" hidden>
   <div class="row between cwin-head" id="patHead" title="여기를 끌어서 옮기세요"><h2>⠿ 패턴분석 <small id="patSym"></small></h2><button type="button" class="ghost collapse-btn" id="patClose" title="패턴분석 닫기" aria-label="패턴분석 닫기">✕</button></div>
   <div class="tabs" id="patTabs" role="group" aria-label="패턴분석 구분"><button type="button" data-pt="S">종합</button><button type="button" data-pt="M">월봉</button><button type="button" data-pt="W">주봉</button><button type="button" data-pt="D">일봉</button><button type="button" data-pt="N">분봉</button></div>
@@ -2680,6 +2694,154 @@ document.addEventListener('change',e=>{if(e.target.id==='patMinSel'){patMinN=+e.
   Z.addEventListener('dblclick',()=>{W.w=760;W.h=640;clamp();store.set('patWin',W)});
   addEventListener('resize',()=>{if(!P.hidden)clamp()});
   setOpen(!!W.open)})();
+
+/* ---------- 투자 대가 포트폴리오 (2026-11-18 대표님 요청 · 참고용) ----------
+   13F = SEC 공식 분기 공시(분기 말 보유 · 45일 안에 공시) → 편입·편출은 '분기'와 공시일로 표시 · 정확한 매매일은 공개되지 않음
+   피터 린치 = 피델리티 마젤란 펀드 N-PORT 공시(린치 본인 아님) · 펠로시 = 미국 하원 공식 신고(연간 보고서 = 보유 구성, 거래 신고 = 실제 거래일) */
+const GURU=[
+  {id:'brk',nm:'워런 버핏',org:'버크셔 해서웨이',cik:1067983,k:'13f'},
+  {id:'duq',nm:'스탠리 드러켄밀러',org:'듀케인 패밀리 오피스',cik:1536411,k:'13f'},
+  {id:'mag',nm:'피터 린치',org:'피델리티 마젤란 펀드 — 린치 본인 아님 (1977~90년 운용 · 지금은 다른 매니저)',cik:61397,k:'nport'},
+  {id:'pel',nm:'낸시 펠로시',org:'미국 하원 공식 신고 (배우자 폴 펠로시 거래 포함)',k:'house'},
+  {id:'psq',nm:'빌 애크먼',org:'퍼싱 스퀘어',cik:2026053,k:'13f'},
+  {id:'bw',nm:'레이 달리오',org:'브리지워터 (달리오는 2022년 경영 이양)',cik:1350694,k:'13f'},
+  {id:'sci',nm:'마이클 버리',org:'사이언 에셋 (2025-11 등록 해지 → 마지막 공시 기준)',cik:1649339,k:'13f'}];
+let guTab=store.get('guTab','brk'),guData={},guBusy={},guMore=false;
+const guMail=()=>String(store.get('secMail','')||'').trim();
+const guUA=()=>guMail()?`GNI PAPA Lounge ${guMail()}`:'';
+async function guF(url,o={}){if(!PROXY)throw new Error('no proxy');const q='/api/fetch?u='+encodeURIComponent(url)+(o.ua?'&ua='+encodeURIComponent(o.ua):'')+(o.body?'&b='+encodeURIComponent(o.body):'');
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),o.ms||30000);try{const r=await fetch(q,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return o.bin?await r.arrayBuffer():await r.text()}finally{clearTimeout(t)}}
+const guSec=u=>guF(u,{ua:guUA()});
+const guQ=d=>{const[y,m]=String(d).split('-');return `${y} ${Math.ceil(+m/3)}분기`};
+const guNm=s=>String(s||'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\b(Inc|Corp|Co|Ltd|Plc|Hldgs|Hldg|Grp|Cl|Com|New|Del)\b\.?/g,m=>m.toUpperCase()==='INC'?'Inc':m).trim();
+/* CUSIP → 티커 (OpenFIGI 무료 · 한 번 찾으면 이 PC에 보관) */
+async function guFigi(cus){const M=store.get('figi',{}),need=[...new Set(cus)].filter(c=>c&&M[c]===undefined);
+  for(let i=0;i<need.length&&i<200;i+=10){const part=need.slice(i,i+10);try{const j=JSON.parse(await guF('https://api.openfigi.com/v3/mapping',{body:JSON.stringify(part.map(c=>({idType:'ID_CUSIP',idValue:c,exchCode:'US'})))}));
+      j.forEach((x,k)=>{const d=(x.data||[])[0];M[part[k]]=d&&d.ticker?d.ticker.replace(/[\/ ]/g,'-'):''})}catch(e){break}}
+  store.set('figi',M);return M}
+/* 13F: 최근 8개 분기 · 정정 공시(/A)는 '새 보유 추가'면 합치고 '재작성'이면 바꿈 */
+function gu13fParse(xml){const d=new DOMParser().parseFromString(xml,'text/xml'),h={};let t=0;
+  for(const it of d.getElementsByTagNameNS('*','infoTable')){const g=n=>{const e=it.getElementsByTagNameNS('*',n)[0];return e?e.textContent.trim():''};const pc=g('putCall'),cu=g('cusip').toUpperCase(),k=cu+(pc?':'+pc:''),v=+g('value')||0,sh=+g('sshPrnamt')||0;
+    if(!h[k])h[k]=[g('nameOfIssuer'),0,0,pc];h[k][1]+=v;h[k][2]+=sh;t+=v}return{t,h}}
+async function gu13fOne(G,acc){const key='g13_'+acc,c=store.get(key,null);if(c)return c;const base=`https://www.sec.gov/Archives/edgar/data/${G.cik}/${acc.replace(/-/g,'')}/`;
+  const ix=JSON.parse(await guSec(base+'index.json')).directory.item.map(x=>x.name),xn=ix.find(n=>/\.xml$/i.test(n)&&!/primary_doc/i.test(n));if(!xn)throw new Error('정보표 없음');
+  const r=gu13fParse(await guSec(base+xn));if(ix.includes('primary_doc.xml')){try{r.re=/RESTATEMENT/i.test(await guSec(base+'primary_doc.xml'))}catch(e){}}
+  try{localStorage.setItem('gni_'+key,JSON.stringify(r))}catch(e){/* 저장 공간 부족 → 이번만 사용 */}return r}
+async function gu13f(G){const sub=JSON.parse(await guSec(`https://data.sec.gov/submissions/CIK${String(G.cik).padStart(10,'0')}.json`)),R=sub.filings.recent,per=new Map();
+  for(let i=0;i<R.form.length;i++){const f=R.form[i];if(f!=='13F-HR'&&f!=='13F-HR/A')continue;const p=R.reportDate[i];if(!per.has(p))per.set(p,{pd:p,fd:null,acc:null,am:[]});const o=per.get(p);
+    if(f==='13F-HR'){if(!o.acc||R.filingDate[i]<o.fd){o.acc=R.accessionNumber[i];o.fd=R.filingDate[i]}}else o.am.push(R.accessionNumber[i])}
+  const Q=[...per.values()].filter(o=>o.acc).sort((a,b)=>a.pd<b.pd?1:-1).slice(0,8);
+  for(const q of Q){const b=await gu13fOne(G,q.acc);q.t=b.t;q.h={...b.h};for(const a of q.am){try{const x=await gu13fOne(G,a);if(x.re){q.t=x.t;q.h={...x.h}}else for(const[k,v]of Object.entries(x.h)){if(!q.h[k]){q.h[k]=v;q.t+=v[1]}}}catch(e){}}}
+  return{k:'13f',Q,last:Q[0]&&Q[0].acc}}
+/* N-PORT (마젤란): 분기별 공개분 · 같은 날 여러 펀드 시리즈면 이름이 'Magellan'인 본 펀드만 */
+async function guNport(G){const sub=JSON.parse(await guSec(`https://data.sec.gov/submissions/CIK${String(G.cik).padStart(10,'0')}.json`)),R=sub.filings.recent,L=[];
+  for(let i=0;i<R.form.length&&L.length<16;i++)if(R.form[i]==='NPORT-P')L.push({acc:R.accessionNumber[i],fd:R.filingDate[i],pd:R.reportDate[i]});
+  const Q=[],seen=new Set();for(const f of L){if(seen.has(f.pd)||Q.length>=6)continue;const key='gnp_'+f.acc;let r=store.get(key,null);
+    if(!r){const x=await guSec(`https://www.sec.gov/Archives/edgar/data/${G.cik}/${f.acc.replace(/-/g,'')}/primary_doc.xml`),d=new DOMParser().parseFromString(x,'text/xml'),g=(e,n)=>{const z=e.getElementsByTagNameNS('*',n)[0];return z?z.textContent.trim():''};
+      r={sn:g(d,'seriesName'),t:0,h:{}};for(const it of d.getElementsByTagNameNS('*','invstOrSec')){const cu=(g(it,'cusip')||'').toUpperCase(),tk=(it.getElementsByTagNameNS('*','ticker')[0]||{getAttribute:()=>''}).getAttribute('value')||'',v=+g(it,'valUSD')||0,pc=+g(it,'pctVal')||0,k=cu&&cu!=='N/A'&&cu!=='000000000'?cu:(g(it,'name')||'').slice(0,40);
+        if(g(it,'assetCat')!=='EC'||v<=0)continue;if(!r.h[k])r.h[k]=[g(it,'name'),0,+g(it,'balance')||0,'',tk,0];r.h[k][1]+=v;r.h[k][5]+=pc;r.t+=v}
+      try{localStorage.setItem('gni_'+key,JSON.stringify(r))}catch(e){}}
+    if(!/magellan/i.test(r.sn)||/K6/i.test(r.sn))continue;seen.add(f.pd);Q.push({pd:f.pd,fd:f.fd,acc:f.acc,t:r.t,h:r.h})}
+  return{k:'13f',Q,last:Q[0]&&Q[0].acc,np:true}}
+/* 펠로시: 하원 연간 색인(zip) → 연간 보고서(보유 구성, 금액 구간) + 거래 신고(PTR, 실제 거래일) · PDF는 pdf.js로 글자만 읽음 */
+async function guUnzipTxt(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let p=0;while(p+30<u.length&&dv.getUint32(p,true)===0x04034b50){const m=dv.getUint16(p+8,true),cs=dv.getUint32(p+18,true),nl=dv.getUint16(p+26,true),el=dv.getUint16(p+28,true),nm=new TextDecoder().decode(u.subarray(p+30,p+30+nl)),st=p+30+nl+el,data=u.subarray(st,st+cs);
+    if(/\.txt$/i.test(nm)){if(m===0)return new TextDecoder().decode(data);return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}p=st+cs}return ''}
+let guPdfP=null;function guPdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(!guPdfP)guPdfP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(pdfjsLib)};s.onerror=()=>{guPdfP=null;no(new Error('pdf.js 불러오기 실패'))};document.head.appendChild(s)});return guPdfP}
+async function guPdfText(url){const L=await guPdfJs(),d=await L.getDocument({data:await guF(url,{bin:true})}).promise,o=[];for(let i=1;i<=d.numPages;i++){const c=await(await d.getPage(i)).getTextContent();c.items.forEach(x=>{const t=x.str.replace(/\u0000/g,'').trim();if(t)o.push(t)})}
+  return o.join('\n').replace(/ID\s+Owner\s+Asset\s+Transaction\s+Type\s+Date\s+Notification\s+Date\s+Amount\s+Cap\.\s+Gains\s+>\s+\$200\?/g,'').replace(/Asset\s+Owner\s+Value of Asset\s+Income Type\(s\)\s+Income\s+Tx\.\s+>\s+\$1,000\?/g,'').replace(/Filing ID #\d+/g,'').replace(/\n{2,}/g,'\n')}
+const guAmt=s=>{const n=(String(s).match(/[\d,]{2,}/g)||[]).map(x=>+x.replace(/,/g,''));return /Over/i.test(s)?n[0]:n.length>1?(n[0]+n[1])/2:n[0]||0};
+/* 종목 이름: 티커가 있는 줄 앞부분 (두 단어 미만이면 바로 윗줄을 붙임 — 신고서 줄바꿈 대응) */
+const guNmOf=(prev,cur)=>{cur=(cur||'').replace(/,\s*$/,'').replace(/\s*(Common\s*)?(Stock|Units)?\s*$/i,'').trim();const pv=(prev||'').trim(),bad=/^[\$\d]|[:?]|^(SP|JT|DC|None|S \(partial\)|P|S|E)$/;const n=(cur.split(/\s+/).filter(Boolean).length<2&&pv&&!bad.test(pv)?pv+' '+cur:cur);
+  return n.replace(/\s*-\s*(Class [A-Z]\s*)?(Common\s*)?(Stock)?\s*$/i,'').replace(/\s*-\s*$/,'').replace(/\s+/g,' ').trim()};
+function guPtrParse(t){const out=[],re=/(?:([^\n]*)\n)?([^\n]*?)\s*\(([A-Z][A-Z0-9.\-]{0,6})\)\s*\[(ST|OP)\]\s*(S \(partial\)|P|S|E)\s+(\d\d\/\d\d\/\d{4})\s+(\d\d\/\d\d\/\d{4})\s+(\$[\d,]+\s*-\s*\$[\d,]+|Over \$[\d,]+|\$[\d,]+)/g;let m;
+  while((m=re.exec(t))){let rest=t.slice(re.lastIndex,re.lastIndex+600);const nx=rest.search(/\n(SP|JT|DC)\n/);if(nx>=0)rest=rest.slice(0,nx);const dm=rest.match(/\nD\s*:\s*([^\n]+)(\n(?![A-Z]{1,2}\b)[^\n]{1,80})?/);const[mm,dd,yy]=m[6].split('/');
+    out.push({nm:guNmOf(m[1],m[2]),tk:m[3],ty:m[4],tx:m[5],d:`${yy}-${mm}-${dd}`,amt:m[8].replace(/\s+/g,' '),mid:guAmt(m[8]),desc:dm?(dm[1]+(dm[2]?' '+dm[2].trim():'')).replace(/\s*\*\s*For the complete.*$/,'').trim().slice(0,180):''})}
+  return out}
+function guAnnParse(t){const h={},re=/(?:([^\n]*)\n)?([^\n]*?)\s*\(([A-Z][A-Z0-9.\-]{0,6})\)\s*\[(ST|OP)\]\s*(?:\[OP\]\s*)?(?:(SP|JT|DC)\s+)?(None|Over \$[\d,]+|\$[\d,]+\s*-\s*\$[\d,]+)/g;let m;
+  while((m=re.exec(t))){if(m[6]==='None')continue;const k=m[3];if(!h[k])h[k]={nm:guNmOf(m[1],m[2]),v:0,op:false,amt:[]};h[k].v+=guAmt(m[6]);if(m[4]==='OP')h[k].op=true;h[k].amt.push(m[6].replace(/\s+/g,' '))}return h}
+async function guHouse(){const y=new Date().getFullYear(),idx=[];for(const yy of[y,y-1,y-2]){const ck=store.get('fdIdx_'+yy,null);let txt;
+    if(ck&&(yy<y-1||Date.now()-ck.at<6*3600e3))txt=ck.t;else{try{txt=(await guUnzipTxt(await guF(`https://disclosures-clerk.house.gov/public_disc/financial-pdfs/${yy}FD.zip`,{bin:true}))).split(/\r?\n/).filter(l=>/\tPelosi\tNancy\t/.test(l)).join('\n');store.set('fdIdx_'+yy,{at:Date.now(),t:txt})}catch(e){txt=ck?ck.t:''}}
+    for(const l of txt.split('\n')){const c=l.split('\t');if(c.length<9)continue;const[mm,dd,yr]=c[7].split('/');idx.push({ty:c[4],yr:c[6],fd:`${yr}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`,id:c[8].trim()})}}
+  const ann=idx.filter(x=>x.ty==='O').sort((a,b)=>a.fd<b.fd?1:-1)[0];let A=null;
+  if(ann){const k='gpa_'+ann.id;A=store.get(k,null);if(!A){A={yr:ann.yr,fd:ann.fd,h:guAnnParse(await guPdfText(`https://disclosures-clerk.house.gov/public_disc/financial-pdfs/${ann.yr}/${ann.id}.pdf`))};store.set(k,A)}}
+  const T=[];for(const p of idx.filter(x=>x.ty==='P').sort((a,b)=>a.fd<b.fd?1:-1).slice(0,12)){const k='gpp_'+p.id;let r=store.get(k,null);
+    if(!r){try{r={fd:p.fd,L:guPtrParse(await guPdfText(`https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/${p.fd.slice(0,4)}/${p.id}.pdf`))};store.set(k,r)}catch(e){continue}}r.L.forEach(x=>T.push({...x,fd:r.fd}))}
+  T.sort((a,b)=>a.d<b.d?1:-1);return{k:'house',A,T,last:(idx.filter(x=>x.ty==='P').sort((a,b)=>a.fd<b.fd?1:-1)[0]||{}).id+'|'+(ann?ann.id:'')}}
+/* 예시 데이터 (웹 미리보기 · 실제 공시 아님) */
+function guDemo(G){const tk=['AAPL','MSFT','NVDA','AMZN','GOOGL','META','AVGO','JPM','V','KO','AXP','BAC'],q=['2026-09-30','2026-06-30','2026-03-31','2025-12-31'],fd=['2026-11-14','2026-08-14','2026-05-15','2026-02-14'];
+  if(G.k==='house'){const T=[{d:'2026-10-20',tk:'NVDA',nm:'NVIDIA',ty:'ST',tx:'P',amt:'$1,000,001 - $5,000,000',mid:3e6,desc:'예시',fd:'2026-11-06'},{d:'2026-09-12',tk:'AAPL',nm:'Apple',ty:'ST',tx:'S (partial)',amt:'$500,001 - $1,000,000',mid:75e4,desc:'예시',fd:'2026-10-02'},{d:'2026-08-01',tk:'DIS',nm:'Walt Disney',ty:'ST',tx:'S',amt:'$250,001 - $500,000',mid:375e3,desc:'예시',fd:'2026-08-21'}];
+    const h={};tk.slice(0,8).forEach((t,i)=>h[t]={nm:US[t]||t,v:(8-i)*1e6,op:i===2,amt:['예시']});h.DIS={nm:'Walt Disney',v:3e5,op:false,amt:['예시']};return{k:'house',demo:true,A:{yr:'2025',fd:'2026-05-15',h},T}}
+  const Q=q.map((pd,j)=>{const h={};tk.forEach((t,i)=>{if((i+j+G.id.length)%5===4&&j<2)return;h['C'+t]=[US[t]||t,(13-i)*1e8*(1+j*.05),(13-i)*1e6*(1-j*.1),'',t]});return{pd,fd:fd[j],acc:'demo'+j,t:Object.values(h).reduce((a,v)=>a+v[1],0),h}});
+  return{k:'13f',demo:true,Q}}
+async function loadGuru(id,force){const G=GURU.find(g=>g.id===id);if(!G||guBusy[id])return;if(!PROXY){guData[id]=guDemo(G);renderGuru();return}
+  if(G.k!=='house'&&!guMail()){guData[id]={need:true};renderGuru();return}
+  guBusy[id]=true;renderGuru();try{const d=G.k==='house'?await guHouse():G.k==='nport'?await guNport(G):await gu13f(G);d.at=Date.now();
+    if(d.k==='13f'&&d.Q.length){const Q0=d.Q[0],Q1=d.Q[1]||{h:{}},cus=Object.entries(Q0.h).sort((a,b)=>b[1][1]-a[1][1]).slice(0,40).map(x=>x[0]).concat(Object.keys(Q1.h).filter(k=>!Q0.h[k]));await guFigi(cus.map(k=>k.split(':')[0]).filter(c=>/^[0-9A-Z]{9}$/.test(c)))}
+    const sv=store.get('guSeen',{});if(sv[id]&&d.last&&sv[id]!==d.last){(store.get('guNew',[])).includes(id)||store.set('guNew',[...store.get('guNew',[]),id]);toast(`${G.nm} 새 공시가 나와 포트폴리오에 반영했습니다.`)}if(d.last){sv[id]=d.last;store.set('guSeen',sv)}
+    guData[id]=d}catch(e){guData[id]={err:e.message||String(e)}}finally{guBusy[id]=false;renderGuru();guBadge()}}
+/* 6시간마다 새 공시 확인 (가벼운 목록만 읽고, 바뀐 대가만 다시 읽음) */
+async function guCheck(){if(!PROXY)return;for(const G of GURU){if(G.k!=='house'&&!guMail())continue;try{let last='';
+    if(G.k==='house'){const z=await guUnzipTxt(await guF(`https://disclosures-clerk.house.gov/public_disc/financial-pdfs/${new Date().getFullYear()}FD.zip`,{bin:true}));last=z.split(/\r?\n/).filter(l=>/\tPelosi\tNancy\t/.test(l)).length+''}
+    else{const R=JSON.parse(await guSec(`https://data.sec.gov/submissions/CIK${String(G.cik).padStart(10,'0')}.json`)).filings.recent;const i=R.form.findIndex(f=>G.k==='nport'?f==='NPORT-P':/^13F-HR/.test(f));last=i>=0?R.accessionNumber[i]:''}
+    const ck=store.get('guChk',{});if(ck[G.id]&&last&&ck[G.id]!==last){ck[G.id]=last;store.set('guChk',ck);await loadGuru(G.id,true);const nw=store.get('guNew',[]);if(!nw.includes(G.id))store.set('guNew',[...nw,G.id])}else if(last){ck[G.id]=last;store.set('guChk',ck)}}catch(e){}}guBadge()}
+function guBadge(){const f=$('#guFab');if(!f)return;const n=store.get('guNew',[]).length;f.classList.toggle('alert',n>0);f.innerHTML=`🏛 투자 대가${n?` <b class="ptcnt">${n}</b>`:''}`;f.title=n?`새 공시 반영 ${n}명 — 눌러서 확인`:'투자 대가 포트폴리오 창 열기/닫기'}
+const guPct=v=>(v*100).toFixed(v>=.1?1:2)+'%';
+function guRow13(G,d){const Q=d.Q,Q0=Q[0],Q1=Q[1]||null,M=store.get('figi',{}),T=Q0.t||1;
+  const first=k=>{let j=0;while(j+1<Q.length&&Q[j+1].h[k])j++;return j};
+  const rows=Object.entries(Q0.h).map(([k,v])=>{const cu=k.split(':')[0],tk=v[4]||M[cu]||'',p=Q1&&Q1.h[k],j=first(k),old=j===Q.length-1&&Q.length>=4;
+    const ch=!Q1?'':!p?'신규':p[2]?((v[2]-p[2])/p[2]):0;return{k,tk,nm:US[tk]||guNm(v[0]),pc:v[3],w:v[1]/T,val:v[1],ch,inQ:Q[j].pd,inF:Q[j].fd,old}}).sort((a,b)=>b.val-a.val);
+  const outs=[];for(let j=0;j+1<Math.min(Q.length,5);j++)for(const[k,v]of Object.entries(Q[j+1].h)){if(Q[j].h[k]||outs.some(o=>o.k===k))continue;if(j>0&&Q0.h[k])continue;const cu=k.split(':')[0],tk=v[4]||M[cu]||'';outs.push({k,tk,nm:US[tk]||guNm(v[0]),pc:v[3],lastQ:Q[j+1].pd,outF:Q[j].fd,w:v[1]/(Q[j+1].t||1)})}
+  return{rows,outs}}
+function guChip(ch){if(ch==='')return '<span class="muted">—</span>';if(ch==='신규')return '<b class="guin">신규 편입</b>';if(Math.abs(ch)<.005)return '<span class="muted">유지</span>';return ch>0?`<b class="guup">추가 +${(ch*100).toFixed(0)}%</b>`:`<b class="gudn">축소 ${(ch*100).toFixed(0)}%</b>`}
+const guTk=(tk,nm)=>tk?`<button type="button" class="flpn" data-gu-q="${esc(tk)}" title="클릭하면 시세조회">${esc(nm)} <small class="muted">${esc(tk)}</small></button>`:`<span>${esc(nm)}</span>`;
+const guAdd=(tk,nm)=>tk?`<button type="button" class="ghost flpadd" data-gu-add="${esc(tk)}|${esc(nm)}" title="관심종목에 추가" aria-label="${esc(nm)} 관심종목에 추가">＋</button>`:'';
+function renderGuru(){const P=$('#guPanel');if(!P||P.hidden)return;const G=GURU.find(g=>g.id===guTab)||GURU[0],d=guData[G.id],B=$('#guBody');
+  document.querySelectorAll('#guTabs [data-gu]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.gu===G.id));b.classList.toggle('tblink',store.get('guNew',[]).includes(b.dataset.gu))});
+  if(!d){B.innerHTML='<p class="muted">불러오는 중…</p>';loadGuru(G.id);return}
+  const head=`<div class="guhead"><b>${esc(G.nm)}</b> <span class="muted">${esc(G.org)}</span>${d.demo?' <b class="gudemo">예시 데이터 (실제 공시 아님)</b>':''}${guBusy[G.id]?' <small class="muted">불러오는 중…</small>':''}</div>`;
+  if(d.need){B.innerHTML=head+`<div class="gumail"><p>SEC(미국 증권거래위원회)는 공시를 읽을 때 <b>연락 이메일</b>을 밝히도록 요구합니다. 이메일은 <b>이 PC에만</b> 저장되고 SEC 접속에만 쓰입니다.</p><div class="row" style="gap:6px"><input id="guMailIn" type="email" placeholder="you@example.com" autocomplete="email"><button type="button" id="guMailSave">저장</button></div></div>`;return}
+  if(d.err){B.innerHTML=head+`<p class="muted">공시를 읽지 못했습니다 (${esc(d.err)}). 잠시 뒤 <button type="button" class="ghost" data-gu-re="1">다시 시도</button></p>`;return}
+  let body='';
+  if(d.k==='13f'){if(!d.Q.length){B.innerHTML=head+'<p class="muted">공시 없음</p>';return}const Q0=d.Q[0],{rows,outs}=guRow13(G,d),nIn=rows.filter(r=>r.ch==='신규').length,nUp=rows.filter(r=>typeof r.ch==='number'&&r.ch>=.005).length,nDn=rows.filter(r=>typeof r.ch==='number'&&r.ch<=-.005).length,nOut=outs.filter(o=>o.outF===Q0.fd).length;
+    const top10=rows.slice(0,10).reduce((a,r)=>a+r.w,0),show=guMore?rows.slice(0,100):rows.slice(0,20);
+    body=`<div class="gusum"><span>기준 <b>${guQ(Q0.pd)} 말</b> · 공시 ${Q0.fd}</span><span>보유 <b>${rows.length}</b>종목 · 신고 금액 <b>${usdK(Q0.t)}</b> · 상위 10개 비중 <b>${guPct(top10)}</b></span><span><b class="guin">신규 ${nIn}</b> · <b class="guup">추가 ${nUp}</b> · <b class="gudn">축소 ${nDn}</b> · <b class="guout">편출 ${nOut}</b> <small class="muted">(직전 분기 대비)</small></span></div>
+      <div class="tablewrap"><table class="gutable"><thead><tr><th>#</th><th class="l">종목</th><th>비중</th><th>신고 금액</th><th>직전 분기 대비</th><th title="계속 보유 중인 첫 분기 (13F는 분기 말 기준 · 정확한 매매일 비공개)">편입</th><th>관심</th></tr></thead><tbody>${show.map((r,i)=>`<tr${r.ch==='신규'?' class="gunew"':''}><td class="num muted">${i+1}</td><td class="l">${guTk(r.tk,r.nm)}${r.pc?` <small class="guopt">${r.pc==='Put'?'풋옵션':'콜옵션'}</small>`:''}</td><td class="num"><span class="guw"><i style="width:${Math.min(100,r.w/(rows[0].w||1)*100).toFixed(1)}%"></i><b>${guPct(r.w)}</b></span></td><td class="num">${usdK(r.val)}</td><td>${guChip(r.ch)}</td><td class="num"><small>${r.old?`${guQ(r.inQ)} 이전부터`:`${guQ(r.inQ)}<br><span class="muted">공시 ${r.inF}</span>`}</small></td><td>${guAdd(r.tk,r.nm)}</td></tr>`).join('')}</tbody></table></div>
+      ${rows.length>20?`<button type="button" class="ghost" data-gu-more="1">${guMore?'접기':`나머지 ${Math.min(rows.length,100)-20}개 더 보기`}</button>`:''}
+      <h3 class="guh3">편출 <small class="muted">(최근 1년 · 다 판 종목)</small></h3>${outs.length?`<div class="tablewrap"><table class="gutable"><thead><tr><th class="l">종목</th><th>마지막 보유</th><th>마지막 비중</th><th>편출 공시일</th></tr></thead><tbody>${outs.sort((a,b)=>a.outF<b.outF?1:-1).slice(0,30).map(o=>`<tr><td class="l">${guTk(o.tk,o.nm)}${o.pc?` <small class="guopt">${o.pc==='Put'?'풋옵션':'콜옵션'}</small>`:''}</td><td class="num">${guQ(o.lastQ)} 말</td><td class="num">${guPct(o.w)}</td><td class="num gudn">${o.outF}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">없음</p>'}
+      <ol class="pnote"><li><b>13F</b> = 분기 말 보유 종목을 45일 안에 SEC에 신고 → 지금 보유와 다를 수 있음</li><li><b>편입</b> = 계속 보유 중인 첫 분기 · <b>편출</b> = 직전 분기엔 있었는데 이번 공시에 없음 (정확한 매매일은 공개되지 않음)</li><li>미국 상장 주식·옵션만 신고 → 현금·채권·해외 주식은 빠짐 · 옵션 금액은 기초 주식 기준${d.np?' · 마젤란은 N-PORT(펀드 보유 공시, 분기 말) 기준':''}</li></ol>`}
+  else{const A=d.A,h=A?A.h:{},tot=Object.values(h).reduce((a,v)=>a+v.v,0)||1,rows=Object.entries(h).sort((a,b)=>b[1].v-a[1].v),T=d.T||[],after=A?T.filter(x=>x.d>A.yr+'-12-31'):T;
+    const firstBuy={},full={};after.slice().reverse().forEach(x=>{if(x.tx==='P'&&!h[x.tk]&&!firstBuy[x.tk])firstBuy[x.tk]=x;if(x.tx==='S')full[x.tk]=x});
+    body=`<div class="gusum"><span>보유 구성 = <b>${A?A.yr+'년 말 연간 신고':'—'}</b>${A?` (공시 ${A.fd})`:''} · 금액 구간 중간값으로 <b>추정한 비중</b></span><span>이후 거래 <b>${after.length}</b>건 · <b class="guin">새로 산 종목 ${Object.keys(firstBuy).length}</b> · <b class="guout">전량 매도 ${Object.keys(full).length}</b></span></div>
+      <div class="tablewrap"><table class="gutable"><thead><tr><th>#</th><th class="l">종목</th><th>추정 비중</th><th>신고 금액 구간</th><th>이후 거래</th><th>관심</th></tr></thead><tbody>${rows.slice(0,40).map(([tk,v],i)=>{const x=after.filter(z=>z.tk===tk)[0];return `<tr${full[tk]?' class="guoutr"':''}><td class="num muted">${i+1}</td><td class="l">${guTk(tk,US[tk]||v.nm)}${v.op?' <small class="guopt">옵션 포함</small>':''}</td><td class="num"><span class="guw"><i style="width:${Math.min(100,v.v/(rows[0][1].v||1)*100).toFixed(1)}%"></i><b>${guPct(v.v/tot)}</b></span></td><td class="num"><small>${esc(v.amt.join(' + '))}</small></td><td>${x?`${guTx(x)} <small class="muted">${x.d}</small>`:'<span class="muted">—</span>'}</td><td>${guAdd(tk,US[tk]||v.nm)}</td></tr>`}).join('')}</tbody></table></div>
+      <h3 class="guh3">최근 거래 <small class="muted">(실제 거래일 · 신고서 기준)</small></h3>${T.length?`<div class="tablewrap"><table class="gutable"><thead><tr><th>거래일</th><th class="l">종목</th><th>구분</th><th>금액 구간</th><th class="l">내용</th><th>신고일</th></tr></thead><tbody>${T.slice(0,40).map(x=>`<tr${firstBuy[x.tk]===x?' class="gunew"':''}><td class="num">${x.d}</td><td class="l">${guTk(x.tk,US[x.tk]||x.nm)}${x.ty==='OP'?' <small class="guopt">옵션</small>':''}</td><td>${guTx(x)}${firstBuy[x.tk]===x?' <b class="guin">편입</b>':''}${full[x.tk]===x?' <b class="guout">편출</b>':''}</td><td class="num"><small>${esc(x.amt)}</small></td><td class="l gudesc"><small>${esc(x.desc)}</small></td><td class="num muted">${x.fd}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">거래 신고 없음</p>'}
+      <ol class="pnote"><li>의원 신고는 <b>금액 구간</b>만 공개 → 비중은 구간 중간값으로 추정한 참고치</li><li><b>편입</b> = 연간 신고 뒤 처음 산 종목 · <b>편출</b> = 전량 매도(S) · 일부 매도는 S (partial)</li><li>거래 뒤 45일 안에 신고 → 실제 거래일과 신고일이 다름 · 대부분 배우자(SP) 계좌</li></ol>`}
+  const nw=store.get('guNew',[]);if(nw.includes(G.id)&&!d.demo){store.set('guNew',nw.filter(x=>x!==G.id));setTimeout(guBadge,0)}
+  B.innerHTML=head+body+`<p class="muted gusrc">출처: ${G.k==='house'?'미국 하원 공식 공시 (disclosures-clerk.house.gov)':'SEC EDGAR 공식 공시'}${G.k==='13f'||G.k==='nport'?' · 티커 = OpenFIGI':''} · 6시간마다 새 공시 확인 · 참고용 (투자 권유 아님)</p>`}
+const guTx=x=>x.tx==='P'?'<b class="guup">매수</b>':x.tx==='S'?'<b class="gudn">전량 매도</b>':x.tx==='E'?'<b>교환</b>':'<b class="gudn">일부 매도</b>';
+
+(()=>{const P=$('#guPanel'),fab=$('#guFab');if(!P)return;const W=store.get('guWin',{open:false,x:null,y:null,w:820,h:660});
+  const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||820)),h=Math.max(260,Math.min(vh-16,W.h||660));P.style.width=w+'px';P.style.height=h+'px';
+    let x=W.x??Math.max(8,(vw-w)/2),y=W.y??Math.max(8,(vh-h)/2);x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-60,y));P.style.left=x+'px';P.style.top=y+'px';return[x,y]};
+  const setOpen=o=>{W.open=o;P.hidden=!o;fab.setAttribute('aria-pressed',String(o));if(o){clamp();renderGuru();P.focus({preventScroll:true})}store.set('guWin',W)};
+  fab.addEventListener('click',()=>setOpen(P.hidden));$('#guClose').addEventListener('click',()=>setOpen(false));
+  $('#guTabs').addEventListener('click',e=>{const b=e.target.closest('[data-gu]');if(!b)return;guTab=b.dataset.gu;guMore=false;store.set('guTab',guTab);renderGuru();$('#guBody').scrollTop=0});
+  $('#guBody').addEventListener('click',e=>{const q=e.target.closest('[data-gu-q]');if(q){query(q.dataset.guQ).then(()=>{const c=$('#cvMain');if(c)c.closest('section').scrollIntoView({block:'start',behavior:'smooth'})});return}
+    const a=e.target.closest('[data-gu-add]');if(a){const[sym,nm]=a.dataset.guAdd.split('|');const ok=addWatch({sym,market:'US',name:nm});saveGroups();renderGroups();toast(ok?`${nm}을(를) 관심종목 '${G().name}'에 추가했습니다.`:'이미 이 관심종목 그룹에 있습니다.');return}
+    if(e.target.closest('[data-gu-more]')){guMore=!guMore;renderGuru();return}
+    if(e.target.closest('[data-gu-re]')){delete guData[guTab];renderGuru();return}
+    if(e.target.closest('#guMailSave')){const v=($('#guMailIn').value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast('이메일 형식을 확인해 주세요.');return}store.set('secMail',v);delete guData[guTab];renderGuru();guCheck();return}});
+  const Hd=$('#guHead');let dr=null;
+  Hd.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=P.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top};Hd.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault()});
+  Hd.addEventListener('pointermove',e=>{if(!dr)return;W.x=e.clientX-dr.dx;W.y=e.clientY-dr.dy;[W.x,W.y]=clamp()});
+  const end=()=>{if(!dr)return;dr=null;P.classList.remove('drag');store.set('guWin',W)};Hd.addEventListener('pointerup',end);Hd.addEventListener('pointercancel',end);
+  const Z=$('#guRz');let rz=null;
+  Z.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=P.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height};Z.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault();e.stopPropagation()});
+  Z.addEventListener('pointermove',e=>{if(!rz)return;W.w=Math.round(rz.w+e.clientX-rz.x);W.h=Math.round(rz.h+e.clientY-rz.y);clamp()});
+  const rend=()=>{if(!rz)return;rz=null;P.classList.remove('drag');store.set('guWin',W)};Z.addEventListener('pointerup',rend);Z.addEventListener('pointercancel',rend);
+  Z.addEventListener('dblclick',()=>{W.w=820;W.h=660;clamp();store.set('guWin',W)});
+  P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
+  addEventListener('resize',()=>{if(!P.hidden)clamp()});
+  guBadge();setOpen(!!W.open);setTimeout(guCheck,20000);setInterval(guCheck,6*3600e3)})();
 
 /* ---------- telegram daily alert ---------- */
 const api=(path,body)=>fetch(path,body===undefined?{}:{method:'POST',headers:{'X-GNI':'1','Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const t=await r.text();let j={};try{j=JSON.parse(t)}catch(e){j={error:t}}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});
