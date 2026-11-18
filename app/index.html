@@ -1831,7 +1831,7 @@ function renderSubOne(box,mainDv){
   if(sub==='SUP'){const SS=box._sup,D=supData[cur.sym];x.textBaseline='middle';
     if(SS){for(const q of['p','o','f']){x.strokeStyle=SUPC[q];x.lineWidth=1.6;x.beginPath();let st=false;for(let i=SS.from;i<I.b.length;i++){const v=SS.cum[q][i];if(v==null){st=false;continue}st?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v));st=true}x.stroke()}
       let a=Infinity,b=-Infinity;for(let i=SS.from;i<I.b.length;i++){const v=SS.fr[i];if(v!=null){a=Math.min(a,v);b=Math.max(b,v)}}
-      if(b>-Infinity){const r2=(b-a)||.1,Yr=v=>T+ph*.08+(b-v)/r2*ph*.84;x.strokeStyle=SUPC.r;x.lineWidth=1.8;x.setLineDash([5,3]);x.beginPath();let st=false;for(let i=SS.from;i<I.b.length;i++){const v=SS.fr[i];if(v==null)continue;st?x.lineTo(X(i),Yr(v)):x.moveTo(X(i),Yr(v));st=true}x.stroke();x.setLineDash([]);
+      if(b>-Infinity){const r2=(b-a)||.1,Yr=v=>T+ph*.08+(b-v)/r2*ph*.84;x.strokeStyle=SUPC.r;x.lineWidth=1.8;x.beginPath();let st=false;for(let i=SS.from;i<I.b.length;i++){const v=SS.fr[i];if(v==null)continue;st?x.lineTo(X(i),Yr(v)):x.moveTo(X(i),Yr(v));st=true}x.stroke();x.setLineDash([]);
         x.fillStyle=SUPC.r;x.fillText(b.toFixed(2)+'%',L+pw+6,Yr(b));x.fillText(a.toFixed(2)+'%',L+pw+6,Yr(a))}
       let li=I.b.length-1;while(li>SS.from&&SS.fr[li]==null)li--;const k2=v=>(v>=0?'+':'')+fmtN(v,0);
       x.font='700 11.5px IBM Plex Sans KR, sans-serif';x.textAlign='right';x.textBaseline='top';const parts=[['f',`외국인 ${k2(SS.cum.f[li])}`],['o',`기관 ${k2(SS.cum.o[li])}`],['p',`개인 ${k2(SS.cum.p[li])}`],['r',`외국인 보유율 ${SS.fr[li]!=null?SS.fr[li].toFixed(2)+'%':'—'}`]];let xx=L+pw-4;
@@ -1868,7 +1868,7 @@ function renderSubOne(box,mainDv){
     for(const[a1,b1,a2,b2]of[[0,yy,w,yy],[xx,0,xx,h]]){const l=document.createElementNS(NS,'line');for(const[k2,v2]of Object.entries({x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);sv.appendChild(l)}
     const t=document.createElementNS(NS,'text');t.setAttribute('x',Math.min(xx+5,w-70));t.setAttribute('y',Math.max(10,yy-4));t.setAttribute('fill',col);t.setAttribute('font-size','10.5');t.setAttribute('font-family','IBM Plex Mono, monospace');t.textContent=subFmt(sub,f.v);sv.appendChild(t)}}
   box.querySelector('.smarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
-  x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='SUP'?(cur.market==='KR'?`수급 (화면 첫 봉부터 누적 순매수·주 · 네온 그린 점선 = 외국인 보유율${supData[cur.sym]&&supData[cur.sym].sample?' · 예시 데이터':''})`:'수급 (미국 = 기관 보유 · 나스닥 분기 13F 집계)'):sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (빨강 상승 · 파랑 하락 · 아래 띠: 진한색 가속 · 연한색 둔화)':'CCI 20',L+4,2);
+  x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='SUP'?(cur.market==='KR'?`수급 (화면 첫 봉부터 누적 순매수·주 · 네온 그린 선 = 외국인 보유율${supData[cur.sym]&&supData[cur.sym].sample?' · 예시 데이터':''})`:'수급 (미국 = 기관 보유 · 나스닥 분기 13F 집계)'):sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (빨강 상승 · 파랑 하락 · 아래 띠: 진한색 가속 · 연한색 둔화)':'CCI 20',L+4,2);
 }
 
 /* draggable labels with arrow connectors */
