@@ -43,6 +43,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .guw{position:relative;display:inline-block;min-width:76px;text-align:right} .guw i{position:absolute;left:0;top:2px;bottom:2px;background:rgba(57,255,136,.28);border-radius:2px} .guw b{position:relative;font-weight:700}
 .guin{color:var(--neon-buy)} .guup{color:var(--up)} .gudn{color:var(--down)} .guout{color:var(--neon-red)} .gutable tr.gunew td{background:rgba(57,255,136,.07)} .gutable tr.guoutr td{opacity:.55}
 .guopt{font-size:10.5px;color:var(--neon-yellow);border:1px solid var(--neon-yellow);border-radius:4px;padding:0 4px} .guh3{font-size:13px;margin:12px 0 4px;color:var(--neon-buy)} .gusrc{font-size:11.5px;margin-top:8px}
+.guwho{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin:1px 0;white-space:nowrap} .guwho.guin{border-color:var(--neon-buy)} .guwho.guup{border-color:var(--up)} .guwho.gudn{border-color:var(--down)} .gun{color:var(--neon-buy);letter-spacing:-1px;font-size:10px} .gun i{color:var(--line);font-style:normal} .gutable td.l .guwho{margin-right:2px} .gutable td.guwhos{white-space:normal;min-width:200px}
 .gumail{border:1px solid var(--neon-buy);border-radius:8px;padding:10px;font-size:13px} .gumail input{flex:1;min-width:0} .pwin .cwin-head h2{min-width:0;overflow:hidden;text-overflow:ellipsis} .pwin #patTabs{align-self:flex-start;flex-wrap:wrap} .pbody{flex:1;min-height:0;overflow:auto;padding-right:4px}
 .pth{font-size:13px;font-weight:700;color:var(--neon-buy);margin:14px 0 6px} .pth:first-child{margin-top:2px} .pth small{font-weight:400;margin-left:6px}
 .pttable{width:100%;border-collapse:collapse;font-size:12.5px} .pttable th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:bottom} .pttable th small{font-weight:400}
@@ -698,7 +699,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 <button type="button" class="calc-fab gu-fab" id="guFab" title="투자 대가 포트폴리오 창 열기/닫기" aria-label="투자 대가 포트폴리오">🏛 투자 대가</button>
 <section class="panel pwin" id="guPanel" tabindex="-1" role="dialog" aria-label="투자 대가 포트폴리오" hidden>
   <div class="row between cwin-head" id="guHead" title="여기를 끌어서 옮기세요"><h2>⠿ 투자 대가 포트폴리오 <small class="muted">공시 기준 · 참고용</small></h2><button type="button" class="ghost collapse-btn" id="guClose" title="닫기" aria-label="투자 대가 창 닫기">✕</button></div>
-  <div class="tabs" id="guTabs" role="group" aria-label="투자 대가"><button type="button" data-gu="brk">버핏</button><button type="button" data-gu="duq">드러켄밀러</button><button type="button" data-gu="mag">린치(마젤란)</button><button type="button" data-gu="pel">펠로시</button><button type="button" data-gu="psq">애크먼</button><button type="button" data-gu="bw">달리오</button><button type="button" data-gu="sci">버리</button></div>
+  <div class="tabs" id="guTabs" role="group" aria-label="투자 대가"><button type="button" data-gu="all" title="대가들이 함께 보유·매수·매도한 종목 통계">📊 공통</button><button type="button" data-gu="brk">버핏</button><button type="button" data-gu="duq">드러켄밀러</button><button type="button" data-gu="mag">린치(마젤란)</button><button type="button" data-gu="pel">펠로시</button><button type="button" data-gu="psq">애크먼</button><button type="button" data-gu="bw">달리오</button><button type="button" data-gu="sci">버리</button></div>
   <div class="pbody" id="guBody"></div>
   <div class="cresize" id="guRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
 </section>
@@ -2715,10 +2716,10 @@ const guSec=u=>guF(u,{ua:guUA()});
 const guQ=d=>{const[y,m]=String(d).split('-');return `${y} ${Math.ceil(+m/3)}분기`};
 const guNm=s=>String(s||'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\b(Inc|Corp|Co|Ltd|Plc|Hldgs|Hldg|Grp|Cl|Com|New|Del)\b\.?/g,m=>m.toUpperCase()==='INC'?'Inc':m).trim();
 /* CUSIP → 티커 (OpenFIGI 무료 · 한 번 찾으면 이 PC에 보관) */
-async function guFigi(cus){const M=store.get('figi',{}),need=[...new Set(cus)].filter(c=>c&&M[c]===undefined);
-  for(let i=0;i<need.length&&i<200;i+=10){const part=need.slice(i,i+10);try{const j=JSON.parse(await guF('https://api.openfigi.com/v3/mapping',{body:JSON.stringify(part.map(c=>({idType:'ID_CUSIP',idValue:c,exchCode:'US'})))}));
+async function guFigi(cus){const M=store.get('figi2',{}),need=[...new Set(cus)].filter(c=>c&&M[c]===undefined);
+  for(let i=0;i<need.length&&i<200;i+=10){const part=need.slice(i,i+10);try{const j=JSON.parse(await guF('https://api.openfigi.com/v3/mapping',{body:JSON.stringify(part.map(c=>({idType:/^[A-Z]/.test(c)?'ID_CINS':'ID_CUSIP',idValue:c,exchCode:'US'})))}));
       j.forEach((x,k)=>{const d=(x.data||[])[0];M[part[k]]=d&&d.ticker?d.ticker.replace(/[\/ ]/g,'-'):''})}catch(e){break}}
-  store.set('figi',M);return M}
+  store.set('figi2',M);return M}
 /* 13F: 최근 8개 분기 · 정정 공시(/A)는 '새 보유 추가'면 합치고 '재작성'이면 바꿈 */
 function gu13fParse(xml){const d=new DOMParser().parseFromString(xml,'text/xml'),h={};let t=0;
   for(const it of d.getElementsByTagNameNS('*','infoTable')){const g=n=>{const e=it.getElementsByTagNameNS('*',n)[0];return e?e.textContent.trim():''};const pc=g('putCall'),cu=g('cusip').toUpperCase(),k=cu+(pc?':'+pc:''),v=+g('value')||0,sh=+g('sshPrnamt')||0;
@@ -2786,7 +2787,7 @@ async function guCheck(){if(!PROXY)return;for(const G of GURU){if(G.k!=='house'&
     const ck=store.get('guChk',{});if(ck[G.id]&&last&&ck[G.id]!==last){ck[G.id]=last;store.set('guChk',ck);await loadGuru(G.id,true);const nw=store.get('guNew',[]);if(!nw.includes(G.id))store.set('guNew',[...nw,G.id])}else if(last){ck[G.id]=last;store.set('guChk',ck)}}catch(e){}}guBadge()}
 function guBadge(){const f=$('#guFab');if(!f)return;const n=store.get('guNew',[]).length;f.classList.toggle('alert',n>0);f.innerHTML=`🏛 투자 대가${n?` <b class="ptcnt">${n}</b>`:''}`;f.title=n?`새 공시 반영 ${n}명 — 눌러서 확인`:'투자 대가 포트폴리오 창 열기/닫기'}
 const guPct=v=>(v*100).toFixed(v>=.1?1:2)+'%';
-function guRow13(G,d){const Q=d.Q,Q0=Q[0],Q1=Q[1]||null,M=store.get('figi',{}),T=Q0.t||1;
+function guRow13(G,d){const Q=d.Q,Q0=Q[0],Q1=Q[1]||null,M=store.get('figi2',{}),T=Q0.t||1;
   const first=k=>{let j=0;while(j+1<Q.length&&Q[j+1].h[k])j++;return j};
   const rows=Object.entries(Q0.h).map(([k,v])=>{const cu=k.split(':')[0],tk=v[4]||M[cu]||'',p=Q1&&Q1.h[k],j=first(k),old=j===Q.length-1&&Q.length>=4;
     const ch=!Q1?'':!p?'신규':p[2]?((v[2]-p[2])/p[2]):0;return{k,tk,nm:US[tk]||guNm(v[0]),pc:v[3],w:v[1]/T,val:v[1],ch,inQ:Q[j].pd,inF:Q[j].fd,old}}).sort((a,b)=>b.val-a.val);
@@ -2795,7 +2796,36 @@ function guRow13(G,d){const Q=d.Q,Q0=Q[0],Q1=Q[1]||null,M=store.get('figi',{}),T
 function guChip(ch){if(ch==='')return '<span class="muted">—</span>';if(ch==='신규')return '<b class="guin">신규 편입</b>';if(Math.abs(ch)<.005)return '<span class="muted">유지</span>';return ch>0?`<b class="guup">추가 +${(ch*100).toFixed(0)}%</b>`:`<b class="gudn">축소 ${(ch*100).toFixed(0)}%</b>`}
 const guTk=(tk,nm)=>tk?`<button type="button" class="flpn" data-gu-q="${esc(tk)}" title="클릭하면 시세조회">${esc(nm)} <small class="muted">${esc(tk)}</small></button>`:`<span>${esc(nm)}</span>`;
 const guAdd=(tk,nm)=>tk?`<button type="button" class="ghost flpadd" data-gu-add="${esc(tk)}|${esc(nm)}" title="관심종목에 추가" aria-label="${esc(nm)} 관심종목에 추가">＋</button>`:'';
-function renderGuru(){const P=$('#guPanel');if(!P||P.hidden)return;const G=GURU.find(g=>g.id===guTab)||GURU[0],d=guData[G.id],B=$('#guBody');
+/* 공통 통계 (2026-11-18 대표님 요청): 대가들 최근 공시를 모아 여러 명이 함께 보유·매수·매도한 종목 · 옵션 줄은 빼고 주식만 · GOOG→GOOGL·BRK-A→BRK-B로 합침 */
+const GU_SAME={GOOG:'GOOGL','BRK-A':'BRK-B',LLYVK:'LLYVA',FWONK:'FWONA',LBTYK:'LBTYA'};
+function guStats(){const by=new Map(),used=[];
+  const put=(G,tk,nm,w,ch)=>{if(!tk)return;tk=GU_SAME[tk]||tk;if(!by.has(tk))by.set(tk,{tk,nm,h:{},ch:{}});const x=by.get(tk);if(w>0)x.h[G.id]=(x.h[G.id]||0)+w;if(ch&&(!x.ch[G.id]||ch==='new'))x.ch[G.id]=ch};
+  for(const G of GURU){const d=guData[G.id];if(!d||d.need||d.err)continue;
+    if(d.k==='13f'&&d.Q&&d.Q.length){const{rows,outs}=guRow13(G,d),fd=d.Q[0].fd;used.push({G,asof:guQ(d.Q[0].pd)+' 말',old:d.Q[0].pd<'2026-01-01'});
+      rows.filter(r=>!r.pc).forEach(r=>put(G,r.tk,r.nm,r.w,r.ch==='신규'?'new':typeof r.ch==='number'?(r.ch>=.05?'up':r.ch<=-.05?'dn':''):''));outs.filter(o=>!o.pc&&o.outF===fd).forEach(o=>put(G,o.tk,o.nm,0,'out'))}
+    else if(d.k==='house'&&d.A){const h=d.A.h,tot=Object.values(h).reduce((a,v)=>a+v.v,0)||1,after=(d.T||[]).filter(x=>x.d>d.A.yr+'-12-31');used.push({G,asof:d.A.yr+'년 말 (추정 비중)'});
+      Object.entries(h).forEach(([tk,v])=>put(G,tk,US[tk]||v.nm,v.v/tot,''));after.slice().reverse().forEach(x=>put(G,x.tk,US[x.tk]||x.nm,0,x.tx==='P'?(h[x.tk]?'up':'new'):x.tx==='S'?'out':/partial/.test(x.tx)?'dn':''))}}
+  const N=used.length,L=[...by.values()].map(x=>{const ids=Object.keys(x.h),sum=ids.reduce((a,k)=>a+x.h[k],0),c=Object.values(x.ch),buy=c.filter(v=>v==='new'||v==='up').length,sell=c.filter(v=>v==='dn'||v==='out').length;
+    return{...x,n:ids.length,avg:N?sum/N:0,avgH:ids.length?sum/ids.length:0,mx:Math.max(0,...ids.map(k=>x.h[k])),buy,sell,nNew:c.filter(v=>v==='new').length,nOut:c.filter(v=>v==='out').length}});
+  return{N,used,L}}
+async function guLoadAll(){for(const G of GURU)if(!guData[G.id]&&!guBusy[G.id])await loadGuru(G.id)}
+function renderGuruAll(B){const{N,used,L}=guStats(),busy=GURU.some(g=>guBusy[g.id]),miss=GURU.filter(g=>!used.some(u=>u.G===g));if(!guData.__all){guData.__all=1;guLoadAll()}
+  const nmG=id=>(GURU.find(g=>g.id===id)||{}).nm||id,short={brk:'버핏',duq:'드러켄밀러',mag:'마젤란',pel:'펠로시',psq:'애크먼',bw:'달리오',sci:'버리'};
+  const who=x=>Object.keys(x.h).sort((a,b)=>x.h[b]-x.h[a]).map(k=>`<span class="guwho${x.ch[k]==='new'?' guin':x.ch[k]==='up'?' guup':x.ch[k]==='dn'?' gudn':''}" title="${esc(nmG(k))} 비중 ${guPct(x.h[k])}${x.ch[k]==='new'?' · 이번에 신규 편입':x.ch[k]==='up'?' · 이번에 늘림':x.ch[k]==='dn'?' · 이번에 줄임':''}">${short[k]} ${guPct(x.h[k])}${x.ch[k]==='new'?' 신규':x.ch[k]==='up'?' ▲':x.ch[k]==='dn'?' ▼':''}</span>`).join(' ');
+  const tb=(rows,cols)=>rows.length?`<div class="tablewrap"><table class="gutable"><thead><tr><th>#</th><th class="l">종목</th>${cols.map(c=>`<th${c[2]?' class="l"':''}>${c[0]}</th>`).join('')}<th>관심</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td class="num muted">${i+1}</td><td class="l">${guTk(x.tk,x.nm)}</td>${cols.map(c=>`<td${c[2]?' class="l guwhos"':' class="num"'}>${c[1](x)}</td>`).join('')}<td>${guAdd(x.tk,x.nm)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">해당 없음</p>';
+  const common=L.filter(x=>x.n>=2).sort((a,b)=>b.n-a.n||b.avg-a.avg).slice(0,25),
+    buys=L.filter(x=>x.buy>=2||(x.nNew>=1&&x.buy>=1&&x.n>=2)).sort((a,b)=>b.buy-a.buy||b.nNew-a.nNew||b.avg-a.avg).slice(0,15),
+    sells=L.filter(x=>x.sell>=2).sort((a,b)=>b.sell-a.sell||b.nOut-a.nOut||b.avg-a.avg).slice(0,15),
+    conv=L.filter(x=>x.mx>=.05).sort((a,b)=>b.mx-a.mx).slice(0,12);
+  const nBar=x=>`<span class="gun" title="${N}명 중 ${x.n}명 보유">${'●'.repeat(x.n)}<i>${'○'.repeat(Math.max(0,N-x.n))}</i></span> <b>${x.n}</b>/${N}`;
+  B.innerHTML=`<div class="guhead"><b>공통 통계</b> <span class="muted">대가들의 최근 공시를 모아 함께 보유·매수·매도한 종목</span>${Object.values(guData).some(d=>d&&d.demo)?' <b class="gudemo">예시 데이터 (실제 공시 아님)</b>':''}${busy?' <small class="muted">공시 모으는 중…</small>':''}</div>
+    <div class="gusum"><span>자료 <b>${N}</b>/${GURU.length}명 · ${used.map(u=>`${short[u.G.id]} ${u.asof}${u.old?' (예전)':''}`).join(' · ')||'—'}</span>${miss.length?`<span class="muted">빠짐: ${miss.map(g=>short[g.id]+(guData[g.id]&&guData[g.id].need?'(SEC 이메일 필요)':guData[g.id]&&guData[g.id].err?'(공시 못 읽음)':guBusy[g.id]?'(불러오는 중)':'')).join(' · ')}</span>`:''}</div>
+    <h3 class="guh3">① 여러 대가가 함께 보유 <small class="muted">(보유 인원 → 평균 비중 순)</small></h3>${tb(common,[['보유',nBar],['평균 비중',x=>`<span class="guw"><i style="width:${Math.min(100,x.avg/(common[0]?common[0].avg||1:1)*100).toFixed(1)}%"></i><b>${guPct(x.avg)}</b></span>`],['보유자 평균',x=>guPct(x.avgH)],['대가별 비중',who,1]])}
+    <h3 class="guh3">② 이번 공시에 여러 명이 산 종목 <small class="muted">(신규 편입·5% 이상 늘림)</small></h3>${tb(buys,[['매수',x=>`<b class="guup">${x.buy}명</b>${x.nNew?` <small class="guin">신규 ${x.nNew}</small>`:''}`],['평균 비중',x=>guPct(x.avg)],['대가별',who,1]])}
+    <h3 class="guh3">③ 이번 공시에 여러 명이 판 종목 <small class="muted">(편출·5% 이상 줄임)</small></h3>${tb(sells,[['매도',x=>`<b class="gudn">${x.sell}명</b>${x.nOut?` <small class="guout">편출 ${x.nOut}</small>`:''}`],['평균 비중',x=>guPct(x.avg)],['대가별',who,1]])}
+    <h3 class="guh3">④ 확신 종목 <small class="muted">(한 대가가 5% 이상 담은 종목)</small></h3>${tb(conv,[['최대 비중',x=>`<b>${guPct(x.mx)}</b>`],['보유',x=>`${x.n}/${N}`],['대가별',who,1]])}
+    <ol class="pnote"><li><b>평균 비중</b> = 자료 있는 대가 전원 기준 평균(안 가진 대가는 0%) · <b>보유자 평균</b> = 가진 대가끼리 평균</li><li>13F는 분기 말 기준, 펠로시는 연간 신고 추정 비중 + 이후 거래 · 버리는 2025년 3분기가 마지막</li><li>옵션 줄은 빼고 주식만 · 같은 회사 다른 주식(GOOG·GOOGL 등)은 합침 · 참고용 (투자 권유 아님)</li></ol>`}
+function renderGuru(){const P=$('#guPanel');if(!P||P.hidden)return;if(guTab==='all'){document.querySelectorAll('#guTabs [data-gu]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gu==='all')));renderGuruAll($('#guBody'));return}const G=GURU.find(g=>g.id===guTab)||GURU[0],d=guData[G.id],B=$('#guBody');
   document.querySelectorAll('#guTabs [data-gu]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.gu===G.id));b.classList.toggle('tblink',store.get('guNew',[]).includes(b.dataset.gu))});
   if(!d){B.innerHTML='<p class="muted">불러오는 중…</p>';loadGuru(G.id);return}
   const head=`<div class="guhead"><b>${esc(G.nm)}</b> <span class="muted">${esc(G.org)}</span>${d.demo?' <b class="gudemo">예시 데이터 (실제 공시 아님)</b>':''}${guBusy[G.id]?' <small class="muted">불러오는 중…</small>':''}</div>`;
