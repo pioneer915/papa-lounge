@@ -1791,7 +1791,7 @@ function drawDiv(dv,Ys,box,mainDv){const NS='http://www.w3.org/2000/svg',mk=(tag
     for(const[xx,yy]of[[x1,py1+off],[x2,py2+off]])g2.appendChild(mk('circle',{cx:xx,cy:yy,r:3.2,fill:col}));if(mainDv)mm.appendChild(g2)}}
 function syncSubTabs(){document.querySelectorAll('#subTabs [data-sub]').forEach(b=>b.setAttribute('aria-pressed',String(subOn.has(b.dataset.sub))));document.querySelectorAll('.subbox').forEach(b=>b.hidden=!subOn.has(b.dataset.s))}
 /* 수급 (2026-11-18 대표님 요청 · 무료 공개 자료만): 국내 = 네이버 일별 외국인 보유율·개인/기관/외국인 순매수(최근 약 1년) → 화면 첫 봉부터 누적 / 미국 = 나스닥 기관 보유 집계(분기 13F, 숫자만) */
-const supData={},supBusy={},SUPC={p:'#ffe14d',o:'#ff9f43',f:'#00e5ff',r:'#ffffff'};
+const supData={},supBusy={},SUPC={p:'#ffe14d',o:'#ff9f43',f:'#00e5ff',r:'#39ff88'};
 const supN=v=>+String(v||'0').replace(/[,+%]/g,'')||0;
 async function loadSup(info){const k=info.sym;if(supData[k]||supBusy[k])return;supBusy[k]=true;
   try{const c=store.get('sup_'+k,null);if(c&&Date.now()-c.at<6*3600e3){supData[k]=c.v;return}
@@ -1868,7 +1868,7 @@ function renderSubOne(box,mainDv){
     for(const[a1,b1,a2,b2]of[[0,yy,w,yy],[xx,0,xx,h]]){const l=document.createElementNS(NS,'line');for(const[k2,v2]of Object.entries({x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}))l.setAttribute(k2,v2);sv.appendChild(l)}
     const t=document.createElementNS(NS,'text');t.setAttribute('x',Math.min(xx+5,w-70));t.setAttribute('y',Math.max(10,yy-4));t.setAttribute('fill',col);t.setAttribute('font-size','10.5');t.setAttribute('font-family','IBM Plex Mono, monospace');t.textContent=subFmt(sub,f.v);sv.appendChild(t)}}
   box.querySelector('.smarks').innerHTML=(subMk?geo.sigs||[]:[]).map(sg=>`<span class="smk ${sg.type}" style="left:${X(sg.i).toFixed(1)}px" title="${sg.type==='buy'?'매수':'매도'} ${sg.d}"><i></i><b>${sg.type==='buy'?'▲':'▼'}</b></span>`).join('');
-  x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='SUP'?(cur.market==='KR'?`수급 (화면 첫 봉부터 누적 순매수·주 · 점선 = 외국인 보유율${supData[cur.sym]&&supData[cur.sym].sample?' · 예시 데이터':''})`:'수급 (미국 = 기관 보유 · 나스닥 분기 13F 집계)'):sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (빨강 상승 · 파랑 하락 · 아래 띠: 진한색 가속 · 연한색 둔화)':'CCI 20',L+4,2);
+  x.fillStyle=C.muted;x.textBaseline='top';x.fillText(sub==='SUP'?(cur.market==='KR'?`수급 (화면 첫 봉부터 누적 순매수·주 · 네온 그린 점선 = 외국인 보유율${supData[cur.sym]&&supData[cur.sym].sample?' · 예시 데이터':''})`:'수급 (미국 = 기관 보유 · 나스닥 분기 13F 집계)'):sub==='MACD'?'MACD 12·26·9':sub==='RSI'?'RSI 14':sub==='TREND'?'곡선추세 (빨강 상승 · 파랑 하락 · 아래 띠: 진한색 가속 · 연한색 둔화)':'CCI 20',L+4,2);
 }
 
 /* draggable labels with arrow connectors */
