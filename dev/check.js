@@ -911,6 +911,19 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return b > a + 50 ? true : `코스피 선이 안 보임 (${a} → ${b})`;
   });
 
+  await check('위험 신호판 · 8개 신호·종합·그래프 / 떠 있는 버튼 끌어서 이동·저장', async () => {
+    await page.click('#rkFab'); await page.waitForFunction(() => document.querySelectorAll('#rkBody .rkcard').length === 8, null, { timeout: 10000 }).catch(() => {});
+    const r = await page.evaluate(() => ({ cards: document.querySelectorAll('#rkBody .rkcard').length, segs: document.querySelectorAll('#rkBody .rkseg').length, sp: document.querySelectorAll('#rkBody svg.rksp polyline').length, hist: !!document.querySelector('#rkBody svg.rkhist rect'), verd: /평온|주의|경계/.test(document.querySelector('#rkBody .rkverd')?.textContent || ''), bt: document.querySelectorAll('#rkBody .rkbt').length, demo: /예시 데이터/.test(document.querySelector('#rkBody').textContent) }));
+    await page.click('#rkClose');
+    if (r.cards !== 8 || r.segs !== 8 || r.sp < 6 || !r.hist || !r.verd || r.bt !== 8 || !r.demo) return '위험 신호판 이상 ' + JSON.stringify(r);
+    const f = await page.$('#guFab'), b0 = await f.boundingBox();
+    await page.mouse.move(b0.x + 20, b0.y + 10); await page.mouse.down(); await page.mouse.move(500, 400, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(60);
+    const b1 = await f.boundingBox(), open = await page.$eval('#guPanel', e => !e.hidden), saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gni_fabPos') || '{}').guFab);
+    await page.evaluate(() => localStorage.removeItem('gni_fabPos')); await page.$eval('#guFab', e => { e.style.left = ''; e.style.top = ''; e.style.bottom = ''; });
+    if (Math.abs(b1.x - 480) > 4 || open || !saved) return `끌어서 이동 이상 (${Math.round(b1.x)},${Math.round(b1.y)} · 열림 ${open} · 저장 ${!!saved})`;
+    return true;
+  });
+
   await check('투자 대가 창 · 공통+10명 탭 · 예시 표 · 편입·편출 · 펠로시 거래', async () => {
     await page.click('#guFab'); await page.waitForTimeout(80);
     const r1 = await page.evaluate(() => ({ open: !document.querySelector('#guPanel').hidden, tabs: document.querySelectorAll('#guTabs [data-gu]').length, rows: document.querySelectorAll('#guBody .gutable tbody tr').length, demo: /예시 데이터/.test(document.querySelector('#guBody').textContent), inq: /편입/.test(document.querySelector('#guBody thead')?.textContent || ''), out: /편출/.test(document.querySelector('#guBody').textContent), btn: document.querySelectorAll('#guBody [data-gu-q]').length }));

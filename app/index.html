@@ -34,7 +34,16 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cwin .ckeys{gap:calc(6px * var(--cs,1))} .cwin .cwin-head button{font-size:calc(12px * var(--cs,1))} .cwin .ckeys button{padding:calc(9px * var(--cs,1)) 0;font-size:calc(15px * var(--cs,1))} .cwin .ckeys .cfx{font-size:calc(13.5px * var(--cs,1))}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
-.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab.alert{animation:gniBlink 2.2s ease-in-out infinite} .noblink .gu-fab.alert{animation:none!important} .calc-fab.cap-fab{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab{touch-action:none} .calc-fab.fabdrag{opacity:.85;cursor:grabbing}
+.rkcnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;font-size:11.5px;text-align:center;color:#03140a;background:var(--neon-buy)} .rkcnt.l1{background:var(--neon-yellow)} .rkcnt.l2{background:var(--neon-red);color:#fff}
+.rktop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border:1.5px solid var(--neon-buy);border-radius:10px;padding:10px 14px;margin-bottom:8px} .rktop.l1{border-color:var(--neon-yellow)} .rktop.l2{border-color:var(--neon-red)}
+.rkverd{display:flex;flex-direction:column;gap:2px} .rkverd>b{font-size:20px;color:var(--ink)} .rkverd span{font-size:13px} .rkverd small{font-size:12.5px;color:var(--muted)} .rkr{color:var(--neon-red)} .rky{color:var(--neon-yellow)} .rkg{color:var(--neon-buy)}
+.rksegs{display:flex;gap:4px;flex:1;min-width:200px} .rkseg{flex:1;height:22px;border-radius:4px;background:var(--line)} .rkseg.s0{background:var(--neon-buy)} .rkseg.s1{background:var(--neon-yellow)} .rkseg.s2{background:var(--neon-red)}
+.rkhw{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:8px} .rkhist{width:100%;height:104px;display:block;margin:4px 0}
+.rkgrid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))} @media (max-width:640px){.rkgrid{grid-template-columns:minmax(0,1fr)}}
+.rkcard{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:0} .rkcard.s0{border-left-color:var(--neon-buy)} .rkcard.s1{border-left-color:var(--neon-yellow)} .rkcard.s2{border-left-color:var(--neon-red)}
+.rknm{color:var(--ink);font-size:13.5px} .rkst{font-size:11px;font-weight:700;padding:0 7px;border-radius:4px;border:1px solid} .rkst.s0{color:var(--neon-buy)} .rkst.s1{color:var(--neon-yellow)} .rkst.s2{color:var(--neon-red)} .rkst.sn{color:var(--muted)}
+.rkval b{font-family:var(--f-mono);font-size:18px;color:var(--ink)} .rkval small{color:var(--muted);font-size:12px} .rksp{width:100%;height:54px;display:block} .rkwhy{font-size:11.5px;color:var(--muted)} .rkbt{font-size:11.5px} .calc-fab.gu-fab.alert{animation:gniBlink 2.2s ease-in-out infinite} .noblink .gu-fab.alert{animation:none!important} .calc-fab.cap-fab{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .pwin{position:fixed;z-index:61;display:flex;flex-direction:column;gap:8px;border-color:var(--neon-buy);padding:12px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)} .pwin.drag{opacity:.92} .pwin #patSym{font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;margin-left:6px}
 .pwin .cwin-head{flex-wrap:nowrap} .pwin #guTabs{align-self:flex-start;flex-wrap:wrap} #guTabs button.tblink{color:var(--neon-buy);animation:gniBlink 2.2s ease-in-out infinite} .noblink #guTabs button.tblink{animation:none!important}
 .guhead{font-size:13px;margin-bottom:6px} .guhead b{color:var(--ink);font-size:15px} .gudemo{color:var(--neon-yellow)!important;font-size:12px!important}
@@ -696,6 +705,12 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
 <button type="button" class="calc-fab cap-fab" id="btnCap" title="차트 화면을 그림 파일(JPEG)로 저장">📷 캡처</button>
 <button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
+<button type="button" class="calc-fab rk-fab" id="rkFab" title="위험 신호판 열기/닫기" aria-label="위험 신호판">⚠ 위험 신호</button>
+<section class="panel pwin" id="rkPanel" tabindex="-1" role="dialog" aria-label="위험 신호판" hidden>
+  <div class="row between cwin-head" id="rkHead" title="여기를 끌어서 옮기세요"><h2>⠿ 위험 신호판 <small class="muted">금융 위험 미리 보기 · 참고용</small></h2><button type="button" class="ghost collapse-btn" id="rkClose" title="닫기" aria-label="위험 신호판 닫기">✕</button></div>
+  <div class="pbody" id="rkBody"></div>
+  <div class="cresize" id="rkRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
+</section>
 <button type="button" class="calc-fab gu-fab" id="guFab" title="투자 대가 포트폴리오 창 열기/닫기" aria-label="투자 대가 포트폴리오">🏛 투자 대가</button>
 <section class="panel pwin" id="guPanel" tabindex="-1" role="dialog" aria-label="투자 대가 포트폴리오" hidden>
   <div class="row between cwin-head" id="guHead" title="여기를 끌어서 옮기세요"><h2>⠿ 투자 대가 포트폴리오 <small class="muted">공시 기준 · 참고용</small></h2><button type="button" class="ghost collapse-btn" id="guClose" title="닫기" aria-label="투자 대가 창 닫기">✕</button></div>
@@ -2933,6 +2948,99 @@ const guTx=x=>x.tx==='P'?'<b class="guup">매수</b>':x.tx==='S'?'<b class="gudn
   P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
   addEventListener('resize',()=>{if(!P.hidden)clamp()});
   guBadge();setOpen(!!W.open);setTimeout(guCheck,20000);setInterval(guCheck,6*3600e3)})();
+
+/* ---------- 위험 신호판 (2026-11-19 대표님 요청 · 참고용) ----------
+   야후 일봉 10년 · 8개 신호를 정상(0)·주의(1)·위험(2)으로 판정 · 과거 10년 검증 = 위험이 켜진 날 이후 3개월 안에 S&P500이 −10% 이상 빠진 비율 vs 평소 */
+const RK_SYM=['^GSPC','^TNX','^IRX','^VIX','^VIX3M','HYG','IEF','DX-Y.NYB','HG=F','GC=F','KRE','SPY','XLP','XLU','XLV','XLK','XLY','XLC','KRW=X'];
+const RK_ST=['정상','주의','위험'],RK_CL=['var(--neon-buy)','var(--neon-yellow)','var(--neon-red)'];
+let rkData=null,rkBusy=false;
+async function rkSeries(s){const k='rkS_'+s,c=store.get(k,null);if(c&&c.day===ymd(new Date())&&c.rows&&c.rows.length)return c.rows;
+  if(!PROXY){const r=rng(hash('rk'+s)),base={'^GSPC':4000,'^TNX':3.5,'^IRX':3,'^VIX':18,'^VIX3M':20,'DX-Y.NYB':100,'HG=F':4,'GC=F':2000,'KRW=X':1250}[s]||100,out=[],d=new Date();d.setFullYear(d.getFullYear()-10);let v=base;
+    for(const x=new Date(d);x<=new Date();x.setDate(x.getDate()+1)){const w=x.getDay();if(!w||w===6)continue;v=/VIX/.test(s)?Math.max(10,v+(base-v)*.03+(r()-.5)*2):/TNX|IRX/.test(s)?Math.max(.1,v+(r()-.5)*.06):v*(1+(r()-.48)*.015);out.push([ymd(x),Math.round(v*1000)/1000])}return out}
+  const j=await fetchJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=10y&interval=1d`,20000),R0=j.chart.result[0],q=R0.indicators.quote[0],rows=[];
+  R0.timestamp.forEach((t,i)=>{const v=q.close[i];if(v!=null&&v>0)rows.push([ymd(new Date((t+(R0.meta.gmtoffset||0))*1000)),Math.round(v*1000)/1000])});if(rows.length<200)throw new Error(s);store.set(k,{day:ymd(new Date()),rows});return rows}
+const rkCh=(a,i,k)=>a[i]!=null&&i-k>=0&&a[i-k]?a[i]/a[i-k]-1:null;
+/* 신호 정의: 값 · 판정(0/1/2) · 기준선 · 뜻 */
+const RK_DEF=[
+  {id:'yc',nm:'장단기 금리차',sub:'미국 10년 − 3개월 국채 금리',fmt:v=>(v>=0?'+':'')+v.toFixed(2)+'%p',th:[.5,0],val:(A,i)=>A['^TNX'][i]!=null&&A['^IRX'][i]!=null?A['^TNX'][i]-A['^IRX'][i]:null,
+    st:(v,V,i)=>{if(v==null)return null;let neg=false;for(let k=Math.max(0,i-126);k<i;k++)if(V[k]!=null&&V[k]<0){neg=true;break}return v<0||(neg&&v<.5)?2:v<.5?1:0},
+    why:'역전(마이너스) 뒤 6~24개월 안에 침체가 잦았음 · 역전이 풀리는 직후가 더 위험',lab:(v,V,i,s)=>s===2&&v>=0?'역전 후 해소 중':v<0?'역전':''},
+  {id:'vix',nm:'공포 지수 (VIX)',sub:'VIX ÷ 3개월 VIX (1 넘으면 단기 공포 > 장기)',fmt:v=>v.toFixed(2),th:[.95,1],val:(A,i)=>A['^VIX'][i]&&A['^VIX3M'][i]?A['^VIX'][i]/A['^VIX3M'][i]:null,
+    st:(v,V,i,A)=>v==null?null:(v>=1||A['^VIX'][i]>=30)?2:(v>=.95||A['^VIX'][i]>=20)?1:0,why:'단기 공포가 장기보다 커지면(기간구조 역전) 급락 구간이 많았음',lab:(v,V,i,s,A)=>`VIX ${A['^VIX'][i].toFixed(1)}`},
+  {id:'hy',nm:'하이일드 채권',sub:'HYG ÷ IEF 3개월 변화 (내리면 신용 위험 ↑)',fmt:v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',th:[-.015,-.03],dn:1,val:(A,i)=>{const r=k=>A.HYG[k]&&A.IEF[k]?A.HYG[k]/A.IEF[k]:null;const a=r(i),b=i>=63?r(i-63):null;return a&&b?a/b-1:null},
+    st:v=>v==null?null:v<=-.03?2:v<=-.015?1:0,why:'투기등급 회사채가 국채보다 약해지면 기업 자금줄이 막히는 신호 · 주식보다 먼저 움직이는 편'},
+  {id:'dxy',nm:'달러 인덱스',sub:'3개월 변화 (급등 = 전 세계 달러 부족)',fmt:v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',th:[.03,.05],val:(A,i)=>rkCh(A['DX-Y.NYB'],i,63),st:v=>v==null?null:v>=.05?2:v>=.03?1:0,why:'달러가 빠르게 오르면 신흥국·위험자산에서 돈이 빠짐'},
+  {id:'cg',nm:'구리 ÷ 금',sub:'3개월 변화 (내리면 경기 기대 ↓)',fmt:v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',th:[-.05,-.10],dn:1,val:(A,i)=>{const r=k=>A['HG=F'][k]&&A['GC=F'][k]?A['HG=F'][k]/A['GC=F'][k]:null;const a=r(i),b=i>=63?r(i-63):null;return a&&b?a/b-1:null},
+    st:v=>v==null?null:v<=-.10?2:v<=-.05?1:0,why:'경기에 민감한 구리가 안전자산 금보다 약해지면 경기 둔화 우려'},
+  {id:'kre',nm:'지역 은행주',sub:'KRE − S&P500 1개월 상대수익률',fmt:v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%p',th:[-.05,-.10],dn:1,val:(A,i)=>{const a=rkCh(A.KRE,i,21),b=rkCh(A.SPY,i,21);return a!=null&&b!=null?a-b:null},
+    st:v=>v==null?null:v<=-.10?2:v<=-.05?1:0,why:'은행주 급락은 예금 이탈·부실 대출 신호 (2023년 SVB 사태 때 먼저 무너짐)'},
+  {id:'def',nm:'방어 ÷ 공격 섹터',sub:'필수소비·유틸·헬스 − 기술·소비재·통신 1개월',fmt:v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%p',th:[.02,.05],val:(A,i)=>{const m=L=>{const a=L.map(s=>rkCh(A[s],i,21)).filter(x=>x!=null);return a.length?a.reduce((p,x)=>p+x,0)/a.length:null};const d=m(['XLP','XLU','XLV']),o=m(['XLK','XLY','XLC']);return d!=null&&o!=null?d-o:null},
+    st:v=>v==null?null:v>=.05?2:v>=.02?1:0,why:'방어 섹터로 돈이 몰리면 큰손들이 위험을 피하는 중'},
+  {id:'krw',nm:'원/달러 환율',sub:'3년 평균 대비',fmt:v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',th:[.03,.07],val:(A,i)=>{const a=A['KRW=X'];if(a[i]==null||i<500)return null;let s=0,n=0;for(let k=Math.max(0,i-756);k<=i;k++)if(a[k]!=null){s+=a[k];n++}return n?a[i]/(s/n)-1:null},
+    st:v=>v==null?null:v>=.07?2:v>=.03?1:0,why:'원화가 3년 평균보다 크게 약하면 외국인 매도·국내 증시 부담'}];
+function rkCalc(S){const M=S['^GSPC'],n=M.length,dates=M.map(r=>r[0]),A={};
+  for(const s of RK_SYM){const src=S[s]||[],out=Array(n).fill(null);let j=0;for(let i=0;i<n;i++){while(j+1<src.length&&src[j+1][0]<=dates[i])j++;out[i]=src.length&&src[j][0]<=dates[i]&&dates[i].slice(0,4)-src[j][0].slice(0,4)<1?src[j][1]:null}A[s]=out}
+  const spx=A['^GSPC'],H=63,fw=spx.map((v,i)=>{if(i+H>=n)return null;let m=Infinity;for(let k=i+1;k<=i+H;k++)m=Math.min(m,spx[k]);return m/v-1});
+  const valid=fw.filter(x=>x!=null),base=valid.filter(x=>x<=-.10).length/(valid.length||1);
+  const sig=RK_DEF.map(D=>{const V=Array(n).fill(null);for(let i=0;i<n;i++)V[i]=D.val(A,i);const ST=V.map((v,i)=>D.st(v,V,i,A));let h2=0,n2=0,h1=0,n1=0;
+    for(let i=0;i<n;i++){if(fw[i]==null||ST[i]==null)continue;if(ST[i]===2){n2++;if(fw[i]<=-.10)h2++}if(ST[i]>=1){n1++;if(fw[i]<=-.10)h1++}}
+    let li=n-1;while(li>0&&V[li]==null)li--;return{D,V,ST,v:V[li],s:ST[li],li,p2:n2?h2/n2:null,n2,p1:n1?h1/n1:null}});
+  const cnt=dates.map((d,i)=>sig.reduce((a,x)=>a+(x.ST[i]===2?1:0),0)),cau=dates.map((d,i)=>sig.reduce((a,x)=>a+(x.ST[i]===1?1:0),0));let hc=0,nc=0;for(let i=0;i<n;i++){if(fw[i]==null||cnt[i]<3)continue;nc++;if(fw[i]<=-.10)hc++}
+  return{dates,A,sig,cnt,cau,spx,base,pc:nc?hc/nc:null,nc,ts:now()}}
+async function loadRisk(force){if(rkBusy)return;rkBusy=true;renderRisk();try{const S={};let i=0;await Promise.all(Array.from({length:5},async()=>{while(i<RK_SYM.length){const s=RK_SYM[i++];try{S[s]=await rkSeries(s)}catch(e){S[s]=[]}}}));
+    if(!S['^GSPC']||S['^GSPC'].length<300)throw new Error('S&P500 시세 없음');rkData=rkCalc(S);rkData.sample=!PROXY}catch(e){rkData={err:e.message||String(e)}}finally{rkBusy=false;renderRisk();rkBadge()}}
+function rkBadge(){const f=$('#rkFab');if(!f)return;const d=rkData&&rkData.sig?rkData:null,r=d?d.sig.filter(x=>x.s===2).length:0,c=d?d.sig.filter(x=>x.s===1).length:0;
+  f.innerHTML=`⚠ 위험 신호${d?` <b class="rkcnt l${r>=3?2:r>=1||c>=3?1:0}">${r}</b>`:''}`;f.title=d?`위험 ${r} · 주의 ${c} · 정상 ${8-r-c} — 눌러서 위험 신호판 열기`:'위험 신호판 열기/닫기'}
+/* 작은 선 그래프: 최근 1년 값 + 주의(노랑)·위험(빨강) 기준선 */
+function rkSpark(x,d){const a=x.V.slice(-252),ok=a.filter(v=>v!=null);if(ok.length<5)return '';const th=x.D.th,lo=Math.min(...ok,...th),hi=Math.max(...ok,...th),W=300,Hh=54,Y=v=>(4+(hi-v)/(hi-lo||1)*(Hh-8)).toFixed(1),N=a.length;
+  const pts=a.map((v,j)=>v==null?null:`${(j/(N-1)*W).toFixed(1)},${Y(v)}`).filter(Boolean).join(' ');
+  return `<svg class="rksp" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true">${th.map((t,k)=>`<line x1="0" x2="${W}" y1="${Y(t)}" y2="${Y(t)}" stroke="${RK_CL[k+1]}" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`).join('')}<polyline points="${pts}" fill="none" stroke="${RK_CL[x.s??0]}" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg>`}
+/* 위험 신호 개수 막대(최근 2년) + S&P500 선 */
+function rkHist(d){const n=d.dates.length,k0=Math.max(0,n-504),W=600,Hh=90,N=n-k0,bw=W/N,sp=d.spx.slice(k0),lo=Math.min(...sp.filter(Boolean)),hi=Math.max(...sp.filter(Boolean));
+  let bars='';for(let i=k0;i<n;i++){const c=d.cnt[i],u=d.cau[i];if(c){bars+=`<rect x="${((i-k0)*bw).toFixed(1)}" y="${(Hh-c/8*Hh).toFixed(1)}" width="${Math.max(bw,1).toFixed(2)}" height="${(c/8*Hh).toFixed(1)}" fill="${c>=3?'#ff3355':'rgba(255,51,85,.55)'}"/>`}if(u)bars+=`<rect x="${((i-k0)*bw).toFixed(1)}" y="${(Hh-(c+u)/8*Hh).toFixed(1)}" width="${Math.max(bw,1).toFixed(2)}" height="${(u/8*Hh).toFixed(1)}" fill="rgba(255,225,77,.35)"/>`}
+  const pl=sp.map((v,j)=>v?`${(j*bw).toFixed(1)},${(4+(hi-v)/(hi-lo||1)*(Hh-8)).toFixed(1)}`:null).filter(Boolean).join(' '),yrs=[];for(let i=k0+1;i<n;i++)if(d.dates[i].slice(0,4)!==d.dates[i-1].slice(0,4))yrs.push([(i-k0)*bw,d.dates[i].slice(0,4)]);
+  return `<svg class="rkhist" viewBox="0 0 ${W} ${Hh+14}" preserveAspectRatio="none" aria-label="최근 2년 위험 신호 개수와 S&P500">${bars}<line x1="0" x2="${W}" y1="${(Hh-3/8*Hh).toFixed(1)}" y2="${(Hh-3/8*Hh).toFixed(1)}" stroke="#ff3355" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/><polyline points="${pl}" fill="none" stroke="#ffffff" stroke-width="1.4" vector-effect="non-scaling-stroke"/>${yrs.map(([xx,y])=>`<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="0" y2="${Hh}" stroke="rgba(255,255,255,.15)" vector-effect="non-scaling-stroke"/><text x="${(xx+3).toFixed(1)}" y="${Hh+12}" fill="#8a96a8" font-size="10">${y}</text>`).join('')}</svg>`}
+function renderRisk(){const P=$('#rkPanel');if(!P||P.hidden)return;const B=$('#rkBody'),d=rkData;
+  if(!d){B.innerHTML='<p class="muted">위험 신호를 모으는 중… (지표 19개 · 처음 한 번만 오래 걸림)</p>';loadRisk();return}
+  if(d.err){B.innerHTML=`<p class="muted">시세를 받지 못했습니다 (${esc(d.err)}). <button type="button" class="ghost" data-rk-re="1">다시 시도</button></p>`;return}
+  const r=d.sig.filter(x=>x.s===2).length,c=d.sig.filter(x=>x.s===1).length,lv=r>=3?2:r>=1||c>=3?1:0,vt=['🟢 평온','🟡 주의','🔴 경계'][lv],act=['정상 → 전략대로 유지','주의 → 신규 매수 속도 줄이고 손절선 점검','경계 → 비중 축소 · 현금 확보 우선'][lv],pp=v=>v==null?'—':(v*100).toFixed(0)+'%';
+  const segs=d.sig.slice().sort((a,b)=>(b.s??-1)-(a.s??-1)).map(x=>`<i class="rkseg s${x.s??'n'}" title="${esc(x.D.nm)} · ${x.s==null?'자료 없음':RK_ST[x.s]}"></i>`).join('');
+  B.innerHTML=`${d.sample?'<p class="gudemo" style="margin:0 0 6px">예시 데이터 (실제 시세 아님)</p>':''}<div class="rktop l${lv}"><div class="rkverd"><b>${vt}</b><span>위험 <b class="rkr">${r}</b> · 주의 <b class="rky">${c}</b> · 정상 <b class="rkg">${d.sig.filter(x=>x.s===0).length}</b> / 8</span><small>${act}</small></div><div class="rksegs">${segs}</div></div>
+    <div class="rkhw"><div class="row between"><small class="muted">최근 2년 위험 신호 개수 (빨강 막대 = 위험 · 노랑 = 주의 · 흰 선 = S&P500 · 점선 = 3개)</small><small class="muted">기준 ${d.dates[d.dates.length-1]}</small></div>${rkHist(d)}
+      <small class="muted">과거 10년: 위험 3개 이상 켜진 날 → 3개월 안에 S&P500 −10% 이상 하락 <b class="${d.pc!=null&&d.pc>d.base*1.5?'rkr':''}">${pp(d.pc)}</b> (평소 ${pp(d.base)} · ${fmtN(d.nc,0)}일)</small></div>
+    <div class="rkgrid">${d.sig.map(x=>{const s=x.s,lab=x.D.lab&&x.v!=null?x.D.lab(x.v,x.V,x.li,s,d.A):'';return `<div class="rkcard s${s??'n'}"><div class="row between"><b class="rknm">${esc(x.D.nm)}</b><span class="rkst s${s??'n'}">${s==null?'자료 없음':RK_ST[s]}</span></div>
+      <div class="rkval"><b>${x.v==null?'—':x.D.fmt(x.v)}</b>${lab?` <small>${esc(lab)}</small>`:''}</div><small class="muted">${esc(x.D.sub)}</small>${rkSpark(x,d)}
+      <small class="rkwhy">${esc(x.D.why)}</small><small class="rkbt">과거 10년 위험일 → 3개월 안 −10% <b class="${x.p2!=null&&x.p2>d.base*1.5?'rkr':''}">${pp(x.p2)}</b> <span class="muted">(평소 ${pp(d.base)} · ${fmtN(x.n2,0)}일)</span></small></div>`}).join('')}</div>
+    <ol class="pnote"><li><b>종합</b> = 위험 3개 이상 → 경계 · 위험 1개 이상 또는 주의 3개 이상 → 주의</li><li>그래프 = 최근 1년 · 노란 점선 = 주의 기준 · 빨간 점선 = 위험 기준</li><li>하나만 켜지면 틀리는 경우가 많음 · 여러 개가 함께 켜질 때 의미 큼 · 과거 확률은 참고용 (미래 보장 아님)</li></ol>
+    <p class="muted gusrc">출처: Yahoo Finance 일봉 (하루 1번 받아 보관 · 1시간마다 확인) · 마지막 계산 ${esc(d.ts||'')}</p>`}
+/* 떠 있는 버튼 끌어서 옮기기 (2026-11-19 대표님 요청): 6px 넘게 끌면 이동 · 위치 저장 · 끈 뒤엔 클릭으로 안 열림 */
+const FABP=store.get('fabPos',{}),FAB_IDS=['calcFab','btnCap','patFab','guFab','rkFab'];
+function fabPlace(el){const p=FABP[el.id];if(!p){el.style.left='';el.style.top='';el.style.bottom='';return}const r=el.getBoundingClientRect(),x=Math.max(4,Math.min(innerWidth-r.width-4,p.x)),y=Math.max(4,Math.min(innerHeight-r.height-4,p.y));el.style.left=x+'px';el.style.top=y+'px';el.style.bottom='auto'}
+function fabDrag(el){if(!el)return;let d=null,moved=false;fabPlace(el);
+  el.addEventListener('click',e=>{if(el.dataset.dragged){delete el.dataset.dragged;e.stopImmediatePropagation();e.preventDefault()}},true);
+  el.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=el.getBoundingClientRect();d={sx:e.clientX,sy:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top};moved=false});
+  addEventListener('pointermove',e=>{if(!d)return;if(!moved){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<6)return;moved=true;el.classList.add('fabdrag')}FABP[el.id]={x:Math.round(e.clientX-d.dx),y:Math.round(e.clientY-d.dy)};fabPlace(el)});
+  const up=()=>{if(!d)return;d=null;el.classList.remove('fabdrag');if(moved){store.set('fabPos',FABP);el.dataset.dragged='1';setTimeout(()=>{delete el.dataset.dragged},400)}};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+
+(()=>{const P=$('#rkPanel'),fab=$('#rkFab');if(!P)return;const W=store.get('rkWin',{open:false,x:null,y:null,w:860,h:700});
+  const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||860)),h=Math.max(260,Math.min(vh-16,W.h||700));P.style.width=w+'px';P.style.height=h+'px';
+    let x=W.x??Math.max(8,(vw-w)/2),y=W.y??Math.max(8,(vh-h)/2);x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-60,y));P.style.left=x+'px';P.style.top=y+'px';return[x,y]};
+  const setOpen=o=>{W.open=o;P.hidden=!o;fab.setAttribute('aria-pressed',String(o));if(o){clamp();renderRisk();P.focus({preventScroll:true})}store.set('rkWin',W)};
+  fab.addEventListener('click',()=>setOpen(P.hidden));$('#rkClose').addEventListener('click',()=>setOpen(false));
+  $('#rkBody').addEventListener('click',e=>{if(e.target.closest('[data-rk-re]')){rkData=null;renderRisk()}});
+  const Hd=$('#rkHead');let dr=null;
+  Hd.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=P.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top};Hd.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault()});
+  Hd.addEventListener('pointermove',e=>{if(!dr)return;W.x=e.clientX-dr.dx;W.y=e.clientY-dr.dy;[W.x,W.y]=clamp()});
+  const end=()=>{if(!dr)return;dr=null;P.classList.remove('drag');store.set('rkWin',W)};Hd.addEventListener('pointerup',end);Hd.addEventListener('pointercancel',end);
+  const Z=$('#rkRz');let rz=null;
+  Z.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=P.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height};Z.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault();e.stopPropagation()});
+  Z.addEventListener('pointermove',e=>{if(!rz)return;W.w=Math.round(rz.w+e.clientX-rz.x);W.h=Math.round(rz.h+e.clientY-rz.y);clamp()});
+  const rend=()=>{if(!rz)return;rz=null;P.classList.remove('drag');store.set('rkWin',W)};Z.addEventListener('pointerup',rend);Z.addEventListener('pointercancel',rend);
+  Z.addEventListener('dblclick',()=>{W.w=860;W.h=700;clamp();store.set('rkWin',W)});
+  P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
+  addEventListener('resize',()=>{if(!P.hidden)clamp()});
+  rkBadge();setOpen(!!W.open);setTimeout(()=>{if(!rkData)loadRisk()},8000);setInterval(()=>{rkData=null;loadRisk()},3600e3)})();
+FAB_IDS.forEach(id=>fabDrag($('#'+id)));addEventListener('resize',()=>FAB_IDS.forEach(id=>{const e=$('#'+id);if(e)fabPlace(e)}));
 
 /* ---------- telegram daily alert ---------- */
 const api=(path,body)=>fetch(path,body===undefined?{}:{method:'POST',headers:{'X-GNI':'1','Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const t=await r.text();let j={};try{j=JSON.parse(t)}catch(e){j={error:t}}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});
