@@ -221,6 +221,8 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .vval.flip{left:auto;right:6px}
 .hline{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--neon-cur);opacity:.7;pointer-events:none;z-index:1} .hval{position:absolute;right:2px;top:-9px;font-family:var(--f-mono);font-size:11px;background:#03060a;color:var(--neon-cur);border:1px solid var(--line);border-radius:4px;padding:0 5px}
 .subbox{position:relative}
+.mtfwrap{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px} .mtft{font-weight:700;color:var(--neon-buy)} .mtfrow{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px} @media (max-width:760px){.mtfrow{grid-template-columns:minmax(0,1fr)}}
+.mtfbox{border:1px solid var(--line);border-radius:8px;padding:4px 6px;cursor:pointer;min-width:0} .mtfbox:hover{border-color:var(--muted)} .mtfbox.on{border-color:var(--neon-buy)} .mtfhead{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px} .mtfhead b{color:var(--ink)} .mtfinfo{font-family:var(--f-mono);font-size:11.5px} .mtfinfo .up{color:var(--up)} .mtfinfo .down{color:var(--down)} .mtfcv{width:100%;height:170px;display:block}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;font-family:var(--f-mono);z-index:3;white-space:nowrap}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend[data-on] span,#chartLegend span{cursor:pointer;user-select:none;border-radius:4px;padding:1px 4px}
@@ -477,6 +479,8 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           </div>
         </div>
         <div id="subWrap"><div class="chartbox subbox" data-s="MACD"><canvas class="cvs" id="cvSub"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div><div class="hline" hidden><span class="hval"></span></div></div><div class="chartbox subbox" data-s="RSI"><canvas class="cvs"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div><div class="hline" hidden><span class="hval"></span></div></div><div class="chartbox subbox" data-s="CCI"><canvas class="cvs"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div><div class="hline" hidden><span class="hval"></span></div></div><div class="chartbox subbox" data-s="TREND"><canvas class="cvs"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div><div class="hline" hidden><span class="hval"></span></div></div><div class="chartbox subbox" data-s="SUP"><canvas class="cvs"></canvas><svg class="overlay dvs"></svg><div class="smarks"></div><div class="vline" hidden><span class="vval"></span></div><div class="hline" hidden><span class="hval"></span></div></div></div>
+        <div class="mtfwrap"><div class="row between"><small class="mtft">월·주·일봉 한눈에 <span class="muted">(누르면 위 차트가 그 봉으로 바뀜)</span></small><button type="button" class="ghost collapse-btn" data-collapse="mtf">간략히</button></div>
+          <div class="mtfrow" data-body="mtf"><div class="mtfbox" data-mtf="M" role="button" tabindex="0" title="월봉 차트로 보기"><div class="mtfhead"><b>월봉</b><span class="mtfinfo"></span></div><canvas class="mtfcv"></canvas></div><div class="mtfbox" data-mtf="W" role="button" tabindex="0" title="주봉 차트로 보기"><div class="mtfhead"><b>주봉</b><span class="mtfinfo"></span></div><canvas class="mtfcv"></canvas></div><div class="mtfbox" data-mtf="D" role="button" tabindex="0" title="일봉 차트로 보기"><div class="mtfhead"><b>일봉</b><span class="mtfinfo"></span></div><canvas class="mtfcv"></canvas></div></div></div>
       </section>
       <div id="leftArea" class="areabox"></div>
 
@@ -918,6 +922,24 @@ async function ensureMinute(force){
   if(!m&&Object.keys(old).length){Object.assign(minCache,old);try{m=await loadMinute(cur,minN)}catch(e){m=null}} // 갱신만 실패 → 이전 분봉 유지 (일봉으로 튕기지 않음)
   if(!m){toast(`${minN}분봉 시세를 받지 못했어요. 일봉으로 표시합니다.`);minI=null;tf='D';store.set('tf','D');syncTfTabs();return false}
   minI=m;return true}
+/* 월·주·일봉 한눈에 (2026-11-19 대표님 요청): 메인 차트 아래 세 칸 · 캔들 + 곡선추세·상하한(메인 차트와 같은 계산) · 누르면 메인 차트 봉 바꿈 */
+let mtfKey='';
+function renderMtf(force){const row=document.querySelector('.mtfrow');if(!row||!cur||!cache[cur.sym]||row.offsetParent===null)return;
+  document.querySelectorAll('.mtfbox').forEach(b=>b.classList.toggle('on',b.dataset.mtf===tf));
+  const c=cache[cur.sym],key=cur.sym+'|'+(c.bars||[]).length+'|'+((c.bars||[]).at(-1)||{}).c+'|'+pxMode+'|'+row.clientWidth;if(!force&&key===mtfKey)return;mtfKey=key;
+  const F=curA&&curA.ok?{M:curA.M.b,W:curA.W.b,D:curA.D.b}:(()=>{const f=frames(c.bars);return{M:f.M,W:f.W,D:f.D}})(),NV={M:120,W:104,D:120};
+  for(const box of document.querySelectorAll('.mtfbox')){const k=box.dataset.mtf,all=F[k]||[];if(!all.length)continue;const off=Math.max(0,all.length-NV[k]),b=all.slice(off),n=b.length;
+    const{x,w,h}=setupCanvas(box.querySelector('.mtfcv'));x.clearRect(0,0,w,h);const tr=trendCalc({b},0);let lo=Infinity,hi=-Infinity;for(const z of b){lo=Math.min(lo,z.l);hi=Math.max(hi,z.h)}
+    if(tr)for(let i=0;i<n;i++){if(tr.up[i]!=null){hi=Math.max(hi,tr.up[i]);lo=Math.min(lo,tr.dn[i])}}const pad=(hi-lo)*.04;lo-=pad;hi+=pad;
+    const L=4,R=4,T=4,B=4,pw=w-L-R,ph=h-T-B,X=i=>L+(i+.5)*pw/n,Y=v=>T+(hi-v)/(hi-lo||1)*ph,cw=Math.max(1,pw/n*.62);
+    if(tr){x.fillStyle='rgba(120,170,255,.08)';x.beginPath();for(let i=0;i<n;i++)i?x.lineTo(X(i),Y(tr.up[i])):x.moveTo(X(i),Y(tr.up[i]));for(let i=n-1;i>=0;i--)x.lineTo(X(i),Y(tr.dn[i]));x.closePath();x.fill();
+      x.lineWidth=1.8;for(let i=1;i<n;i++){x.strokeStyle=tr.curve[i]>=tr.curve[i-1]?'#ff3355':'#1f6bff';x.beginPath();x.moveTo(X(i-1),Y(tr.curve[i-1]));x.lineTo(X(i),Y(tr.curve[i]));x.stroke()}}
+    for(let i=0;i<n;i++){const z=b[i],up=z.c>=z.o;x.strokeStyle=x.fillStyle=up?css('--up'):css('--down');x.lineWidth=1;x.beginPath();x.moveTo(X(i),Y(z.h));x.lineTo(X(i),Y(z.l));x.stroke();x.fillRect(X(i)-cw/2,Math.min(Y(z.o),Y(z.c)),cw,Math.max(1,Math.abs(Y(z.o)-Y(z.c))))}
+    const last=b[n-1],prev=b[n-2]||last,pc=(last.c/prev.c-1)*100,ru=tr?tr.curve[n-1]>=tr.curve[n-2]:null;
+    x.strokeStyle=css('--neon-cur');x.setLineDash([3,3]);x.beginPath();x.moveTo(L,Y(last.c));x.lineTo(L+pw,Y(last.c));x.stroke();x.setLineDash([]);
+    box.querySelector('.mtfinfo').innerHTML=`<span class="${pc>=0?'up':'down'}">${pc>=0?'+':''}${pc.toFixed(2)}%</span>${ru==null?'':` · <b style="color:${ru?'#ff3355':'#1f6bff'}">곡선 ${ru?'상승':'하락'}</b>`}`}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-collapse="mtf"]')){setTimeout(()=>renderMtf(true),0);return}const b=e.target.closest('.mtfbox');if(b&&b.dataset.mtf!==tf)setTf(b.dataset.mtf)});addEventListener('resize',()=>setTimeout(()=>renderMtf(),150));
+document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.mtfbox');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(b.dataset.mtf!==tf)setTf(b.dataset.mtf)}});
 function syncTfTabs(){document.querySelectorAll('#tfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===tf));const t=$('#tfMin');if(t)t.textContent=tf==='N'?`${minN}분봉 ▾`:'분봉 ▾'}
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1788,7 +1810,7 @@ x.strokeStyle=C.muted;x.lineWidth=1.2;x.beginPath();let st=false;for(let i=off;i
     path(fc.up,fc.start*fcTr.band,1,[3,4],.55);path(fc.dn,fc.start/fcTr.band,1,[3,4],.55);path(fc.mid,fc.start,2,[7,5],1);x.setLineDash([]);x.restore();
     const ev=fc.mid[fc.mid.length-1],np=priceOf(cur.sym)||I.c[last];fc.ev=ev;fc.pc=(ev/np-1)*100} // 끝 값 라벨은 다른 라벨처럼 끌어 옮기기·크기 조절 (positionLabels)
   geo={I,off,N:NT,Nv:N,X,Y,L,pw,T,ph,sigs,lo,hi,tr:tr||trendCalc(I,I.b.length-N0),fc,F,pan,len0:I0.b.length,gc};hideHover();syncZoom();
-  renderSub();positionLabels();drawMeasure();drawPull();
+  renderSub();positionLabels();drawMeasure();drawPull();renderMtf();
 }
 // 다이버전스 (대표님 요청 2026-11-12): 가격 저점·고점(양쪽 4봉보다 낮은/높은 봉, 확정된 것만)을 이어 보고 지표와 방향이 엇갈리면 표시
 // 상승: 가격 저점↓ 지표 저점↑ (지표가 기준선 아래) · 하락: 가격 고점↑ 지표 고점↓ (지표가 기준선 위) · 두 점 간격 5~60봉
@@ -2459,7 +2481,7 @@ if(!store.get('colV3',false)){store.set('colV3',true);store.set('collapse',COL)}
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos','fl'].forEach(applyCollapse);
+['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos','fl','mtf'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};

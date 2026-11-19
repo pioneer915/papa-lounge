@@ -911,6 +911,16 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return b > a + 50 ? true : `코스피 선이 안 보임 (${a} → ${b})`;
   });
 
+  await check('월·주·일봉 한눈에 · 3칸 그려짐 · 누르면 메인 차트 봉 바뀜', async () => {
+    const r = await page.evaluate(() => [...document.querySelectorAll('.mtfbox')].map(b => { const c = b.querySelector('canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return b.dataset.mtf + ':' + (n > 2000 ? 'ok' : n) + ':' + (/곡선/.test(b.textContent) ? 'c' : '-'); }).join(','));
+    if (r !== 'M:ok:c,W:ok:c,D:ok:c') return '그림 이상 ' + r;
+    const before = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf);
+    const tgt = before === 'D' ? 'M' : 'D'; await page.click(`.mtfbox[data-mtf="${tgt}"]`); await page.waitForTimeout(200);
+    const after = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf), on = await page.$eval('.mtfbox.on', e => e.dataset.mtf);
+    await page.click(`#tfTabs [data-tf="${before}"]`); await page.waitForTimeout(150);
+    return after === tgt && on === tgt ? true : `봉 바뀜 이상 (${before} → ${after}, 강조 ${on})`;
+  });
+
   await check('위험 신호판 · 8개 신호·종합·그래프 / 떠 있는 버튼 끌어서 이동·저장', async () => {
     await page.click('#rkFab'); await page.waitForFunction(() => document.querySelectorAll('#rkBody .rkcard').length === 8, null, { timeout: 10000 }).catch(() => {});
     const r = await page.evaluate(() => ({ cards: document.querySelectorAll('#rkBody .rkcard').length, segs: document.querySelectorAll('#rkBody .rkseg').length, sp: document.querySelectorAll('#rkBody svg.rksp polyline').length, hist: !!document.querySelector('#rkBody svg.rkhist rect'), verd: /평온|주의|경계/.test(document.querySelector('#rkBody .rkverd')?.textContent || ''), bt: document.querySelectorAll('#rkBody .rkbt').length, demo: /예시 데이터/.test(document.querySelector('#rkBody').textContent) }));
