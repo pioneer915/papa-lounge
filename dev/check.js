@@ -313,7 +313,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (g !== '봉,신호,가격,선,추세,예상·환율,지수') return '묶음: ' + g;
     if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
     if (!document.querySelector('#chartLegend [data-lg="psar"]')) return 'PSAR 범례 없음';
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 24) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 25) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
@@ -892,6 +892,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.reload(); await page.waitForFunction(() => document.querySelector('#verdict')?.textContent.trim().length > 0);
     const [x2, y2, w2] = await box(); if (Math.abs(x2 - x) > 2 || Math.abs(y2 - y) > 2 || Math.abs(w2 - w) > 2) return `저장 안 됨 (${x},${y},${w} → ${x2},${y2},${w2})`;
     await (await page.$('#calcRz')).dblclick(); const [, , w3] = await box(); return eq(w3, 300);
+  });
+
+  await check('차트 범례 · 현재환율 / 3년 평균환율 나눠 표시', async () => {
+    const r0 = await page.evaluate(() => [document.querySelector('#chartLegend [data-lg="fx"]')?.textContent, document.querySelector('#chartLegend [data-lg="fxavg"]')?.classList.contains('off')]);
+    if (r0[0] !== '현재환율' || r0[1] !== true) return '범례 이상 ' + JSON.stringify(r0);
+    const px = () => page.evaluate(() => { const c = document.querySelector('#cvMain'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 248 && d[i + 1] > 248 && d[i + 2] > 248) n++; return n; });
+    const a = await px(); await page.click('#chartLegend [data-lg="fxavg"]'); await page.waitForTimeout(500); const b = await px(); await page.click('#chartLegend [data-lg="fxavg"]'); await page.waitForTimeout(100);
+    return b > a + 100 ? true : `3년 평균선이 안 보임 (${a} → ${b})`;
   });
 
   await check('차트 범례 · 지수 비교선 4개 (처음엔 꺼짐 · 켜면 그려짐)', async () => {
