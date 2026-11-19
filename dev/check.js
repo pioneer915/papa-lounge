@@ -924,6 +924,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.mouse.click(cv.x + cv.width * .5, cv.y + 60); await page.mouse.move(cv.x + cv.width * .5, cv.y - 30);
     if (fx !== 2) return '클릭 고정 안 됨 ' + fx;
     const zl0 = await page.textContent('#mtfZl'); await page.click('[data-mtfz="1"]'); await page.waitForTimeout(80); const zl1 = await page.textContent('#mtfZl'); await page.click('[data-mtfz="-1"]'); await page.click('[data-mtfz="-1"]'); await page.waitForTimeout(80); const zl2 = await page.textContent('#mtfZl'); await page.click('#mtfZl'); await page.waitForTimeout(80); const zl3 = await page.textContent('#mtfZl');
+    const ly = () => page.evaluate(() => { const c = document.querySelector('.mtfbox:not([hidden]) canvas'), x = c.getContext('2d'); return c.toDataURL().length; });
+    const l0 = await ly(); await page.click('#mtfLog'); await page.waitForTimeout(80); const l1 = await ly(), lp = await page.$eval('#mtfLog', e => e.getAttribute('aria-pressed')); await page.click('#mtfLog'); await page.waitForTimeout(80);
+    if (lp !== 'true' || l0 === l1) return '로그 눈금 이상 ' + lp;
     if (zl0 !== '메인과 같게' || !/확대/.test(zl1) || !/축소/.test(zl2) || zl3 !== '메인과 같게') return `확대·축소 이상 ${zl0} / ${zl1} / ${zl2} / ${zl3}`;
     const tgt = r.vis[0]; await page.click(`.mtfbox[data-mtf="${tgt}"] .mtfhead b`); await page.waitForTimeout(250);
     const after = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf), vis2 = await page.evaluate(() => [...document.querySelectorAll('.mtfbox')].filter(b => !b.hidden).map(b => b.dataset.mtf).join(''));
