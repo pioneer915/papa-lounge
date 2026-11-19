@@ -923,6 +923,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const fx = await page.evaluate(() => [...document.querySelectorAll('.mtfbox:not([hidden]) .mtfv')].filter(e => !e.hidden && e.classList.contains('fix')).length);
     await page.mouse.click(cv.x + cv.width * .5, cv.y + 60); await page.mouse.move(cv.x + cv.width * .5, cv.y - 30);
     if (fx !== 2) return '클릭 고정 안 됨 ' + fx;
+    const zl0 = await page.textContent('#mtfZl'); await page.click('[data-mtfz="1"]'); await page.waitForTimeout(80); const zl1 = await page.textContent('#mtfZl'); await page.click('[data-mtfz="-1"]'); await page.click('[data-mtfz="-1"]'); await page.waitForTimeout(80); const zl2 = await page.textContent('#mtfZl'); await page.click('#mtfZl'); await page.waitForTimeout(80); const zl3 = await page.textContent('#mtfZl');
+    if (zl0 !== '메인과 같게' || !/확대/.test(zl1) || !/축소/.test(zl2) || zl3 !== '메인과 같게') return `확대·축소 이상 ${zl0} / ${zl1} / ${zl2} / ${zl3}`;
     const tgt = r.vis[0]; await page.click(`.mtfbox[data-mtf="${tgt}"] .mtfhead b`); await page.waitForTimeout(250);
     const after = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf), vis2 = await page.evaluate(() => [...document.querySelectorAll('.mtfbox')].filter(b => !b.hidden).map(b => b.dataset.mtf).join(''));
     await page.click(`#tfTabs [data-tf="${main}"]`); await page.waitForTimeout(150); await page.evaluate(() => scrollTo(0, 0));
