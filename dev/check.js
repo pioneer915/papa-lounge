@@ -911,22 +911,22 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return b > a + 50 ? true : `코스피 선이 안 보임 (${a} → ${b})`;
   });
 
-  await check('월·주·일봉 한눈에 · 세로 3칸·같은 날짜 축 · 십자선 세 칸 연동·고정 · 이름 누르면 봉 바뀜', async () => {
+  await check('다른 봉 차트 · 메인 봉 빼고 2개 · 선차트·곡선추세 · 같은 날짜 십자선·고정 · 이름 누르면 메인으로', async () => {
     await (await page.$('.mtfrow')).scrollIntoViewIfNeeded(); await page.waitForTimeout(80);
-    const r = await page.evaluate(() => { const bs = [...document.querySelectorAll('.mtfbox')], rc = bs.map(b => b.getBoundingClientRect()); return { order: bs.map(b => b.dataset.mtf).join(''), vert: rc[0].top < rc[1].top && rc[1].top < rc[2].top && Math.abs(rc[0].left - rc[2].left) < 2, ink: bs.map(b => { const c = b.querySelector('canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n > 1500; }).every(Boolean) }; });
-    if (r.order !== 'MWD' || !r.vert || !r.ink) return '세로 배치·그림 이상 ' + JSON.stringify(r);
-    const cv = await (await page.$('.mtfbox[data-mtf="D"] canvas')).boundingBox(); await page.mouse.move(cv.x + cv.width * .5, cv.y + 40); await page.waitForTimeout(60);
-    const v = await page.evaluate(() => [...document.querySelectorAll('.mtfv')].map(e => e.hidden ? null : Math.round(parseFloat(e.style.left))));
-    if (v.some(x => x == null) || Math.max(...v) - Math.min(...v) > 1) return '세 칸 세로선이 같은 자리에 안 그어짐 ' + v;
-    await page.mouse.click(cv.x + cv.width * .5, cv.y + 40); await page.mouse.move(cv.x + cv.width * .5, cv.y + cv.height + 60); await page.waitForTimeout(60);
-    const fx = await page.evaluate(() => [...document.querySelectorAll('.mtfv')].filter(e => !e.hidden && e.classList.contains('fix')).length);
-    await page.mouse.click(cv.x + cv.width * .5, cv.y + 40); await page.mouse.move(cv.x + cv.width * .5, cv.y + cv.height + 60);
-    if (fx !== 3) return '클릭 고정 안 됨 ' + fx;
-    const before = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf), tgt = before === 'D' ? 'M' : 'D';
-    await page.click(`.mtfbox[data-mtf="${tgt}"] .mtfhead b`); await page.waitForTimeout(200);
-    const after = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf); await page.click(`#tfTabs [data-tf="${before}"]`); await page.waitForTimeout(150);
-    await page.evaluate(() => scrollTo(0, 0));
-    return after === tgt ? true : `봉 바뀜 이상 (${before} → ${after})`;
+    const main = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf);
+    const r = await page.evaluate(() => { const bs = [...document.querySelectorAll('.mtfbox')].filter(b => !b.hidden), rc = bs.map(b => b.getBoundingClientRect()); return { vis: bs.map(b => b.dataset.mtf).join(''), vert: rc.length === 2 && rc[0].top < rc[1].top, violet: bs.map(b => { const c = b.querySelector('canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 160) < 12 && Math.abs(d[i + 1] - 124) < 12 && d[i + 2] > 240) n++; return n > 150; }).every(Boolean), h: rc[0] ? Math.round(rc[0].height) : 0 }; });
+    if (r.vis.includes(main) || r.vis.length !== 2 || !r.vert || !r.violet || r.h < 280) return `표시 이상 (메인 ${main}) ` + JSON.stringify(r);
+    const cv = await (await page.$('.mtfbox:not([hidden]) canvas')).boundingBox(); await page.mouse.move(cv.x + cv.width * .5, cv.y + 60); await page.waitForTimeout(60);
+    const v = await page.evaluate(() => [...document.querySelectorAll('.mtfbox:not([hidden]) .mtfv')].map(e => e.hidden ? null : Math.round(parseFloat(e.style.left))));
+    if (v.some(x => x == null) || Math.max(...v) - Math.min(...v) > 1) return '세로선 연동 이상 ' + v;
+    await page.mouse.click(cv.x + cv.width * .5, cv.y + 60); await page.mouse.move(cv.x + cv.width * .5, cv.y - 30); await page.waitForTimeout(60);
+    const fx = await page.evaluate(() => [...document.querySelectorAll('.mtfbox:not([hidden]) .mtfv')].filter(e => !e.hidden && e.classList.contains('fix')).length);
+    await page.mouse.click(cv.x + cv.width * .5, cv.y + 60); await page.mouse.move(cv.x + cv.width * .5, cv.y - 30);
+    if (fx !== 2) return '클릭 고정 안 됨 ' + fx;
+    const tgt = r.vis[0]; await page.click(`.mtfbox[data-mtf="${tgt}"] .mtfhead b`); await page.waitForTimeout(250);
+    const after = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf), vis2 = await page.evaluate(() => [...document.querySelectorAll('.mtfbox')].filter(b => !b.hidden).map(b => b.dataset.mtf).join(''));
+    await page.click(`#tfTabs [data-tf="${main}"]`); await page.waitForTimeout(150); await page.evaluate(() => scrollTo(0, 0));
+    return after === tgt && !vis2.includes(tgt) && vis2.length === 2 ? true : `봉 바뀜 이상 (${main} → ${after}, 다른 봉 ${vis2})`;
   });
 
   await check('위험 신호판 · 8개 신호·종합·그래프 / 떠 있는 버튼 끌어서 이동·저장', async () => {
