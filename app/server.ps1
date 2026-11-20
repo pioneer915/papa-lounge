@@ -305,6 +305,11 @@ while ($true) {
               SendJson $ctx 200 @{ ok = $true }
             }
             '/api/report/done' { $script:reportDone = $true; SendJson $ctx 200 @{ ok = $true } }
+            '/api/telegram/secret' {
+              # GitHub auto-send helper: the app copies these to the clipboard so the user can paste them into GitHub secrets (local page only)
+              if (-not $c -or -not $c.token -or -not $c.chatId) { SendJson $ctx 400 @{ error = '먼저 위에서 텔레그램 토큰과 Chat ID를 저장하세요.' } }
+              else { SendJson $ctx 200 @{ token = [string]$c.token; chatId = [string]$c.chatId } }
+            }
             '/api/telegram/reset' {
               if (Test-Path $cfgFile) { Remove-Item -LiteralPath $cfgFile -Force }
               Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue

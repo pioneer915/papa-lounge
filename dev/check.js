@@ -938,6 +938,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return after === tgt && !vis2.includes(tgt) && vis2.length === 2 ? true : `봉 바뀜 이상 (${main} → ${after}, 다른 봉 ${vis2})`;
   });
 
+  await check('깃허브 연결 도우미 · 버튼 4단계 · 이름 복사 · 서버 토큰 응답', async () => {
+    const r = await page.evaluate(() => ({ steps: document.querySelectorAll('#ghConn .ghsteps li').length, copy: document.querySelectorAll('#ghConn [data-gh-copy]').length, open: !!document.querySelector('#ghOpen') && !!document.querySelector('#ghTest') }));
+    if (r.steps !== 4 || r.copy !== 4 || !r.open) return '도우미 구성 이상 ' + JSON.stringify(r);
+    const ps = require('fs').readFileSync(require('path').resolve(__dirname, '../app/server.ps1'), 'utf8');
+    if (!/'\/api\/telegram\/secret'/.test(ps) || ps.charCodeAt(0) !== 0xFEFF) return '서버 토큰 응답 없음 또는 BOM 깨짐';
+    return true;
+  });
+
   await check('🔥 핫이슈 창 · 해외 8·국내 2 · 지수·등락·실적 · 닫기', async () => {
     await page.click('#hotFab'); await page.waitForFunction(() => document.querySelectorAll('#hotBody .hotlist li').length >= 10, null, { timeout: 8000 }).catch(() => {});
     const r = await page.evaluate(() => { const B = document.querySelector('#hotBody'), L = [...B.querySelectorAll('.hotlist')]; return { us: L[0] ? L[0].children.length : 0, kr: L[1] ? L[1].children.length : 0, idx: B.querySelectorAll('.hotidx span').length, chips: B.querySelectorAll('.hotchip').length, demo: /예시 데이터/.test(B.textContent), n: /보도 \d+곳/.test(B.textContent) }; });

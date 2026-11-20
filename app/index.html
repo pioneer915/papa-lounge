@@ -264,6 +264,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
 /* 대표님 결정 2026-11-12: 텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
 section[data-sec="tg"] h2,#fgPop h2{color:#fff}
+.ghconn{border:1.5px solid var(--neon-buy);border-radius:8px;padding:10px 12px;display:grid;gap:6px} .ghct{color:var(--neon-buy);font-size:13.5px} .ghsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px} .ghsteps button{padding:2px 9px;font-size:12.5px} .ghsteps button.ghdone::after{content:' ✓';color:var(--neon-buy)}
 section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 매매·예상 경로 백테스트 제목 네온 노랑 (2026-11-12 결정) */
 .ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
 .qext{font-family:var(--f-mono);font-size:13px;font-weight:700;margin-top:2px} .qext .lb{color:var(--fc);margin-right:6px} .qext small{color:var(--muted);font-weight:400;margin-left:6px}
@@ -694,6 +695,16 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       <button type="button" class="primary" id="tgSave">저장하고 매일 알림 예약</button>
       <button type="button" id="tgTest">테스트 메시지</button>
       <button type="button" id="tgRun">지금 리포트 보내기</button>
+    </div>
+    <div class="ghconn" id="ghConn">
+      <b class="ghct">📲 PC가 꺼져 있어도 핫이슈 받기 — 깃허브 연결 (한 번만 · 5분)</b>
+      <ol class="ghsteps">
+        <li><button type="button" class="primary" id="ghOpen">① 깃허브 '비밀 값' 넣는 화면 열기</button> <small class="muted">깃허브에 로그인돼 있어야 합니다</small></li>
+        <li><b>Name</b> 칸 ← <button type="button" data-gh-copy="n1">TELEGRAM_BOT_TOKEN 복사</button> · <b>Secret</b> 칸 ← <button type="button" data-gh-copy="tok">토큰 복사</button> → 각각 칸을 누르고 <b>Ctrl+V</b> → 초록 <b>Add secret</b></li>
+        <li>다시 <b>①</b> 누름 → <b>Name</b> 칸 ← <button type="button" data-gh-copy="n2">TELEGRAM_CHAT_ID 복사</button> · <b>Secret</b> 칸 ← <button type="button" data-gh-copy="chat">Chat ID 복사</button> → <b>Add secret</b></li>
+        <li><button type="button" id="ghTest">④ 시험 보내기 화면 열기</button> → 오른쪽 <b>Run workflow</b> → 초록 <b>Run workflow</b> → 1~2분 뒤 텔레그램 확인</li>
+      </ol>
+      <small class="muted">끝나면 월~금 <b>07:30</b>(해외 8·국내 2)·<b>16:00</b>(국내 마감)에 PC가 꺼져 있어도 자동으로 옵니다. 토큰은 깃허브 비밀 값에만 저장되고 코드에는 남지 않습니다.</small>
     </div>
     </div>
     <ol class="pnote" data-body="tg"><li><b>예약 시각</b>에 PC가 켜져 있어야 보냄</li><li>꺼져 있었다면 <b>다음에 켤 때</b> 한 번 보냄</li><li><b>토큰</b>은 이 PC 설치 폴더(telegram.json)에만 저장</li></ol>
@@ -3235,6 +3246,14 @@ $('#tgSave').addEventListener('click',e=>tgBusy(e.target,async()=>{
   const body={token:$('#tgToken').value.trim(),chatId:$('#tgChat').value.trim(),times:[{market:'US',time:$('#tgTimeUS').value||'07:10',on:$('#tgOnUS').checked},{market:'KR',time:$('#tgTimeKR').value||'16:10',on:$('#tgOnKR').checked}],include:{holdings:$('#tgIncH').checked,watch:$('#tgIncW').checked,top:$('#tgIncT').checked}};
   if(!body.chatId){toast('Chat ID를 먼저 입력하거나 자동 찾기를 누르세요.');return}
   pushState(true);const r=await api('/api/telegram',body);$('#tgToken').value='';tgRender(r);toast(r.task&&r.task.exists?'저장했습니다. 매일 정해진 시각에 텔레그램으로 보냅니다.':(r.taskError?'저장했지만 예약에 실패했습니다: '+r.taskError:'저장했습니다. 켜진 발송 시각이 없어 예약은 하지 않았습니다.'))}));
+/* 깃허브 자동 전송 연결 도우미 (2026-11-20 대표님 요청): 버튼으로 이름·값을 복사 → 깃허브 비밀 값 화면에 붙여넣기 */
+const GH_REPO='pioneer915/papa-lounge';
+async function ghClip(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
+$('#ghOpen').addEventListener('click',()=>window.open(`https://github.com/${GH_REPO}/settings/secrets/actions/new`,'_blank','noopener'));
+$('#ghTest').addEventListener('click',()=>window.open(`https://github.com/${GH_REPO}/actions/workflows/hot-issues.yml`,'_blank','noopener'));
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-gh-copy]');if(!b)return;const k=b.dataset.ghCopy;let v='';
+  if(k==='n1')v='TELEGRAM_BOT_TOKEN';else if(k==='n2')v='TELEGRAM_CHAT_ID';else{if(!PROXY){toast('토큰 복사는 바탕화면 앱에서만 됩니다.');return}try{const r=await api('/api/telegram/secret',{});v=k==='tok'?r.token:r.chatId}catch(err){toast(err.message||'먼저 위에서 텔레그램을 저장하세요.');return}}
+  const ok=await ghClip(v);b.classList.toggle('ghdone',ok);toast(ok?`${k==='tok'?'토큰':k==='chat'?'Chat ID':v}을(를) 복사했습니다 → 깃허브 칸을 누르고 Ctrl+V`:'복사하지 못했습니다. 다시 눌러 주세요.')});
 $('#tgTest').addEventListener('click',e=>tgBusy(e.target,async()=>{await api('/api/telegram/test',{});toast('테스트 메시지를 보냈습니다. 텔레그램을 확인하세요.')}));
 $('#tgRun').addEventListener('click',e=>tgBusy(e.target,async()=>{pushState(true);await api('/api/report/run',{});toast('리포트를 만들고 있습니다. 1~3분 뒤 텔레그램으로 도착합니다.')}));
 
