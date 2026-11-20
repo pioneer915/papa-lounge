@@ -1,0 +1,30 @@
+# GNI PAPA 증시 핫이슈 → 텔레그램 (2026-11-20)
+# PC가 꺼져 있어도 깃허브 서버가 매일 실행합니다. 시간은 UTC 기준(한국 = UTC+9).
+#   22:30 UTC 일~목 = 한국 월~금 07:30 (해외 8 · 국내 2 · 지수 · 등락 상위 · 오늘 실적)
+#   07:00 UTC 월~금 = 한국 월~금 16:00 (국내 마감 지수 · 국내 2)
+# 필요한 비밀 값: 저장소 Settings → Secrets and variables → Actions → TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+# 지금 바로 시험: 저장소 Actions 탭 → '증시 핫이슈 텔레그램' → Run workflow
+name: 증시 핫이슈 텔레그램
+on:
+  schedule:
+    - cron: '30 22 * * 0-4'
+    - cron: '0 7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'morning(아침 핫이슈) 또는 afternoon(국내 마감)'
+        default: 'morning'
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 핫이슈 모아서 텔레그램으로 보내기
+        run: node tools/hot_issues.js ${{ github.event.inputs.mode }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

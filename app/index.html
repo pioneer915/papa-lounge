@@ -34,7 +34,11 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cwin .ckeys{gap:calc(6px * var(--cs,1))} .cwin .cwin-head button{font-size:calc(12px * var(--cs,1))} .cwin .ckeys button{padding:calc(9px * var(--cs,1)) 0;font-size:calc(15px * var(--cs,1))} .cwin .ckeys .cfx{font-size:calc(13.5px * var(--cs,1))}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
-.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab{touch-action:none} .calc-fab.fabdrag{opacity:.85;cursor:grabbing}
+.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab.hot-fab{bottom:calc(256px + env(safe-area-inset-bottom,0px))}
+.hotidx{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:4px} .hotidx b{font-family:var(--f-mono)} .hotidx .up,.hotchip .up{color:var(--up)} .hotidx .down,.hotchip .down{color:var(--down)}
+.hotlist{list-style:none;margin:0;padding:0;display:grid;gap:2px} .hotlist li{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-bottom:1px solid var(--line)} .hotlist li.hotmine{background:rgba(57,255,136,.07)} .hotno{min-width:1.6em;text-align:center;font-family:var(--f-mono);font-weight:700;color:var(--neon-buy)}
+.hotlist a{color:var(--ink);text-decoration:none;font-size:13.5px;line-height:1.4} .hotlist a:hover{color:var(--neon-buy);text-decoration:underline} .hotlist small{display:block;font-size:11.5px} .hotn{color:var(--neon-yellow)} .hotstar{color:var(--neon-buy)}
+.hotrow{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 4px} .hotchip{padding:1px 8px;margin:2px 4px 0 0;font-size:12px;font-family:var(--f-mono);border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);cursor:pointer} .hotchip:hover{border-color:var(--neon-buy)} .calc-fab{touch-action:none} .calc-fab.fabdrag{opacity:.85;cursor:grabbing}
 .rkcnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;font-size:11.5px;text-align:center;color:#03140a;background:var(--neon-buy)} .rkcnt.l1{background:var(--neon-yellow)} .rkcnt.l2{background:var(--neon-red);color:#fff}
 .rktop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border:1.5px solid var(--neon-buy);border-radius:10px;padding:10px 14px;margin-bottom:8px} .rktop.l1{border-color:var(--neon-yellow)} .rktop.l2{border-color:var(--neon-red)}
 .rkverd{display:flex;flex-direction:column;gap:2px} .rkverd>b{font-size:20px;color:var(--neon-buy)} .rktop.l1 .rkverd>b{color:var(--neon-yellow)} .rktop.l2 .rkverd>b{color:var(--neon-red)} .rktop{border-width:2px} .rkverd span{font-size:13px} .rkverd small{font-size:12.5px;color:var(--muted)} .rkr{color:var(--neon-red)} .rky{color:var(--neon-yellow)} .rkg{color:var(--neon-buy)}
@@ -711,6 +715,12 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
 <button type="button" class="calc-fab cap-fab" id="btnCap" title="차트 화면을 그림 파일(JPEG)로 저장">📷 캡처</button>
 <button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
+<button type="button" class="calc-fab hot-fab" id="hotFab" title="오늘의 증시 핫이슈 (해외 8 · 국내 2)" aria-label="증시 핫이슈">🔥 핫이슈</button>
+<section class="panel pwin" id="hotPanel" tabindex="-1" role="dialog" aria-label="증시 핫이슈" hidden>
+  <div class="row between cwin-head" id="hotHead" title="여기를 끌어서 옮기세요"><h2>⠿ 오늘의 증시 핫이슈 <small class="muted">해외 8 · 국내 2</small></h2><div class="row"><button type="button" class="ghost collapse-btn" id="hotRe" title="다시 받기">갱신</button><button type="button" class="ghost collapse-btn" id="hotClose" title="닫기" aria-label="핫이슈 닫기">✕</button></div></div>
+  <div class="pbody" id="hotBody"></div>
+  <div class="cresize" id="hotRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
+</section>
 <button type="button" class="calc-fab rk-fab" id="rkFab" title="위험 신호판 열기/닫기" aria-label="위험 신호판">⚠ 위험 신호</button>
 <section class="panel pwin" id="rkPanel" tabindex="-1" role="dialog" aria-label="위험 신호판" hidden>
   <div class="row between cwin-head" id="rkHead" title="여기를 끌어서 옮기세요"><h2>⠿ 위험 신호판 <small class="muted">금융 위험 미리 보기 · 참고용</small></h2><button type="button" class="ghost collapse-btn" id="rkClose" title="닫기" aria-label="위험 신호판 닫기">✕</button></div>
@@ -3085,7 +3095,7 @@ function renderRisk(){const P=$('#rkPanel');if(!P||P.hidden)return;const B=$('#r
     <ol class="pnote"><li><b>종합</b> = 위험 3개 이상 → 경계 · 위험 1개 이상 또는 주의 3개 이상 → 주의</li><li>카드 그래프 = 최근 1년 · 배경 색 = 정상(그린)·주의(노랑)·위험(빨강) 구간 · 끝 점 = 지금 · 카드에 마우스 = 설명</li><li><b>적중</b> = 과거 10년 위험이 켜진 날 뒤 3개월 안에 S&P500 −10% 이상 하락한 비율 (평소와 비교)</li><li>하나만 켜지면 틀리는 경우가 많음 · 여러 개가 함께 켜질 때 의미 큼 · 과거 확률은 참고용 (미래 보장 아님)</li></ol>
     <p class="muted gusrc">출처: Yahoo Finance 일봉 (하루 1번 받아 보관 · 1시간마다 확인) · 마지막 계산 ${esc(d.ts||'')}</p>`}
 /* 떠 있는 버튼 끌어서 옮기기 (2026-11-19 대표님 요청): 6px 넘게 끌면 이동 · 위치 저장 · 끈 뒤엔 클릭으로 안 열림 */
-const FABP=store.get('fabPos',{}),FAB_IDS=['calcFab','btnCap','patFab','guFab','rkFab'];
+const FABP=store.get('fabPos',{}),FAB_IDS=['calcFab','btnCap','patFab','guFab','rkFab','hotFab'];
 function fabPlace(el){const p=FABP[el.id];if(!p){el.style.left='';el.style.top='';el.style.bottom='';return}const r=el.getBoundingClientRect(),x=Math.max(4,Math.min(innerWidth-r.width-4,p.x)),y=Math.max(4,Math.min(innerHeight-r.height-4,p.y));el.style.left=x+'px';el.style.top=y+'px';el.style.bottom='auto'}
 function fabDrag(el){if(!el)return;let d=null,moved=false;fabPlace(el);
   el.addEventListener('click',e=>{if(el.dataset.dragged){delete el.dataset.dragged;e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -3111,6 +3121,91 @@ function fabDrag(el){if(!el)return;let d=null,moved=false;fabPlace(el);
   P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
   addEventListener('resize',()=>{if(!P.hidden)clamp()});
   rkBadge();setOpen(!!W.open);setTimeout(()=>{if(!rkData)loadRisk()},8000);setInterval(()=>{rkData=null;loadRisk()},3600e3)})();
+/* ---------- 🔥 증시 핫이슈 (2026-11-20 대표님 요청 · 해외 8 : 국내 2) ----------
+   구글 뉴스 한국어 기사(해외 = 뉴욕증시·월가·연준·나스닥·빅테크 / 국내 = 코스피·코스닥) · 같은 사건을 다룬 언론사 수가 많은 순 · 같은 핵심 단어(회사 이름 등)는 한 이슈로 묶음
+   아래 규칙은 tools/hot_issues.js (깃허브 자동 실행 → 텔레그램, PC 꺼져도 전송)와 같음 · 관심·보유 종목이 들어간 이슈는 ★ */
+const HOTQ = {
+  us: '뉴욕증시 OR 월가 OR 美증시 OR 미국증시 OR 나스닥 when:1d',
+  us2: '연준 OR 국제유가 OR 美국채 OR 엔비디아 OR 테슬라 when:1d',
+  kr: '코스피 OR 코스닥 OR 국내증시 when:1d',
+};
+const HOT_GEN = new Set(['급락', '급등', '상승', '하락', '금리', '주가', '시장', '투자자', '지수', '달러', '코스피', '코스닥', '나스닥', '월가', '빅테크', '미국증시', '국내증시', '반도체', '기업', '실적', '발표', '거래', '매수', '매도', '공시', '목표가', '외국인', '개인', '기관', '사상', '최고', '최대', '첫날', '하루', '이번', '올해', '내년', '이어', '다시']);
+const HOT_STOP = new Set(['By', 'EBN', '대표', '뉴욕증시', '증시', '마감', '오늘', '속보', '종합', '특징주', '이슈', '단독', '시황', '전망', '분석', '오전', '오후', '장중', '개장', '출발', '국내', '미국', '뉴스', '주식', '투자', '관련', '대한', '위해']);
+function hotParse(xml) {
+  const out = [], dec = s => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+  for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const g = n => { const r = m[1].match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`)); return r ? dec(r[1]) : ''; };
+    const src = g('source'); let t = g('title'); if (src && t.endsWith(' - ' + src)) t = t.slice(0, -(src.length + 3)); else t = t.replace(/ - [^-]{1,30}$/, '');
+    const ts = Date.parse(g('pubDate')) || 0; if (t) out.push({ t: t.trim(), src: src || '', link: g('link'), ts });
+  }
+  return out;
+}
+function hotToks(t) { return new Set(t.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/[^0-9A-Za-z가-힣%.]+/g, ' ').split(' ').map(w => w.replace(/(까지|에도|부터|서도|에서|으로|은|는|이|가|을|를|의|에|로|과|와|도|만)$/, '')).filter(w => w.length >= 2 && !HOT_STOP.has(w))); }
+function hotCluster(items) {
+  const cl = [];
+  for (const it of items) {
+    const tk = hotToks(it.t); let best = null, bs = 0;
+    for (const c of cl) { let n = 0; for (const w of tk) if (c.tk.has(w)) n++; const j = n / (Math.min(tk.size, c.tk.size) || 1); if (n >= 2 && j >= .34 && j > bs) { best = c; bs = j; } }
+    if (best) { best.items.push(it); best.srcs.add(it.src || it.t); for (const w of tk) best.all.set(w, (best.all.get(w) || 0) + 1); }
+    else cl.push({ tk, items: [it], srcs: new Set([it.src || it.t]), all: new Map([...tk].map(w => [w, 1])) });
+  }
+  /* 2단계: 같은 핵심 단어(기사 3건 이상에 나오고 일반 시장 용어가 아닌 단어, 예: 회사 이름)를 가진 묶음은 한 이슈로 합침 */
+  const df = new Map(); for (const it of items) for (const w of hotToks(it.t)) df.set(w, (df.get(w) || 0) + 1);
+  const key = c => { let b = null, bn = 0; for (const [w, n] of c.all) { const d = df.get(w) || 0; if (d >= 3 && !HOT_GEN.has(w) && !/^[0-9.%]+$/.test(w) && n / c.items.length >= .5 && d > bn) { b = w; bn = d; } } return b; };
+  const merged = [], byKey = new Map();
+  for (const c of cl.sort((a, b) => b.srcs.size - a.srcs.size)) { const k = key(c); if (k && byKey.has(k)) { const m = byKey.get(k); m.items.push(...c.items); for (const s2 of c.srcs) m.srcs.add(s2); } else { const m = { items: [...c.items], srcs: new Set(c.srcs), lead: c.items[0], k }; merged.push(m); if (k) byKey.set(k, m); } }
+  /* 대표 제목 = 묶음 안에서 가장 많이 나온 단어를 가장 많이 담은 기사 (홍보성 한 건이 대표가 되지 않게) */
+  for (const c of merged) { if (c.items.length < 3) continue; const f = new Map(); for (const it of c.items) for (const w of hotToks(it.t)) f.set(w, (f.get(w) || 0) + 1); let bs = -1; for (const it of c.items) { const tk = [...hotToks(it.t)], sc = tk.reduce((a, w) => a + (f.get(w) || 0), 0) / Math.sqrt(tk.length || 1); if (sc > bs) { bs = sc; c.lead = it; } } }
+  return merged.map(c => ({ ...c.lead, n: c.srcs.size, ts: Math.max(...c.items.map(x => x.ts)), more: c.items.length - 1, key: c.k }));
+}
+function hotPick(items, k, opt = {}) {
+  const now = Date.now(), fresh = items.filter(x => !x.ts || now - x.ts < 30 * 3600e3).filter(x => !opt.exclude || !opt.exclude.test(x.t)).filter(x => !opt.include || opt.include.test(x.t));
+  return hotCluster(fresh).sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, k);
+}
+let hotData=null,hotBusy=false;
+const hotGnews=q=>`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=ko&gl=KR&ceid=KR:ko`;
+function hotDemo(){const now=Date.now(),mk=(t,src,n,h)=>({t,src,n,link:'#',ts:now-h*3600e3});return{demo:1,at:now,us:[mk('예시) 뉴욕증시, 빅테크 실적 앞두고 혼조 마감','예시뉴스',12,3),mk('예시) 연준 위원 "금리 인하 서두르지 않아"','예시경제',8,5),mk('예시) 엔비디아 신제품 발표에 반도체주 강세','예시일보',7,6),mk('예시) 국제유가, 중동 긴장에 3% 급등','예시뉴스',5,8),mk('예시) 애플, 신형 AI 기기 공개','예시IT',4,9),mk('예시) 美국채 10년물 금리 4.3%대','예시경제',3,10),mk('예시) 테슬라 인도량 예상 웃돌아','예시뉴스',3,11),mk('예시) 월가 "연말 랠리 기대"','예시투자',2,12)],kr:[mk('예시) 코스피, 외국인 매수에 2,700선 회복','예시경제',10,2),mk('예시) 코스닥 2차전지주 반등','예시일보',6,4)],
+  idx:[['S&P500',5980,.42],['나스닥',19400,.71],['다우',43800,-.12],['코스피',2705,.85],['코스닥',760,1.2]],up:[['AAA',12.3],['BBB',9.8],['CCC',7.1]],dn:[['DDD',-11.2],['EEE',-8.4],['FFF',-6.3]],er:['NVDA','CRM','INTU']}}
+async function loadHot(force){if(hotBusy)return;if(!force&&hotData&&Date.now()-hotData.at<30*60e3)return renderHot();hotBusy=true;renderHot();
+  try{if(!PROXY){hotData=hotDemo();return}
+    const P=async q=>{try{return hotParse(await fetchRaw(hotGnews(q),15000))}catch(e){return[]}};const[a,b,c]=await Promise.all([P(HOTQ.us),P(HOTQ.us2),P(HOTQ.kr)]),seen=new Set();
+    const us=hotPick([...a,...b].filter(x=>!seen.has(x.t)&&seen.add(x.t)),8,{exclude:/코스피|코스닥|수능/}),kr=hotPick(c,2);
+    const IX=[['^GSPC','S&P500'],['^IXIC','나스닥'],['^DJI','다우'],['^KS11','코스피'],['^KQ11','코스닥']],idx=await Promise.all(IX.map(async([sy,nm])=>{try{const j=await fetchJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sy)}?range=5d&interval=1d`,12000),cl=j.chart.result[0].indicators.quote[0].close.filter(x=>x!=null);return[nm,cl.at(-1),(cl.at(-1)/cl.at(-2)-1)*100]}catch(e){return[nm,null,null]}}));
+    const mv=async id=>{try{const j=await fetchJSON(`https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=${id}&count=25`,12000);return(j.finance.result[0].quotes||[]).filter(q2=>(q2.marketCap||0)>=2e9).slice(0,3).map(q2=>[q2.symbol,q2.regularMarketChangePercent||0])}catch(e){return[]}};
+    let er=[];try{const d=new Date(Date.now()-5*3600e3).toISOString().slice(0,10),j=JSON.parse(await fetchRaw(`https://api.nasdaq.com/api/calendar/earnings?date=${d}`,12000)),cap=x=>+String(x||'0').replace(/[$,]/g,'')||0;er=((j.data&&j.data.rows)||[]).sort((x,y)=>cap(y.marketCap)-cap(x.marketCap)).slice(0,6).map(r=>r.symbol)}catch(e){}
+    hotData={at:Date.now(),us,kr,idx,up:await mv('day_gainers'),dn:await mv('day_losers'),er}}
+  catch(e){hotData={err:e.message||String(e),at:Date.now()}}finally{hotBusy=false;renderHot()}}
+function hotMine(){const L=[];try{for(const g of groups||[])for(const w of g.items||[])L.push(w);for(const pt of (S&&S.ports)||[])for(const h of pt.holdings||[])L.push(h)}catch(e){}return L.map(w=>[String(w.sym||'').toUpperCase(),String(w.name||'').replace(/\s*(Inc\.?|Corp\.?|Corporation|ETF|Trust|Fund)\b.*$/i,'').trim()]).filter(x=>x[0])}
+function renderHot(){const P=$('#hotPanel');if(!P||P.hidden)return;const B=$('#hotBody'),d=hotData;
+  if(!d){B.innerHTML='<p class="muted">오늘의 증시 핫이슈를 모으는 중…</p>';loadHot();return}
+  if(d.err){B.innerHTML=`<p class="muted">뉴스를 받지 못했습니다 (${esc(d.err)}). <button type="button" class="ghost" data-hot-re="1">다시 시도</button></p>`;return}
+  const mine=hotMine(),star=t=>mine.some(([sy,nm])=>(sy.length>=2&&new RegExp(`(^|[^A-Z])${sy.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}([^A-Z]|$)`).test(t))||(nm.length>=2&&t.includes(nm))),ago=ts=>{if(!ts)return '';const m=Math.round((Date.now()-ts)/60e3);return m<60?m+'분 전':Math.round(m/60)+'시간 전'};
+  const li=(x,i)=>`<li${star(x.t)?' class="hotmine"':''}><span class="hotno">${i+1}</span><div><a href="${esc(x.link)}" target="_blank" rel="noopener">${star(x.t)?'<b class="hotstar" title="관심·보유 종목 관련">★</b> ':''}${esc(x.t)}</a><small class="muted">${esc(x.src)}${x.n>1?` · <b class="hotn">보도 ${x.n}곳</b>`:''}${x.ts?' · '+ago(x.ts):''}</small></div></li>`;
+  const chip=([sy,v])=>`<button type="button" class="hotchip" data-hot-q="${esc(sy)}" title="${esc(sy)} 시세조회">${esc(sy)} <b class="${v>=0?'up':'down'}">${v>=0?'+':''}${v.toFixed(1)}%</b></button>`;
+  B.innerHTML=`${d.demo?'<p class="gudemo" style="margin:0 0 6px">예시 데이터 (실제 뉴스 아님)</p>':''}<div class="hotidx">${(d.idx||[]).map(([nm,v,c])=>`<span>${esc(nm)} <b>${v==null?'—':fmtN(v,2)}</b> <b class="${(c||0)>=0?'up':'down'}">${c==null?'':(c>=0?'+':'')+c.toFixed(2)+'%'}</b></span>`).join('')}</div>
+    <h3 class="guh3">🌎 해외 ${d.us.length}</h3><ol class="hotlist">${d.us.map(li).join('')||'<li class="muted">기사 없음</li>'}</ol>
+    <h3 class="guh3">🇰🇷 국내 ${d.kr.length}</h3><ol class="hotlist">${d.kr.map(li).join('')||'<li class="muted">기사 없음</li>'}</ol>
+    <div class="hotrow">${d.up&&d.up.length?`<div><small class="muted">🚀 상승 상위 (시총 20억$↑)</small><div>${d.up.map(chip).join('')}</div></div>`:''}${d.dn&&d.dn.length?`<div><small class="muted">📉 하락 상위</small><div>${d.dn.map(chip).join('')}</div></div>`:''}${d.er&&d.er.length?`<div><small class="muted">📅 오늘 실적 (미국)</small><div>${d.er.map(sy=>`<button type="button" class="hotchip" data-hot-q="${esc(sy)}">${esc(sy)}</button>`).join('')}</div></div>`:''}</div>
+    <ol class="pnote"><li><b>보도 N곳</b> = 같은 사건을 다룬 언론사 수 · 많을수록 위</li><li><b>★</b> = 관심종목·보유종목이 들어간 이슈 · 제목 누르면 기사 · 종목 누르면 시세조회</li><li>PC가 꺼져 있어도 깃허브가 매일 <b>07:30</b>(해외 8·국내 2)·<b>16:00</b>(국내 마감) 텔레그램으로 보냄</li></ol>
+    <p class="muted gusrc">출처: 구글 뉴스(한국어) · 야후 파이낸스 · 나스닥 · 갱신 ${new Date(d.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}${hotBusy?' · 다시 받는 중…':''} · 참고용</p>`}
+
+(()=>{const P=$('#hotPanel'),fab=$('#hotFab');if(!P)return;const W=store.get('hotWin',{open:false,x:null,y:null,w:720,h:680});
+  const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||720)),h=Math.max(260,Math.min(vh-16,W.h||680));P.style.width=w+'px';P.style.height=h+'px';
+    let x=W.x??Math.max(8,(vw-w)/2),y=W.y??Math.max(8,(vh-h)/2);x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-60,y));P.style.left=x+'px';P.style.top=y+'px';return[x,y]};
+  const setOpen=o=>{W.open=o;P.hidden=!o;fab.setAttribute('aria-pressed',String(o));if(o){clamp();renderHot();loadHot();P.focus({preventScroll:true})}store.set('hotWin',W)};
+  fab.addEventListener('click',()=>setOpen(P.hidden));$('#hotClose').addEventListener('click',()=>setOpen(false));$('#hotRe').addEventListener('click',()=>loadHot(true));
+  $('#hotBody').addEventListener('click',e=>{if(e.target.closest('[data-hot-re]')){loadHot(true);return}const q=e.target.closest('[data-hot-q]');if(q){query(q.dataset.hotQ).then(()=>{const c=$('#cvMain');if(c)c.closest('section').scrollIntoView({block:'start',behavior:'smooth'})})}});
+  const Hd=$('#hotHead');let dr=null;
+  Hd.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=P.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top};Hd.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault()});
+  Hd.addEventListener('pointermove',e=>{if(!dr)return;W.x=e.clientX-dr.dx;W.y=e.clientY-dr.dy;[W.x,W.y]=clamp()});
+  const end=()=>{if(!dr)return;dr=null;P.classList.remove('drag');store.set('hotWin',W)};Hd.addEventListener('pointerup',end);Hd.addEventListener('pointercancel',end);
+  const Z=$('#hotRz');let rz=null;
+  Z.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=P.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height};Z.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault();e.stopPropagation()});
+  Z.addEventListener('pointermove',e=>{if(!rz)return;W.w=Math.round(rz.w+e.clientX-rz.x);W.h=Math.round(rz.h+e.clientY-rz.y);clamp()});
+  const rend=()=>{if(!rz)return;rz=null;P.classList.remove('drag');store.set('hotWin',W)};Z.addEventListener('pointerup',rend);Z.addEventListener('pointercancel',rend);
+  Z.addEventListener('dblclick',()=>{W.w=720;W.h=680;clamp();store.set('hotWin',W)});
+  P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});addEventListener('resize',()=>{if(!P.hidden)clamp()});
+  setOpen(!!W.open);setInterval(()=>{if(!P.hidden)loadHot(true)},30*60e3)})();
 FAB_IDS.forEach(id=>fabDrag($('#'+id)));addEventListener('resize',()=>FAB_IDS.forEach(id=>{const e=$('#'+id);if(e)fabPlace(e)}));
 
 /* ---------- telegram daily alert ---------- */
