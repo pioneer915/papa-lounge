@@ -919,10 +919,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const cv = await (await page.$('.mtfbox:not([hidden]) canvas')).boundingBox(); await page.mouse.move(cv.x + cv.width * .5, cv.y + 60); await page.waitForTimeout(60);
     const v = await page.evaluate(() => [...document.querySelectorAll('.mtfbox:not([hidden]) .mtfv')].map(e => e.hidden ? null : Math.round(parseFloat(e.style.left))));
     if (v.some(x => x == null) || Math.max(...v) - Math.min(...v) > 1) return '세로선 연동 이상 ' + v;
-    await page.mouse.click(cv.x + cv.width * .5, cv.y + 60); await page.mouse.move(cv.x + cv.width * .5, cv.y - 30); await page.waitForTimeout(60);
+    await page.mouse.click(cv.x + cv.width * .65, cv.y + 200); await page.mouse.move(cv.x + cv.width * .65, cv.y - 30); await page.waitForTimeout(60);
     const fx = await page.evaluate(() => [...document.querySelectorAll('.mtfbox:not([hidden]) .mtfv')].filter(e => !e.hidden && e.classList.contains('fix')).length);
-    await page.mouse.click(cv.x + cv.width * .5, cv.y + 60); await page.mouse.move(cv.x + cv.width * .5, cv.y - 30);
     if (fx !== 2) return '클릭 고정 안 됨 ' + fx;
+    await page.mouse.click(cv.x + cv.width * .85, cv.y + 80); await page.waitForTimeout(60);
+    const ml = await page.evaluate(() => { const l = document.querySelector('.mtfbox:not([hidden]) .mtflab'); return l ? l.textContent : ''; }), mc = await page.evaluate(() => document.querySelectorAll('.mtfbox:not([hidden]) .mtfsvg circle').length);
+    if (!/▲ 상승/.test(ml) || !/%/.test(ml) || !/봉/.test(ml) || mc !== 2) return '두 지점 측정 이상 ' + ml + ' · 점 ' + mc;
+    await page.keyboard.press('Escape'); await page.waitForTimeout(40);
+    if (await page.$('.mtflab')) return 'Esc로 측정이 안 지워짐';
     const zl0 = await page.textContent('#mtfZl'); await page.click('[data-mtfz="1"]'); await page.waitForTimeout(80); const zl1 = await page.textContent('#mtfZl'); await page.click('[data-mtfz="-1"]'); await page.click('[data-mtfz="-1"]'); await page.waitForTimeout(80); const zl2 = await page.textContent('#mtfZl'); await page.click('#mtfZl'); await page.waitForTimeout(80); const zl3 = await page.textContent('#mtfZl');
     const ly = () => page.evaluate(() => { const c = document.querySelector('.mtfbox:not([hidden]) canvas'), x = c.getContext('2d'); return c.toDataURL().length; });
     const l0 = await ly(); await page.click('#mtfLog'); await page.waitForTimeout(80); const l1 = await ly(), lp = await page.$eval('#mtfLog', e => e.getAttribute('aria-pressed')); await page.click('#mtfLog'); await page.waitForTimeout(80);
