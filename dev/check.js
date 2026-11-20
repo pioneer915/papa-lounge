@@ -911,7 +911,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return b > a + 50 ? true : `코스피 선이 안 보임 (${a} → ${b})`;
   });
 
-  await check('다른 봉 차트 · 메인 봉 빼고 2개 · 선차트·곡선추세 · 같은 날짜 십자선·고정 · 이름 누르면 메인으로', async () => {
+  await check('다른 선 차트 · 메인 봉 빼고 2개 · 선차트·곡선추세 · 같은 날짜 십자선·고정 · 이름 누르면 메인으로', async () => {
     await (await page.$('.mtfrow')).scrollIntoViewIfNeeded(); await page.waitForTimeout(80);
     const main = await page.$eval('#tfTabs [aria-pressed="true"]', e => e.dataset.tf);
     const r = await page.evaluate(() => { const bs = [...document.querySelectorAll('.mtfbox')].filter(b => !b.hidden), rc = bs.map(b => b.getBoundingClientRect()); return { vis: bs.map(b => b.dataset.mtf).join(''), vert: rc.length === 2 && rc[0].top < rc[1].top, violet: bs.map(b => { const c = b.querySelector('canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 160) < 12 && Math.abs(d[i + 1] - 124) < 12 && d[i + 2] > 240) n++; return n > 150; }).every(Boolean), h: rc[0] ? Math.round(rc[0].height) : 0 }; });
