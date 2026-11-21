@@ -264,6 +264,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
 /* 대표님 결정 2026-11-12: 텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
 section[data-sec="tg"] h2,#fgPop h2{color:#fff}
+.colhide{display:none!important} [data-coltitle]{cursor:pointer;user-select:none} [data-coltitle]::after{content:' ▾';font-size:.75em;opacity:.75} [data-coltitle].colclosed::after{content:' ▸'} [data-coltitle]:hover{text-decoration:underline dotted;text-underline-offset:4px}
 .ghconn{border:1.5px solid var(--neon-buy);border-radius:8px;padding:10px 12px;display:grid;gap:6px} .ghct{color:var(--neon-buy);font-size:13.5px} .ghsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px} .ghsteps button{padding:2px 9px;font-size:12.5px} .ghsteps button.ghdone::after{content:' ✓';color:var(--neon-buy)}
 section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 매매·예상 경로 백테스트 제목 네온 노랑 (2026-11-12 결정) */
 .ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
@@ -2544,9 +2545,13 @@ applySecOrder();
 /* ---------- collapsible panels ---------- */
 const COL=store.get('collapse',{});for(const k of ['bt','fb','bb','sc','wl','tgt','sim'])delete COL[k];
 if(!store.get('colV3',false)){store.set('colV3',true);store.set('collapse',COL)} /* 2026-11-14 정리: 공포·탐욕은 처음에 접어 둠 (펼치기 누르면 다시 보임) */
-function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
+/* 패널 제목을 누르면 펼치기/간략히 (2026-11-21 대표님 요청) · '간략히' 버튼은 숨김(떠 있는 계산기 창만 버튼 유지) · 제목 뒤 ▾ 펼침 / ▸ 간략히 */
+function colTitles(){document.querySelectorAll('[data-collapse]').forEach(b=>{const k=b.dataset.collapse;if(k==='calc'||b.dataset.colDone)return;const hd=b.closest('.row.between'),t=hd&&hd.querySelector('h2,.mtft');if(!t)return;b.dataset.colDone='1';b.classList.add('colhide');t.dataset.coltitle=k;t.setAttribute('role','button');t.tabIndex=0;t.title='눌러서 펼치기 / 간략히'})}
+colTitles();
+function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-coltitle="${k}"]`).forEach(t=>{t.classList.toggle('colclosed',c);t.setAttribute('aria-expanded',String(!c))});document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-collapse]');if(!b)return;const k=b.dataset.collapse;COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-coltitle]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
+document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,label')&&!e.target.closest('[data-collapse]'))return;const b=e.target.closest('[data-collapse],[data-coltitle]');if(!b)return;const k=b.dataset.collapse||b.dataset.coltitle;if(b.dataset.coltitle==='mtf')setTimeout(()=>renderMtf(true),0);COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
 ['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos','fl','mtf'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';

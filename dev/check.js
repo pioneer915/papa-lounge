@@ -714,7 +714,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!/S&P 500.*나스닥 100.*VIX.*미 10년물 금리.*달러 인덱스.*코스피.*WTI 유가.*금.*비트코인/.test(r.names)) return '항목 이상: ' + r.names;
     if (r.src !== '예시 데이터') return '출처 표시 이상: ' + r.src;
     if (r.cols.some(c => c !== 'rgb(255, 77, 109)' && c !== 'rgb(47, 184, 255)')) return '등락 색 이상';
-    await page.click('[data-collapse="mk"]'); const hid = await page.$eval('#mkGrid', e => e.hidden); await page.click('[data-collapse="mk"]');
+    await page.click('[data-coltitle=\"mk\"]'); const hid = await page.$eval('#mkGrid', e => e.hidden); await page.click('[data-coltitle=\"mk\"]');
     return hid ? true : '간략히 안 됨';
   });
 
@@ -744,7 +744,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const now = await page.evaluate(() => __t.cur()); await page.click('#arGrid tr[data-ar="0"]').catch(() => {}); await page.waitForTimeout(300);
     await page.fill('#q', 'TQQQ'); await page.click('#btnQuery'); await page.waitForFunction(() => __t.cur() === 'TQQQ', null, { timeout: 8000 }).catch(() => {});
     if (now !== 'AAPL') return '클릭해도 시세조회 안 됨: ' + now;
-    await page.click('[data-collapse="ar"]'); const hid = await page.$eval('#arGrid', e => e.hidden); await page.click('[data-collapse="ar"]');
+    await page.click('[data-coltitle=\"ar\"]'); const hid = await page.$eval('#arGrid', e => e.hidden); await page.click('[data-coltitle=\"ar\"]');
     return hid ? true : '간략히 안 됨';
   });
 
@@ -983,11 +983,21 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return eq(await page.$eval('#guPanel', e => e.hidden), true);
   });
 
+  await check('패널 제목 누르면 펼치기/간략히 · 간략히 버튼 숨김 · ▸▾ 표시', async () => {
+    const r = await page.evaluate(() => ({ titles: document.querySelectorAll('[data-coltitle]').length, btnVis: [...document.querySelectorAll('[data-collapse]')].filter(b => b.dataset.collapse !== 'calc' && b.offsetParent !== null).length }));
+    if (r.titles < 9 || r.btnVis) return '제목·버튼 이상 ' + JSON.stringify(r);
+    const t = await page.$('section[data-sec="bk"] [data-coltitle]'); await t.scrollIntoViewIfNeeded(); await t.click(); await page.waitForTimeout(60);
+    const s1 = await page.evaluate(() => [document.querySelector('[data-body="bk"]').hidden, getComputedStyle(document.querySelector('section[data-sec="bk"] [data-coltitle]'), '::after').content]);
+    await t.click(); await page.waitForTimeout(60); const s2 = await page.evaluate(() => document.querySelector('[data-body="bk"]').hidden);
+    await page.evaluate(() => scrollTo(0, 0));
+    return s1[0] === true && /▸/.test(s1[1]) && s2 === false ? true : '백테스트 제목 펼치기/간략히 이상 ' + JSON.stringify([s1, s2]);
+  });
+
   // 10. 패널 간략히·순서 이동
   await check('패널 · 간략히 / ▲▼ 순서 이동', async () => {
     const body = '[data-body="tc"]';
-    await page.click('[data-collapse="tc"]'); const hid = await page.$eval(body, e => e.hidden);
-    await page.click('[data-collapse="tc"]'); const shown = await page.$eval(body, e => !e.hidden);
+    await page.click('[data-coltitle=\"tc\"]'); const hid = await page.$eval(body, e => e.hidden);
+    await page.click('[data-coltitle=\"tc\"]'); const shown = await page.$eval(body, e => !e.hidden);
     if (!hid || !shown) return '간략히/펼치기 안 됨';
     const order = () => page.evaluate(() => __t.order());
     const before = await order(); await page.click('section[data-sec="st"] .mv-up'); const after = await order();
