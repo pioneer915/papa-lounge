@@ -985,7 +985,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   await check('패널 제목 누르면 펼치기/간략히 · 간략히 버튼 숨김 · ▸▾ 표시', async () => {
     const r = await page.evaluate(() => ({ titles: document.querySelectorAll('[data-coltitle]').length, btnVis: [...document.querySelectorAll('[data-collapse]')].filter(b => b.dataset.collapse !== 'calc' && b.offsetParent !== null).length }));
-    if (r.titles < 9 || r.btnVis) return '제목·버튼 이상 ' + JSON.stringify(r);
+    if (r.titles < 11 || r.btnVis) return '제목·버튼 이상 ' + JSON.stringify(r);
+    const st = await page.$('section[data-sec="st"] [data-coltitle]'); await st.click(); await page.waitForTimeout(40); const sh = await page.evaluate(() => [document.querySelector('[data-body="st"]').hidden, document.querySelector('#verdict').offsetParent === null]); await st.click(); await page.waitForTimeout(40);
+    if (!sh[0] || !sh[1]) return '전략 신호 제목 간략히 안 됨 ' + sh;
+    const ul = await page.evaluate(() => { const t = document.querySelector('[data-coltitle]'); return [...document.styleSheets].some(ss => { try { return [...ss.cssRules].some(r => /\[data-coltitle\]:hover/.test(r.selectorText || '')); } catch (e) { return false; } }); });
+    if (ul) return '제목 마우스 올림 밑줄이 남아 있음';
     const t = await page.$('section[data-sec="bk"] [data-coltitle]'); await t.scrollIntoViewIfNeeded(); await t.click(); await page.waitForTimeout(60);
     const s1 = await page.evaluate(() => [document.querySelector('[data-body="bk"]').hidden, getComputedStyle(document.querySelector('section[data-sec="bk"] [data-coltitle]'), '::after').content]);
     await t.click(); await page.waitForTimeout(60); const s2 = await page.evaluate(() => document.querySelector('[data-body="bk"]').hidden);

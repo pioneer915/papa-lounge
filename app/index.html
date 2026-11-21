@@ -264,7 +264,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
 /* 대표님 결정 2026-11-12: 텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
 section[data-sec="tg"] h2,#fgPop h2{color:#fff}
-.colhide{display:none!important} [data-coltitle]{cursor:pointer;user-select:none} [data-coltitle]::after{content:' ▾';font-size:.75em;opacity:.75} [data-coltitle].colclosed::after{content:' ▸'} [data-coltitle]:hover{text-decoration:underline dotted;text-underline-offset:4px}
+.colhide{display:none!important} .stbody{display:contents} .stbody[hidden]{display:none} [data-coltitle]{cursor:pointer;user-select:none} [data-coltitle]::after{content:' ▾';font-size:.75em;opacity:.75} [data-coltitle].colclosed::after{content:' ▸'} .cklab{cursor:pointer;user-select:none} .cklab::after{content:' ▾';font-size:.8em;opacity:.75} .cklab.colclosed::after{content:' ▸'}
 .ghconn{border:1.5px solid var(--neon-buy);border-radius:8px;padding:10px 12px;display:grid;gap:6px} .ghct{color:var(--neon-buy);font-size:13.5px} .ghsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px} .ghsteps button{padding:2px 9px;font-size:12.5px} .ghsteps button.ghdone::after{content:' ✓';color:var(--neon-buy)}
 section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 매매·예상 경로 백테스트 제목 네온 노랑 (2026-11-12 결정) */
 .ckeys .crate{font-family:inherit;font-size:12.5px;font-weight:700} .ckeys .crate[aria-pressed="true"]{background:var(--neon-buy);border-color:var(--neon-buy);color:#03140a} .cval.rup{color:var(--up)} .cval.rdn{color:var(--down)}
@@ -500,7 +500,8 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       </section>
 
       <section class="panel" data-sec="st">
-        <div class="row between"><h2>다중 시간대 전략 신호</h2><small class="muted" id="stratBasis"></small></div>
+        <div class="row between"><h2>다중 시간대 전략 신호</h2><div class="row"><small class="muted" id="stratBasis"></small><button type="button" class="ghost collapse-btn" data-collapse="st">간략히</button></div></div>
+        <div class="stbody" data-body="st">
         <div class="row" style="gap:8px;flex-wrap:wrap"><span class="muted" style="font-size:12px">전략 유형</span><div class="tabs" id="styTabs" role="group" aria-label="전략 유형"><button type="button" data-sty="g" title="기본 비중 70% · 추세면 바로 채움 · 200일선 −5% 이탈 시 전량 매도 · 주봉 고점 축소·RSI 익절 유지">안정형</button><button type="button" data-sty="h" title="기본 비중 100% · 주봉 고점 축소·RSI 익절 없음 · 200일선 −5% 이탈 시 전량 매도 — 수익은 높지만 낙폭이 큼">공격형</button></div><span class="muted" style="font-size:12px">MACD 방식</span><div class="tabs" id="stModeTabs" role="group" aria-label="MACD 매매 방식"><button type="button" data-m="conf" title="음봉이 줄어드는(바닥을 찍고 돌아서는) 때 사고, 양봉이 꺾일 때 줄임">반등 확인형</button><button type="button" data-m="rev" title="양봉이 약해지고 음봉이 강해질수록 더 사고, 음봉이 줄고 양봉이 커질수록 더 팖">역추세 분할형</button></div><button type="button" class="mkbtn" id="btnUpSell" aria-pressed="false" title="추세전환 상방 터치·이탈 시 단계 매도 (기본 꺼짐 — 실제 시세 실험에서 끄는 쪽이 유리)">상방 매도 꺼짐</button></div>
         <div class="verdict" id="verdict"></div>
         <div>
@@ -508,6 +509,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <div class="stages" id="stages"><div>1차 50%</div><div>2차 30%</div><div>3차 20%</div></div>
         </div>
         <div class="checks" id="checks"></div>
+        </div>
       </section>
 
       <section class="panel" data-sec="bk">
@@ -2156,7 +2158,7 @@ function renderChecklist(A){
   const chips=CK_G.map(([g,lb])=>{const a=by(g);if(!a.length)return'';const hot=g==='filter'?a.some(c=>c.m==='block'):a.some(c=>c.m==='on'||c.m==='wait');
     return `<span class="ckchip ${g}${hot?' hot':''}">${lb} <b>${sumTxt(g,a)}</b></span>`}).join('');
   const rows=CK_G.map(([g,lb,hint])=>{const a=by(g);if(!a.length)return'';
-    const col=!!CK_COL[g];return `<div class="ckgrp ${g}${col?' col':''}"><div class="ckhead"><span>${lb}${col?` <b class="cksum">· ${sumTxt(g,a)}</b>`:''}</span><span class="row" style="gap:8px"><small>${hint}</small><button type="button" class="ghost ckcol" data-ckcol="${g}" aria-expanded="${!col}">${col?'펼치기':'간략히'}</button></span></div>`+a.map(c=>{let[ic,ml]=CK_M[c.m]||CK_M.off;if(c.m==='on'&&g==='filter')ml='통과';if(c.m==='on'&&g==='risk')ml='발생';
+    const col=!!CK_COL[g];return `<div class="ckgrp ${g}${col?' col':''}"><div class="ckhead"><span class="cklab${col?' colclosed':''}" data-ckcol="${g}" data-coltitle-ck="1" role="button" tabindex="0" aria-expanded="${!col}" title="눌러서 펼치기 / 간략히">${lb}${col?` <b class="cksum">· ${sumTxt(g,a)}</b>`:''}</span><span class="row" style="gap:8px"><small>${hint}</small></span></div>`+a.map(c=>{let[ic,ml]=CK_M[c.m]||CK_M.off;if(c.m==='on'&&g==='filter')ml='통과';if(c.m==='on'&&g==='risk')ml='발생';
       return `<details class="ckrow ${c.m} ${g}" data-k="${esc(c.t)}"${CK_OPEN.has(c.t)?' open':''}><summary><span class="ckic" aria-hidden="true">${ic}</span><span class="ckt">${c.t}</span><span class="ckm">${ml}</span><span class="ckv">${c.v}</span><span class="ckmore">자세히</span></summary><div class="ckd">${c.d}</div></details>`}).join('')+'</div>'}).join('');
   $('#checks').innerHTML=`<div class="ckchips">${chips}</div>${rows}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ckcol]');if(!b)return;const g=b.dataset.ckcol;CK_COL[g]=!CK_COL[g];store.set('ckCol',CK_COL);if(curA&&curA.ok)renderChecklist(curA)}); // 묶음별 간략히·펼치기 (저장)
@@ -2550,9 +2552,9 @@ function colTitles(){document.querySelectorAll('[data-collapse]').forEach(b=>{co
 colTitles();
 function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-coltitle="${k}"]`).forEach(t=>{t.classList.toggle('colclosed',c);t.setAttribute('aria-expanded',String(!c))});document.querySelectorAll(`[data-body="${k}"]`).forEach(e=>e.hidden=c);const b=document.querySelector(`[data-collapse="${k}"]`);if(b){b.textContent=c?'펼치기':'간략히';b.setAttribute('aria-expanded',String(!c))}
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
-document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-coltitle]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-coltitle],.cklab');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
 document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,label')&&!e.target.closest('[data-collapse]'))return;const b=e.target.closest('[data-collapse],[data-coltitle]');if(!b)return;const k=b.dataset.collapse||b.dataset.coltitle;if(b.dataset.coltitle==='mtf')setTimeout(()=>renderMtf(true),0);COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos','fl','mtf'].forEach(applyCollapse);
+['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos','fl','mtf','st'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};
