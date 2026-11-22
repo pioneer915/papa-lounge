@@ -946,6 +946,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('외국인 매집 스캐너 · 코스피 100 · 조건·정렬·기간', async () => {
+    const tab = await page.$('#scanTabs [data-g="fg"]'); await tab.scrollIntoViewIfNeeded(); await tab.click(); await page.click('#btnFg'); await page.waitForFunction(() => document.querySelector('#fgList .gusum'), null, { timeout: 8000 }).catch(() => {});
+    const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('#fgList tbody tr')]; const pw = rows.map(t => parseFloat(t.children[2].textContent)); return { n: rows.length, demo: /예시 데이터/.test(document.querySelector('#fgList').textContent), sorted: pw.every((v, i) => i === 0 || v <= pw[i - 1] || isNaN(v)), f: rows.every(t => /^\+/.test(t.children[3].textContent)), p: rows.every(t => /^−/.test(t.children[4].textContent)), sum: (document.querySelector('#fgList .gusum') || {}).textContent || '' }; });
+    if (!r.n || !r.demo || !r.sorted || !r.f || !r.p || !/\/ 100개/.test(r.sum)) return '스캐너 결과 이상 ' + JSON.stringify(r);
+    await page.click('#fgPer [data-n="60"]'); const s60 = await page.textContent('#fgList .gusum'); await page.click('#fgPer [data-n="20"]'); await page.click('#scanTabs [data-g="sc"]'); await page.evaluate(() => scrollTo(0, 0));
+    return /최근 60거래일/.test(s60) ? true : '기간 바꾸기 이상 ' + s60;
+  });
+
   await check('🔥 핫이슈 창 · 해외 8·국내 2 · 지수·등락·실적 · 닫기', async () => {
     await page.click('#hotFab'); await page.waitForFunction(() => document.querySelectorAll('#hotBody .hotlist li').length >= 10, null, { timeout: 8000 }).catch(() => {});
     const r = await page.evaluate(() => { const B = document.querySelector('#hotBody'), L = [...B.querySelectorAll('.hotlist')]; return { us: L[0] ? L[0].children.length : 0, kr: L[1] ? L[1].children.length : 0, idx: B.querySelectorAll('.hotidx span').length, chips: B.querySelectorAll('.hotchip').length, demo: /예시 데이터/.test(B.textContent), n: /보도 \d+곳/.test(B.textContent) }; });

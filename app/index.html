@@ -35,6 +35,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
 .calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab.hot-fab{bottom:calc(256px + env(safe-area-inset-bottom,0px))}
+.fgtable td,.fgtable th{padding:3px 5px} .fgtable .up{color:var(--up)} .fgtable .down{color:var(--down)}
 .hotidx{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:4px} .hotidx b{font-family:var(--f-mono)} .hotidx .up,.hotchip .up{color:var(--up)} .hotidx .down,.hotchip .down{color:var(--down)}
 .hotlist{list-style:none;margin:0;padding:0;display:grid;gap:2px} .hotlist li{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-bottom:1px solid var(--line)} .hotlist li.hotmine{background:rgba(57,255,136,.07)} .hotno{min-width:1.6em;text-align:center;font-family:var(--f-mono);font-weight:700;color:var(--neon-buy)}
 .hotlist a{color:var(--ink);text-decoration:none;font-size:13.5px;line-height:1.4} .hotlist a:hover{color:var(--neon-buy);text-decoration:underline} .hotlist small{display:block;font-size:11.5px} .hotn{color:var(--neon-yellow)} .hotstar{color:var(--neon-buy)}
@@ -619,7 +620,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <section class="panel" data-sec="scan">
     <div class="row between"><h2>매매 신호 스캐너</h2><div class="row"><button type="button" class="ghost collapse-btn" data-collapse="scan">간략히</button></div></div>
     <div class="gbody" data-body="scan">
-    <div class="tabs gtabs" id="scanTabs" role="group" aria-label="스캐너 종류"><button type="button" data-g="sc">미국 상위 100</button><button type="button" data-g="wl">관심종목</button></div>
+    <div class="tabs gtabs" id="scanTabs" role="group" aria-label="스캐너 종류"><button type="button" data-g="sc">미국 상위 100</button><button type="button" data-g="wl">관심종목</button><button type="button" data-g="fg" title="코스피 시총 상위 100개 중 개인과 반대로 외국인이 꾸준히 사는 종목">외국인 매집 (코스피 100)</button></div>
     <div class="gpane" data-pane="sc">
     <div class="row between">
       
@@ -663,6 +664,14 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
     <div id="wlNA" class="muted" style="font-size:12.5px"></div>
     </div>
   </div>
+    <div class="gpane" data-pane="fg">
+    <div class="row between" style="gap:8px;flex-wrap:wrap">
+      <div class="tabs" id="fgPer" role="group" aria-label="기간"><button type="button" data-n="20">최근 20일</button><button type="button" data-n="60">최근 60일</button></div>
+      <div class="row"><small class="muted" id="fgStatus"></small><button class="primary" id="btnFg" type="button">외국인 매집 종목 찾기</button></div>
+    </div>
+    <div id="fgList"><p class="muted" style="margin:0">버튼을 누르면 코스피 시가총액 상위 100개 종목(ETF 제외)의 날짜별 수급을 받아, <b>개인은 팔고 외국인은 꾸준히 사는</b> 종목만 골라 보여줍니다. (약 30초~1분 · 받은 뒤엔 기간만 바꿔도 바로 다시 계산)</p></div>
+    <ol class="pnote"><li><b>조건</b> = 기간 동안 외국인 순매수 합계 ＋ · 개인 순매도 합계 − · 외국인이 산 날 55% 이상 · 외국인 매수·개인 매도가 같은 날 50% 이상</li><li><b>강도</b> = 외국인 순매수 금액 ÷ 시가총액 (클수록 시총 대비 많이 삼) · 이 순서로 정렬</li><li><b>연속</b> = 오늘까지 외국인이 연속으로 산 날 · 금액 = 수량 × 그날 종가 (네이버 증권 · 참고용)</li></ol>
+    </div>
     </div>
   </section>
 
@@ -2253,7 +2262,7 @@ function btFor(A,yrsBack,fresh){
   return A[key]=runStrategy(A.F,ymd(d),fresh)}
 $('#btTabs').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)return;btPeriod=+v;store.set('btPeriod',btPeriod);renderBacktest()});
 /* 패널 묶음 탭 (2026-11-14 정리): 백테스트 3종 · 스캐너 2종 — 고른 탭 기억 */
-const GTAB={bk:['bt','bb','fb','pt','pb'],scan:['sc','wl']};
+const GTAB={bk:['bt','bb','fb','pt','pb'],scan:['sc','wl','fg']};
 function gtabShow(g,k){const P=document.querySelector(`section[data-sec="${g}"]`);if(!P)return;if(!GTAB[g].includes(k))k=GTAB[g][0];store.set('gtab_'+g,k);
   P.querySelectorAll('.gtabs [data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===k)));P.querySelectorAll('.gpane[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k);
   if(k==='bt'&&cur&&curA)renderBacktest();if(k==='pt')renderPatBT();if(k==='pb')renderPullBT();gtabBlink()}
@@ -3253,6 +3262,28 @@ $('#tgSave').addEventListener('click',e=>tgBusy(e.target,async()=>{
   const body={token:$('#tgToken').value.trim(),chatId:$('#tgChat').value.trim(),times:[{market:'US',time:$('#tgTimeUS').value||'07:10',on:$('#tgOnUS').checked},{market:'KR',time:$('#tgTimeKR').value||'16:10',on:$('#tgOnKR').checked}],include:{holdings:$('#tgIncH').checked,watch:$('#tgIncW').checked,top:$('#tgIncT').checked}};
   if(!body.chatId){toast('Chat ID를 먼저 입력하거나 자동 찾기를 누르세요.');return}
   pushState(true);const r=await api('/api/telegram',body);$('#tgToken').value='';tgRender(r);toast(r.task&&r.task.exists?'저장했습니다. 매일 정해진 시각에 텔레그램으로 보냅니다.':(r.taskError?'저장했지만 예약에 실패했습니다: '+r.taskError:'저장했습니다. 켜진 발송 시각이 없어 예약은 하지 않았습니다.'))}));
+/* ---------- 외국인 매집 스캐너 (2026-11-22 대표님 요청): 코스피 시총 상위 100(ETF 제외) · 개인과 반대로 외국인이 꾸준히 사는 종목 ---------- */
+let fgData=null,fgBusy=false,fgN=[20,60].includes(+store.get('fgN',20))?+store.get('fgN',20):20;
+const fgNum=v=>+String(v||'0').replace(/[,+%]/g,'')||0;
+function fgCalc(rows,n){const R2=rows.slice(0,n);if(R2.length<Math.min(n,10))return null;let f=0,p=0,o=0,fd=0,op=0,st=0,run=true;
+  for(const r of R2){f+=r.f*r.c;p+=r.p*r.c;o+=r.o*r.c;if(r.f>0)fd++;if(r.f>0&&r.p<0)op++;if(run&&r.f>0)st++;else run=false}
+  const L=R2.length,fr=R2[0].fr-R2[L-1].fr,pc=R2[0].c/R2[L-1].c-1;return{f:f/1e8,p:p/1e8,o:o/1e8,fd,op,st,L,fr,pc}}
+function fgDemo(){const r=rng(hash('fg'+ymd(new Date()))),out=[];for(let i=0;i<100;i++){const code=String(100000+i*137).slice(0,6),cap=2e4+r()*5e5,rows=[];let fr=10+r()*40,c=1e4+r()*2e5;const bias=(r()-.45)*2;
+    for(let d=0;d<60;d++){const f=Math.round((r()-.5+bias*.3)*2e5),pp=Math.round(-f*(.6+r()*.5));rows.push({f,p:pp,o:-f-pp,c,fr});c*=1+(r()-.5)*.03;fr-=f/5e7}out.push({code,name:'예시 종목 '+(i+1),cap,rows})}return out}
+async function fgScan(){if(fgBusy)return;fgBusy=true;const st=$('#fgStatus'),btn=$('#btnFg');btn.disabled=true;
+  try{let L;if(!PROXY){L=fgDemo()}else{st.textContent='코스피 상위 종목 목록 받는 중…';const list=[];for(let pg=1;pg<=3&&list.length<100;pg++){const j=JSON.parse(await fetchRaw(`https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=${pg}&pageSize=100`,15000));for(const x of j.stocks||[])if(x.stockEndType==='stock'&&list.length<100)list.push({code:x.itemCode,name:x.stockName,cap:fgNum(x.marketValue)})}
+      let i=0,done=0;await Promise.all(Array.from({length:6},async()=>{while(i<list.length){const it=list[i++];try{const a=JSON.parse(await fetchRaw(`https://m.stock.naver.com/api/stock/${it.code}/trend?pageSize=60`,12000));it.rows=a.map(x=>({f:fgNum(x.foreignerPureBuyQuant),p:fgNum(x.individualPureBuyQuant),o:fgNum(x.organPureBuyQuant),c:fgNum(x.closePrice),fr:fgNum(x.foreignerHoldRatio)}))}catch(e){it.rows=[]}done++;st.textContent=`수급 받는 중… ${done}/${list.length}`}}));L=list}
+    fgData={at:Date.now(),L,demo:!PROXY};st.textContent=''}catch(e){st.textContent='받지 못했습니다: '+(e.message||e)}finally{fgBusy=false;btn.disabled=false;renderFg()}}
+function renderFg(){document.querySelectorAll('#fgPer [data-n]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===fgN)));const box=$('#fgList');if(!box||!fgData)return;
+  const all=fgData.L.map(it=>({...it,m:it.rows&&it.rows.length?fgCalc(it.rows,fgN):null})).filter(x=>x.m),hit=all.filter(x=>x.m.f>0&&x.m.p<0&&x.m.fd/x.m.L>=.55&&x.m.op/x.m.L>=.5).map(x=>({...x,pw:x.m.f/(x.cap||1)*100})).sort((a,b)=>b.pw-a.pw);
+  const eok=v=>(v>=0?'+':'−')+fmtN(Math.abs(v),0)+'억',cls=v=>v>=0?'up':'down';
+  box.innerHTML=`${fgData.demo?'<p class="gudemo" style="margin:0 0 6px">예시 데이터 (실제 수급 아님)</p>':''}<div class="gusum"><span>최근 <b>${fgN}</b>거래일 · 조건에 맞는 종목 <b class="guin">${hit.length}</b> / ${all.length}개</span><span class="muted">받은 시각 ${new Date(fgData.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</span></div>
+    ${hit.length?`<div class="tablewrap"><table class="gutable fgtable"><thead><tr><th>#</th><th class="l">종목</th><th title="외국인 순매수 금액 ÷ 시가총액">강도</th><th>외국인</th><th>개인</th><th>기관</th><th title="외국인이 순매수한 날">외국인 매수일</th><th title="외국인 매수 · 개인 매도가 같은 날">반대 매매일</th><th title="오늘까지 외국인 연속 순매수">연속</th><th>보유율</th><th>주가</th><th>관심</th></tr></thead><tbody>${hit.slice(0,30).map((x,i)=>{const m=x.m;return `<tr><td class="num muted">${i+1}</td><td class="l"><button type="button" class="flpn" data-fg-q="${x.code}" title="시세조회">${esc(x.name)} <small class="muted">${x.code}</small></button></td><td class="num"><span class="flscore ${i<5?'hi':''}">${m.f/(x.cap||1)*100>=.01?(m.f/(x.cap||1)*100).toFixed(2):'<0.01'}%</span></td><td class="num up">${eok(m.f)}</td><td class="num down">${eok(m.p)}</td><td class="num ${cls(m.o)}">${eok(m.o)}</td><td class="num">${m.fd}/${m.L}</td><td class="num">${m.op}/${m.L}</td><td class="num">${m.st?`<b class="guin">${m.st}일</b>`:'<span class="muted">—</span>'}</td><td class="num ${cls(m.fr)}">${m.fr>=0?'+':''}${m.fr.toFixed(2)}%p</td><td class="num ${cls(m.pc)}">${m.pc>=0?'+':''}${(m.pc*100).toFixed(1)}%</td><td><button type="button" class="ghost flpadd" data-fg-add="${x.code}|${esc(x.name)}" title="관심종목에 추가" aria-label="${esc(x.name)} 관심종목에 추가">＋</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">이 기간에는 조건에 맞는 종목이 없습니다. 기간을 바꿔 보세요.</p>'}`}
+$('#btnFg').addEventListener('click',fgScan);
+$('#fgPer').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;fgN=+b.dataset.n;store.set('fgN',fgN);renderFg()});
+$('#fgList').addEventListener('click',e=>{const q=e.target.closest('[data-fg-q]');if(q){query(q.dataset.fgQ).then(()=>{const c=$('#cvMain');if(c)c.closest('section').scrollIntoView({block:'start',behavior:'smooth'})});return}
+  const a=e.target.closest('[data-fg-add]');if(a){const[sym,nm]=a.dataset.fgAdd.split('|');const ok=addWatch({sym,market:'KR',name:nm});saveGroups();renderGroups();toast(ok?`${nm}을(를) 관심종목 '${G().name}'에 추가했습니다.`:'이미 이 관심종목 그룹에 있습니다.')}});
+renderFg();
 /* 깃허브 자동 전송 연결 도우미 (2026-11-20 대표님 요청): 버튼으로 이름·값을 복사 → 깃허브 비밀 값 화면에 붙여넣기 */
 const GH_REPO='pioneer915/papa-lounge';
 async function ghClip(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
