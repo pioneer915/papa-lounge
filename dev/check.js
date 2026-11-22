@@ -950,6 +950,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const tab = await page.$('#scanTabs [data-g="fg"]'); await tab.scrollIntoViewIfNeeded(); await tab.click(); await page.click('#btnFg'); await page.waitForFunction(() => document.querySelector('#fgList .gusum'), null, { timeout: 8000 }).catch(() => {});
     const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('#fgList tbody tr')]; const pw = rows.map(t => parseFloat(t.children[2].textContent)); return { n: rows.length, demo: /예시 데이터/.test(document.querySelector('#fgList').textContent), sorted: pw.every((v, i) => i === 0 || v <= pw[i - 1] || isNaN(v)), f: rows.every(t => /^\+/.test(t.children[3].textContent)), p: rows.every(t => /^−/.test(t.children[4].textContent)), sum: (document.querySelector('#fgList .gusum') || {}).textContent || '' }; });
     if (!r.n || !r.demo || !r.sorted || !r.f || !r.p || !/\/ 100개/.test(r.sum)) return '스캐너 결과 이상 ' + JSON.stringify(r);
+    await page.fill('#fgNIn', '180'); await page.click('#fgNGo'); await page.waitForTimeout(80); const s180 = await page.textContent('#fgList .gusum');
+    if (!/최근 180거래일/.test(s180)) return '직접 입력 기간 이상 ' + s180;
     await page.click('#fgPer [data-n="60"]'); const s60 = await page.textContent('#fgList .gusum'); await page.click('#fgPer [data-n="20"]'); await page.click('#scanTabs [data-g="sc"]'); await page.evaluate(() => scrollTo(0, 0));
     return /최근 60거래일/.test(s60) ? true : '기간 바꾸기 이상 ' + s60;
   });
