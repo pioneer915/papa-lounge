@@ -997,7 +997,12 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (r2.rows < 5 || !r2.tx || !r2.dt) return '펠로시 탭 이상 ' + JSON.stringify(r2);
     await page.click('#guTabs [data-gu="all"]'); await page.waitForTimeout(120);
     const r3 = await page.evaluate(() => { const B = document.querySelector('#guBody'); return { h3: B.querySelectorAll('h3.guh3').length, rows: B.querySelectorAll('.gutable tbody tr').length, who: B.querySelectorAll('.guwho').length, n: /자료 10\/10명/.test(B.textContent), dots: B.querySelectorAll('.gun').length }; });
-    if (r3.h3 !== 4 || r3.rows < 10 || r3.who < 20 || !r3.n || r3.dots < 5) return '공통 통계 탭 이상 ' + JSON.stringify(r3);
+    if (r3.h3 !== 5 || r3.rows < 10 || r3.who < 20 || !r3.n || r3.dots < 5) return '공통 통계 탭 이상 ' + JSON.stringify(r3);
+    const bb = await page.evaluate(() => ({ cards: document.querySelectorAll('#guBody .gububc').length, dots: document.querySelectorAll('#guBody .gububi').length, names: [...document.querySelectorAll('#guBody .gububh b')].map(e => e.textContent) }));
+    if (bb.cards < 2 || bb.dots < 5 || !bb.names.some(n => /AI·/.test(n))) return '섹터 버블 이상 ' + JSON.stringify(bb);
+    await page.click('#guTabs [data-gu="brk"]'); await page.waitForTimeout(60);
+    const tp = await page.evaluate(() => { const e = document.querySelector('#guBody .gutopc .flpn'); return e ? getComputedStyle(e).color : ''; });
+    if (!/255, 225, 77/.test(tp)) return '비중 1위 노랑 이상 ' + tp;
     await page.click('#guTabs [data-gu="brk"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(40);
     return eq(await page.$eval('#guPanel', e => e.hidden), true);
   });
