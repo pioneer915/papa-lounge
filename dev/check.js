@@ -960,9 +960,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   await check('🔥 핫이슈 창 · 해외 8·국내 2 · 지수·등락·실적 · 닫기', async () => {
     await page.click('#hotFab'); await page.waitForFunction(() => document.querySelectorAll('#hotBody .hotlist li').length >= 10, null, { timeout: 8000 }).catch(() => {});
-    const r = await page.evaluate(() => { const B = document.querySelector('#hotBody'), L = [...B.querySelectorAll('.hotlist')]; return { us: L[0] ? L[0].children.length : 0, kr: L[1] ? L[1].children.length : 0, idx: B.querySelectorAll('.hotidx span').length, chips: B.querySelectorAll('.hotchip').length, demo: /예시 데이터/.test(B.textContent), n: /보도 \d+곳/.test(B.textContent) }; });
+    const r = await page.evaluate(() => { const B = document.querySelector('#hotBody'), L = [...B.querySelectorAll('.hotlist:not(.hotstk)')]; return { stk: B.querySelectorAll('.hotstk li').length, us: L[0] ? L[0].children.length : 0, kr: L[1] ? L[1].children.length : 0, idx: B.querySelectorAll('.hotidx span').length, chips: B.querySelectorAll('.hotchip').length, demo: /예시 데이터/.test(B.textContent), n: /보도 \d+곳/.test(B.textContent) }; });
     await page.click('#hotClose');
-    if (r.us !== 8 || r.kr !== 2 || r.idx !== 5 || r.chips < 6 || !r.demo || !r.n) return '핫이슈 창 이상 ' + JSON.stringify(r);
+    if (r.stk !== 3 || r.us !== 8 || r.kr !== 2 || r.idx !== 5 || r.chips < 6 || !r.demo || !r.n) return '핫이슈 창 이상 ' + JSON.stringify(r);
     const fs2 = require('fs'), wf = fs2.readFileSync(require('path').resolve(__dirname, '../.github/workflows/hot-issues.yml'), 'utf8'), tl = fs2.readFileSync(require('path').resolve(__dirname, '../tools/hot_issues.js'), 'utf8');
     if (!/30 22 \* \* 0-4/.test(wf) || !/0 7 \* \* 1-5/.test(wf) || !/TELEGRAM_BOT_TOKEN/.test(wf) || !/function hotPick/.test(tl)) return '깃허브 자동 실행 파일 이상';
     return true;

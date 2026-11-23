@@ -37,7 +37,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab.hot-fab{bottom:calc(256px + env(safe-area-inset-bottom,0px))}
 .fgtable td,.fgtable th{padding:3px 5px} .fgtable .up{color:var(--up)} .fgtable .down{color:var(--down)}
 .hotidx{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:4px} .hotidx b{font-family:var(--f-mono)} .hotidx .up,.hotchip .up{color:var(--up)} .hotidx .down,.hotchip .down{color:var(--down)}
-.hotlist{list-style:none;margin:0;padding:0;display:grid;gap:2px} .hotlist li{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-bottom:1px solid var(--line)} .hotlist li.hotmine{background:rgba(57,255,136,.07)} .hotno{min-width:1.6em;text-align:center;font-family:var(--f-mono);font-weight:700;color:var(--neon-buy)}
+.hotstk li{background:rgba(255,225,77,.05)} .hotlist{list-style:none;margin:0;padding:0;display:grid;gap:2px} .hotlist li{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-bottom:1px solid var(--line)} .hotlist li.hotmine{background:rgba(57,255,136,.07)} .hotno{min-width:1.6em;text-align:center;font-family:var(--f-mono);font-weight:700;color:var(--neon-buy)}
 .hotlist a{color:var(--ink);text-decoration:none;font-size:13.5px;line-height:1.4} .hotlist a:hover{color:var(--neon-buy);text-decoration:underline} .hotlist small{display:block;font-size:11.5px} .hotn{color:var(--neon-yellow)} .hotstar{color:var(--neon-buy)}
 .hotrow{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 4px} .hotchip{padding:1px 8px;margin:2px 4px 0 0;font-size:12px;font-family:var(--f-mono);border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);cursor:pointer} .hotchip:hover{border-color:var(--neon-buy)} .calc-fab{touch-action:none} .calc-fab.fabdrag{opacity:.85;cursor:grabbing}
 .rkcnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;font-size:11.5px;text-align:center;color:#03140a;background:var(--neon-buy)} .rkcnt.l1{background:var(--neon-yellow)} .rkcnt.l2{background:var(--neon-red);color:#fff}
@@ -1407,7 +1407,7 @@ async function query(q,pre){
     if(!c.live&&!info.known){if(!had)delete cache[info.sym];qMsg(`'${info.from||String(q).trim()}'${info.from?` (→ ${info.sym})`:''} — 종목이 없어 검색이 안 됨`,true);return}
     qMsg(info.from?`'${info.from}' → ${info.sym} (${info.name})로 바꿔 조회했어요`:'');
     if(!cur||cur.sym!==info.sym){meas=[];panBars={};for(const k in subFix)delete subFix[k]}
-    cur=info;curA=analyze(c.bars);store.set('last',info.sym);addRecent(info);
+    cur=info;curA=analyze(c.bars);store.set('last',info.sym);addRecent(info);if(typeof renderHot==='function')setTimeout(renderHot,0);
     $('#q').value=info.name===info.sym?info.sym:info.name;
     if(pxMode==='raw'){const r=await loadSplits(info);if(!r.ok){pxMode='adj';store.set('pxMode','adj');document.querySelectorAll('#pxTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.px==='adj'))}}
     $('#pxNote').textContent=pxNoteText();
@@ -3195,7 +3195,7 @@ function hotParse(xml) {
   return out;
 }
 function hotToks(t) { return new Set(t.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/[^0-9A-Za-z가-힣%.]+/g, ' ').split(' ').map(w => w.replace(/(까지|에도|부터|서도|에서|으로|은|는|이|가|을|를|의|에|로|과|와|도|만)$/, '')).filter(w => w.length >= 2 && !HOT_STOP.has(w))); }
-function hotCluster(items) {
+function hotCluster(items, gen) {
   const cl = [];
   for (const it of items) {
     const tk = hotToks(it.t); let best = null, bs = 0;
@@ -3205,7 +3205,7 @@ function hotCluster(items) {
   }
   /* 2단계: 같은 핵심 단어(기사 3건 이상에 나오고 일반 시장 용어가 아닌 단어, 예: 회사 이름)를 가진 묶음은 한 이슈로 합침 */
   const df = new Map(); for (const it of items) for (const w of hotToks(it.t)) df.set(w, (df.get(w) || 0) + 1);
-  const key = c => { let b = null, bn = 0; for (const [w, n] of c.all) { const d = df.get(w) || 0; if (d >= 3 && !HOT_GEN.has(w) && !/^[0-9.%]+$/.test(w) && n / c.items.length >= .5 && d > bn) { b = w; bn = d; } } return b; };
+  const key = c => { let b = null, bn = 0; for (const [w, n] of c.all) { const d = df.get(w) || 0; if (d >= 3 && !HOT_GEN.has(w) && !(gen && gen.has(w)) && !/^[0-9.%]+$/.test(w) && n / c.items.length >= .5 && d > bn) { b = w; bn = d; } } return b; };
   const merged = [], byKey = new Map();
   for (const c of cl.sort((a, b) => b.srcs.size - a.srcs.size)) { const k = key(c); if (k && byKey.has(k)) { const m = byKey.get(k); m.items.push(...c.items); for (const s2 of c.srcs) m.srcs.add(s2); } else { const m = { items: [...c.items], srcs: new Set(c.srcs), lead: c.items[0], k }; merged.push(m); if (k) byKey.set(k, m); } }
   /* 대표 제목 = 묶음 안에서 가장 많이 나온 단어를 가장 많이 담은 기사 (홍보성 한 건이 대표가 되지 않게) */
@@ -3214,7 +3214,7 @@ function hotCluster(items) {
 }
 function hotPick(items, k, opt = {}) {
   const now = Date.now(), fresh = items.filter(x => !x.ts || now - x.ts < 30 * 3600e3).filter(x => !opt.exclude || !opt.exclude.test(x.t)).filter(x => !opt.include || opt.include.test(x.t));
-  return hotCluster(fresh).sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, k);
+  return hotCluster(fresh, opt.gen).sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, k);
 }
 let hotData=null,hotBusy=false;
 const hotGnews=q=>`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=ko&gl=KR&ceid=KR:ko`;
@@ -3230,17 +3230,27 @@ async function loadHot(force){if(hotBusy)return;if(!force&&hotData&&Date.now()-h
     hotData={at:Date.now(),us,kr,idx,up:await mv('day_gainers'),dn:await mv('day_losers'),er}}
   catch(e){hotData={err:e.message||String(e),at:Date.now()}}finally{hotBusy=false;renderHot()}}
 function hotMine(){const L=[];try{for(const g of groups||[])for(const w of g.items||[])L.push(w);for(const pt of (S&&S.ports)||[])for(const h of pt.holdings||[])L.push(h)}catch(e){}return L.map(w=>[String(w.sym||'').toUpperCase(),String(w.name||'').replace(/\s*(Inc\.?|Corp\.?|Corporation|ETF|Trust|Fund)\b.*$/i,'').trim()]).filter(x=>x[0])}
-function renderHot(){const P=$('#hotPanel');if(!P||P.hidden)return;const B=$('#hotBody'),d=hotData;
+/* 조회 종목 소식 3 (2026-11-23 대표님 요청): 지금 조회 중인 종목 이름으로 구글 뉴스(최근 3일) → 같은 사건 보도 수 순 3개 · 미국 종목은 한국어 기사가 부족하면 영어 기사로 채움 · 30분 보관 */
+const hotStk={};
+function hotStkName(info){let n=String(info.name||info.sym||'').replace(/\s*\(.*?\)\s*/g,' ').replace(/,?\s*(Inc\.?|Corp\.?|Corporation|Company|Co\.|Ltd\.?|plc|Holdings?|Incorporated|Class [A-C]|Common Stock|N\.V\.|S\.A\.)\b.*$/i,'').replace(/(우|우B|\(전환\))$/,'').trim();return n||info.sym}
+async function loadHotStk(info){const k=info.sym;if(hotStk[k]&&(hotStk[k].busy||Date.now()-hotStk[k].at<30*60e3))return;hotStk[k]={busy:1,at:Date.now(),L:[]};
+  try{if(!PROXY){const now=Date.now();hotStk[k]={at:now,L:[{t:`예시) ${hotStkName(info)}, 신제품 기대감에 거래량 급증`,src:'예시뉴스',n:6,link:'#',ts:now-2*3600e3},{t:`예시) 증권가 "${hotStkName(info)} 목표주가 상향"`,src:'예시경제',n:4,link:'#',ts:now-6*3600e3},{t:`예시) ${hotStkName(info)} 외국인 순매수 이어져`,src:'예시일보',n:2,link:'#',ts:now-20*3600e3}]};return}
+    const nm=hotStkName(info),gen=new Set([...hotToks(nm),String(info.sym).toUpperCase(),nm]),KW='(주가 OR 실적 OR 목표가 OR 매수 OR 매도 OR 외국인 OR 공시 OR 투자 OR 증권 OR 급등 OR 급락)',q=info.market==='KR'?`"${nm}" ${KW} when:3d`:`("${nm}" OR ${info.sym}) ${KW} when:3d`;let L=hotPick(hotParse(await fetchRaw(hotGnews(q),15000)).filter(x=>x.t.includes(nm)||x.t.toUpperCase().includes(String(info.sym).toUpperCase())),3,{gen});
+    if(L.length<3&&info.market==='KR'){try{const more=hotPick(hotParse(await fetchRaw(hotGnews(`"${nm}" when:3d`),15000)).filter(x=>x.t.includes(nm)&&!L.some(y=>y.t===x.t)),3-L.length,{gen});L=L.concat(more)}catch(e){}} /* 주가 관련 기사가 3개가 안 되면 일반 기사로 채움 */
+    if(L.length<3&&info.market!=='KR'){try{const en=hotPick(hotParse(await fetchRaw(`https://news.google.com/rss/search?q=${encodeURIComponent(`"${nm}" stock when:3d`)}&hl=en-US&gl=US&ceid=US:en`,15000)),3-L.length,{gen});L=L.concat(en.map(x=>({...x,en:1})))}catch(e){}}
+    hotStk[k]={at:Date.now(),L,nm}}catch(e){hotStk[k]={at:Date.now(),L:[],err:1}}finally{renderHot()}}
+function renderHot(){const P=$('#hotPanel');if(!P||P.hidden)return;if(cur&&(!hotStk[cur.sym]||(!hotStk[cur.sym].busy&&Date.now()-hotStk[cur.sym].at>=30*60e3)))loadHotStk(cur);const B=$('#hotBody'),d=hotData;
   if(!d){B.innerHTML='<p class="muted">오늘의 증시 핫이슈를 모으는 중…</p>';loadHot();return}
   if(d.err){B.innerHTML=`<p class="muted">뉴스를 받지 못했습니다 (${esc(d.err)}). <button type="button" class="ghost" data-hot-re="1">다시 시도</button></p>`;return}
   const mine=hotMine(),star=t=>mine.some(([sy,nm])=>(sy.length>=2&&new RegExp(`(^|[^A-Z])${sy.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}([^A-Z]|$)`).test(t))||(nm.length>=2&&t.includes(nm))),ago=ts=>{if(!ts)return '';const m=Math.round((Date.now()-ts)/60e3);return m<60?m+'분 전':Math.round(m/60)+'시간 전'};
   const li=(x,i)=>`<li${star(x.t)?' class="hotmine"':''}><span class="hotno">${i+1}</span><div><a href="${esc(x.link)}" target="_blank" rel="noopener">${star(x.t)?'<b class="hotstar" title="관심·보유 종목 관련">★</b> ':''}${esc(x.t)}</a><small class="muted">${esc(x.src)}${x.n>1?` · <b class="hotn">보도 ${x.n}곳</b>`:''}${x.ts?' · '+ago(x.ts):''}</small></div></li>`;
   const chip=([sy,v])=>`<button type="button" class="hotchip" data-hot-q="${esc(sy)}" title="${esc(sy)} 시세조회">${esc(sy)} <b class="${v>=0?'up':'down'}">${v>=0?'+':''}${v.toFixed(1)}%</b></button>`;
   B.innerHTML=`${d.demo?'<p class="gudemo" style="margin:0 0 6px">예시 데이터 (실제 뉴스 아님)</p>':''}<div class="hotidx">${(d.idx||[]).map(([nm,v,c])=>`<span>${esc(nm)} <b>${v==null?'—':fmtN(v,2)}</b> <b class="${(c||0)>=0?'up':'down'}">${c==null?'':(c>=0?'+':'')+c.toFixed(2)+'%'}</b></span>`).join('')}</div>
+    ${cur?(()=>{const S2=hotStk[cur.sym]||{busy:1,L:[]};return `<h3 class="guh3">📌 ${esc(cur.name||cur.sym)} 소식 <small class="muted">(조회 종목 · 최근 3일)</small></h3>${S2.busy?'<p class="muted" style="margin:4px 0">불러오는 중…</p>':S2.L.length?`<ol class="hotlist hotstk">${S2.L.map((x,i)=>li(x,i).replace('</a>',x.en?' <small class="muted">(영문)</small></a>':'</a>')).join('')}</ol>`:'<p class="muted" style="margin:4px 0">최근 3일 동안 이 종목 기사가 없습니다.</p>'}`})():''}
     <h3 class="guh3">🌎 해외 ${d.us.length}</h3><ol class="hotlist">${d.us.map(li).join('')||'<li class="muted">기사 없음</li>'}</ol>
     <h3 class="guh3">🇰🇷 국내 ${d.kr.length}</h3><ol class="hotlist">${d.kr.map(li).join('')||'<li class="muted">기사 없음</li>'}</ol>
     <div class="hotrow">${d.up&&d.up.length?`<div><small class="muted">🚀 상승 상위 (시총 20억$↑)</small><div>${d.up.map(chip).join('')}</div></div>`:''}${d.dn&&d.dn.length?`<div><small class="muted">📉 하락 상위</small><div>${d.dn.map(chip).join('')}</div></div>`:''}${d.er&&d.er.length?`<div><small class="muted">📅 오늘 실적 (미국)</small><div>${d.er.map(sy=>`<button type="button" class="hotchip" data-hot-q="${esc(sy)}">${esc(sy)}</button>`).join('')}</div></div>`:''}</div>
-    <ol class="pnote"><li><b>보도 N곳</b> = 같은 사건을 다룬 언론사 수 · 많을수록 위</li><li><b>★</b> = 관심종목·보유종목이 들어간 이슈 · 제목 누르면 기사 · 종목 누르면 시세조회</li><li>PC가 꺼져 있어도 깃허브가 매일 <b>07:30</b>(해외 8·국내 2)·<b>16:00</b>(국내 마감) 텔레그램으로 보냄</li></ol>
+    <ol class="pnote"><li><b>📌 조회 종목 소식</b> = 지금 보고 있는 종목의 최근 3일 기사 중 핵심 3개 · 종목을 바꾸면 따라 바뀜</li><li><b>보도 N곳</b> = 같은 사건을 다룬 언론사 수 · 많을수록 위</li><li><b>★</b> = 관심종목·보유종목이 들어간 이슈 · 제목 누르면 기사 · 종목 누르면 시세조회</li><li>PC가 꺼져 있어도 깃허브가 매일 <b>07:30</b>(해외 8·국내 2)·<b>16:00</b>(국내 마감) 텔레그램으로 보냄</li></ol>
     <p class="muted gusrc">출처: 구글 뉴스(한국어) · 야후 파이낸스 · 나스닥 · 갱신 ${new Date(d.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}${hotBusy?' · 다시 받는 중…':''} · 참고용</p>`}
 
 (()=>{const P=$('#hotPanel'),fab=$('#hotFab');if(!P)return;const W=store.get('hotWin',{open:false,x:null,y:null,w:720,h:680});

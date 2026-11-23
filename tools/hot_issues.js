@@ -28,7 +28,7 @@ function hotParse(xml) {
   return out;
 }
 function hotToks(t) { return new Set(t.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/[^0-9A-Za-z가-힣%.]+/g, ' ').split(' ').map(w => w.replace(/(까지|에도|부터|서도|에서|으로|은|는|이|가|을|를|의|에|로|과|와|도|만)$/, '')).filter(w => w.length >= 2 && !HOT_STOP.has(w))); }
-function hotCluster(items) {
+function hotCluster(items, gen) {
   const cl = [];
   for (const it of items) {
     const tk = hotToks(it.t); let best = null, bs = 0;
@@ -38,7 +38,7 @@ function hotCluster(items) {
   }
   /* 2단계: 같은 핵심 단어(기사 3건 이상에 나오고 일반 시장 용어가 아닌 단어, 예: 회사 이름)를 가진 묶음은 한 이슈로 합침 */
   const df = new Map(); for (const it of items) for (const w of hotToks(it.t)) df.set(w, (df.get(w) || 0) + 1);
-  const key = c => { let b = null, bn = 0; for (const [w, n] of c.all) { const d = df.get(w) || 0; if (d >= 3 && !HOT_GEN.has(w) && !/^[0-9.%]+$/.test(w) && n / c.items.length >= .5 && d > bn) { b = w; bn = d; } } return b; };
+  const key = c => { let b = null, bn = 0; for (const [w, n] of c.all) { const d = df.get(w) || 0; if (d >= 3 && !HOT_GEN.has(w) && !(gen && gen.has(w)) && !/^[0-9.%]+$/.test(w) && n / c.items.length >= .5 && d > bn) { b = w; bn = d; } } return b; };
   const merged = [], byKey = new Map();
   for (const c of cl.sort((a, b) => b.srcs.size - a.srcs.size)) { const k = key(c); if (k && byKey.has(k)) { const m = byKey.get(k); m.items.push(...c.items); for (const s2 of c.srcs) m.srcs.add(s2); } else { const m = { items: [...c.items], srcs: new Set(c.srcs), lead: c.items[0], k }; merged.push(m); if (k) byKey.set(k, m); } }
   /* 대표 제목 = 묶음 안에서 가장 많이 나온 단어를 가장 많이 담은 기사 (홍보성 한 건이 대표가 되지 않게) */
@@ -47,7 +47,7 @@ function hotCluster(items) {
 }
 function hotPick(items, k, opt = {}) {
   const now = Date.now(), fresh = items.filter(x => !x.ts || now - x.ts < 30 * 3600e3).filter(x => !opt.exclude || !opt.exclude.test(x.t)).filter(x => !opt.include || opt.include.test(x.t));
-  return hotCluster(fresh).sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, k);
+  return hotCluster(fresh, opt.gen).sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, k);
 }
 /* ---- 여기까지 ---- */
 
