@@ -257,10 +257,10 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (await vis() !== 'MACD+,RSI+,CCI+,TREND+,SUP+') return '처음에 5개가 다 안 보임: ' + await vis();
     await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); if (await vis() !== 'MACD+,RSI-,CCI+,TREND+,SUP+' || await page.$eval('#subTabs [data-sub="RSI"]', e => e.getAttribute('aria-pressed')) !== 'false') return '눌러도 안 숨겨짐';
     await page.click('#subTabs [data-sub="RSI"]'); await page.waitForTimeout(60); if (await vis() !== 'MACD+,RSI+,CCI+,TREND+,SUP+') return '다시 눌러도 안 보임';
-    await page.waitForTimeout(150); const sp = await page.evaluate(() => { const c = document.querySelector('.subbox[data-s="SUP"] .cvs'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let y = 0, cy = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] < 120 && d[i + 1] > 150 && d[i + 2] < 160 && d[i + 1] > d[i] + 60) y++; if (d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245) cy++; } return [y, cy]; });
-    if (!(sp[0] > 50 && sp[1] > 50)) return '수급 막대(그린)·점수 선(흰색)이 안 보임 ' + sp;
-    const sv = await page.evaluate(() => { const b = document.querySelector('.subbox[data-s="SUP"]'); return b._sup ? [b._sup.score.filter(v => v != null).length, b._sup.C.now.score, b._sup.C.bt.upN] : null; });
-    return sv && sv[0] > 20 && sv[1] >= -100 && sv[1] <= 100 ? true : '수급 점수 계산 이상 ' + JSON.stringify(sv);
+    await page.waitForTimeout(150); const sp = await page.evaluate(() => { const c = document.querySelector('.subbox[data-s="SUP"] .cvs'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let y = 0, cy = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] < 90 && d[i + 1] > 230 && d[i + 2] > 110 && d[i + 2] < 170) y++; if (d[i] > 240 && d[i + 1] > 210 && d[i + 2] < 110) cy++; } return [y, cy]; });
+    if (!(sp[0] > 50 && sp[1] > 50)) return '외국인(그린)·개인(노랑) 보유 비중 선이 안 보임 ' + sp;
+    const sv = await page.evaluate(() => { const b = document.querySelector('.subbox[data-s="SUP"]'); if (!b._sup) return null; const C = b._sup.C, n = C.buy.length - 1; return [b._sup.fD.filter(v => v != null).length, b._sup.pD.filter(v => v != null).length, C.buy[n]]; });
+    return sv && sv[0] > 20 && sv[1] > 20 && sv[2] >= 0 && sv[2] <= 100 ? true : '보유 비중·매수 점수 계산 이상 ' + JSON.stringify(sv);
   });
 
   // 6-10. 향후 예상 경로 (곡선추세 연장 + 완만화, 보이는 기간의 20%, 범례로 켜고 끄기)
