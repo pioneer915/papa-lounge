@@ -265,6 +265,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
 /* 대표님 결정 2026-11-12: 텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
 section[data-sec="tg"] h2,#fgPop h2{color:#fff}
+.tfy{color:var(--neon-yellow)} .tabs button[aria-pressed="true"]:has(.tfy){background:var(--neon-yellow);color:#1a1500} .tabs button[aria-pressed="true"] .tfy{color:#1a1500}
 .colhide{display:none!important} .stbody{display:contents} .stbody[hidden]{display:none} [data-coltitle]{cursor:pointer;user-select:none} [data-coltitle]::after{content:' ▾';font-size:.75em;opacity:.75} [data-coltitle].colclosed::after{content:' ▸'} .cklab{cursor:pointer;user-select:none} .cklab::after{content:' ▾';font-size:.8em;opacity:.75} .cklab.colclosed::after{content:' ▸'}
 .ghconn{border:1.5px solid var(--neon-buy);border-radius:8px;padding:10px 12px;display:grid;gap:6px} .ghct{color:var(--neon-buy);font-size:13.5px} .ghsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px} .ghsteps button{padding:2px 9px;font-size:12.5px} .ghsteps button.ghdone::after{content:' ✓';color:var(--neon-buy)}
 section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 매매·예상 경로 백테스트 제목 네온 노랑 (2026-11-12 결정) */
@@ -3327,6 +3328,10 @@ $('#fgNGo').addEventListener('click',()=>fgSetN($('#fgNIn').value));$('#fgNIn').
 $('#fgList').addEventListener('click',e=>{const q=e.target.closest('[data-fg-q]');if(q){query(q.dataset.fgQ).then(()=>{const c=$('#cvMain');if(c)c.closest('section').scrollIntoView({block:'start',behavior:'smooth'})});return}
   const a=e.target.closest('[data-fg-add]');if(a){const[sym,nm]=a.dataset.fgAdd.split('|');const ok=addWatch({sym,market:'KR',name:nm});saveGroups();renderGroups();toast(ok?`${nm}을(를) 관심종목 '${G().name}'에 추가했습니다.`:'이미 이 관심종목 그룹에 있습니다.')}});
 renderFg();
+/* 백테스트 패널의 '일봉·주봉·월봉' 글자는 네온 옐로 (2026-11-23 대표님 요청, 번짐 없음) · 다시 그려져도 자동으로 칠함 */
+function tfYellow(root){const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/[일주월]봉/.test(n.nodeValue)&&!(n.parentElement&&n.parentElement.closest('.tfy,script,style,canvas,svg'))?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}),L=[];while(W.nextNode())L.push(W.currentNode);
+  for(const n of L){const f=document.createDocumentFragment();n.nodeValue.split(/([일주월]봉)/).forEach(t=>{if(!t)return;if(/^[일주월]봉$/.test(t)){const sp=document.createElement('span');sp.className='tfy';sp.textContent=t;f.appendChild(sp)}else f.appendChild(document.createTextNode(t))});n.replaceWith(f)}}
+(()=>{const sec=document.querySelector('section[data-sec="bk"]');if(!sec)return;let busy=false;const mo=new MutationObserver(()=>{if(busy)return;busy=true;requestAnimationFrame(()=>{mo.disconnect();tfYellow(sec);mo.observe(sec,{childList:true,subtree:true,characterData:true});busy=false})});tfYellow(sec);mo.observe(sec,{childList:true,subtree:true,characterData:true})})();
 /* 깃허브 자동 전송 연결 도우미 (2026-11-20 대표님 요청): 버튼으로 이름·값을 복사 → 깃허브 비밀 값 화면에 붙여넣기 */
 const GH_REPO='pioneer915/papa-lounge';
 async function ghClip(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}

@@ -958,6 +958,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return /최근 60거래일/.test(s60) ? true : '기간 바꾸기 이상 ' + s60;
   });
 
+  await check('백테스트 일봉·주봉·월봉 글자 네온 옐로', async () => {
+    await page.click('section[data-sec="bk"] .gtabs [data-g="bb"]').catch(() => {}); await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const sec = document.querySelector('section[data-sec="bk"]'), T = [...sec.querySelectorAll('.tfy')].filter(e => e.offsetParent); const left = []; const W = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT); while (W.nextNode()) { const n = W.currentNode; if (/[일주월]봉/.test(n.nodeValue) && !n.parentElement.closest('.tfy') && n.parentElement.offsetParent) left.push(n.nodeValue.slice(0, 20)); } return { n: T.length, col: T[0] ? getComputedStyle(T.find(e => !e.closest('[aria-pressed="true"]')) || T[0]).color : '', left }; });
+    await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]').catch(() => {});
+    return r.n >= 3 && /255, 225, 77/.test(r.col) && !r.left.length ? true : '네온 옐로 이상 ' + JSON.stringify(r);
+  });
+
   await check('🔥 핫이슈 창 · 해외 8·국내 2 · 지수·등락·실적 · 닫기', async () => {
     await page.click('#hotFab'); await page.waitForFunction(() => document.querySelectorAll('#hotBody .hotlist li').length >= 10, null, { timeout: 8000 }).catch(() => {});
     const r = await page.evaluate(() => { const B = document.querySelector('#hotBody'), L = [...B.querySelectorAll('.hotlist:not(.hotstk)')]; return { stk: B.querySelectorAll('.hotstk li').length, us: L[0] ? L[0].children.length : 0, kr: L[1] ? L[1].children.length : 0, idx: B.querySelectorAll('.hotidx span').length, chips: B.querySelectorAll('.hotchip').length, demo: /예시 데이터/.test(B.textContent), n: /보도 \d+곳/.test(B.textContent) }; });
