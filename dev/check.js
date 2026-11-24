@@ -48,11 +48,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
 
   // 2. 전략 신호
-  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 14줄 · 매수 첫 줄 500일선)', async () => {
+  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 15줄 · 매수 첫 줄 500일선)', async () => {
     const v = await page.$eval('#verdict', e => e.textContent.trim());
     const n = await page.$$eval('#checks .ckrow', a => a.length), g = await page.$$eval('#checks .ckgrp', a => a.length), c = await page.$$eval('#checks .ckchip', a => a.length);
     const first = await page.$eval('#checks .ckgrp.buy .ckrow .ckt', e => e.textContent);
-    return v && n === 14 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
+    return v && n === 15 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
   });
 
   // 3. 차트 (월·주·일 모두 그려지는지)
@@ -315,7 +315,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (g !== '봉,신호,가격,선,추세,예상·환율,지수') return '묶음: ' + g;
     if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
     if (!document.querySelector('#chartLegend [data-lg="psar"]')) return 'PSAR 범례 없음';
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 25) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 26) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
@@ -963,6 +963,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const r = await page.evaluate(() => { const sec = document.querySelector('section[data-sec="bk"]'), T = [...sec.querySelectorAll('.tfy')].filter(e => e.offsetParent); const left = []; const W = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT); while (W.nextNode()) { const n = W.currentNode; if (/[일주월]봉/.test(n.nodeValue) && !n.parentElement.closest('.tfy') && n.parentElement.offsetParent) left.push(n.nodeValue.slice(0, 20)); } return { n: T.length, col: T[0] ? getComputedStyle(T.find(e => !e.closest('[aria-pressed="true"]')) || T[0]).color : '', left }; });
     await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]').catch(() => {});
     return r.n >= 3 && /255, 225, 77/.test(r.col) && !r.left.length ? true : '네온 옐로 이상 ' + JSON.stringify(r);
+  });
+
+  await check('되돌림 매도 · 범례·세로선·체크리스트·백테스트 줄', async () => {
+    const r = await page.evaluate(() => ({ lg: !!document.querySelector('#chartLegend [data-lg="ret"]'), lines: document.querySelectorAll('#ov .retv').length, ck: [...document.querySelectorAll('#checks .ckrow')].some(e => /되돌림 매도/.test(e.textContent)) }));
+    if (!r.lg || !r.ck) return '범례·체크리스트 이상 ' + JSON.stringify(r);
+    await page.click('#chartLegend [data-lg="ret"]'); await page.waitForTimeout(60); const off = await page.evaluate(() => document.querySelectorAll('#ov .retv').length); await page.click('#chartLegend [data-lg="ret"]');
+    if (r.lines < 1 || off !== 0) return `세로선 이상 (켬 ${r.lines} · 끔 ${off})`;
+    const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('#pbTable tr')].filter(t => /되돌림 매도 ·/.test(t.textContent)).length);
+    await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
+    return rows >= 6 ? true : '백테스트 되돌림 줄 ' + rows;
   });
 
   await check('🔥 핫이슈 창 · 해외 8·국내 2 · 지수·등락·실적 · 닫기', async () => {
