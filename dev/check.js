@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F)=>fcBacktest(I,N,F),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up,sty)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up,sty})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0}};'],
+    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F,v)=>fcBacktest(I,N,F,v),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up,sty)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up,sty})},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0,v2:!!(geo.fc&&geo.fc.v2&&geo.fc.u50.every((u,k)=>u>geo.fc.mid[k]&&u<geo.fc.up[k]&&geo.fc.d50[k]>geo.fc.dn[k])),p:geo.fc?geo.fc.pUp:null,start:geo.fc?geo.fc.start:0,last:geo.I.c[geo.I.c.length-1]}};'],
     ['const rec=Math.round(bt.pos*100)', 'const rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -270,6 +270,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       const f = await page.evaluate(() => __t.fc());
       if (f.len !== Math.max(3, Math.round(f.Nv * .2)) || f.N !== f.Nv + f.F || !f.ok) return `${t}: ${JSON.stringify(f)}`;
       if (f.ratio < .3 || f.ratio > 3) return `${t}: 예상 끝값이 비현실적 (시작 대비 ${f.ratio.toFixed(2)}배)`;
+      if (!f.v2 || !(f.p > 0 && f.p < 1) || Math.abs(f.start / f.last - 1) > .2) return `${t}: 새 예상선(현재가 출발·50/95% 범위·상승 확률) 이상 ${JSON.stringify(f)}`;
     }
     await page.click('#chartLegend [data-lg="fc"]'); await page.waitForTimeout(120);
     const off = await page.evaluate(() => __t.fc()); await page.click('#chartLegend [data-lg="fc"]'); await page.waitForTimeout(120);
@@ -280,19 +281,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   // 6-11. 예상 경로 백테스트: 계산 정확성(꾸준히 오르는 가짜 주가) · 표 3줄 · 설명
   await check('예상 경로 백테스트', async () => {
     const r = await page.evaluate(() => { const b = []; for (let i = 0; i < 400; i++) { const c = 100 * Math.exp(i * .002) * (1 + .01 * Math.sin(i * 1.7)); b.push({ d: '2020-01-01', c }); }
-      const I = { b, c: b.map(x => x.c) }; const up = __t.fcBT(I, 120, 24);
-      const b2 = b.slice(0, 100); const short = __t.fcBT({ b: b2, c: b2.map(x => x.c) }, 120, 24); return { up, short }; });
+      const I = { b, c: b.map(x => x.c) }; const up = __t.fcBT(I, 120, 24), up2 = __t.fcBT(I, 120, 24, 1);
+      const b2 = b.slice(0, 100); const short = __t.fcBT({ b: b2, c: b2.map(x => x.c) }, 120, 24); return { up, up2, short }; });
     if (!r.up.ok || r.up.dir < 95 || r.up.err > 3 || r.up.inb < 90 || r.up.cnt < 40) return '꾸준히 오르는 주가인데 결과 이상: ' + JSON.stringify(r.up);
+    if (!r.up2.ok || r.up2.dir < 95 || r.up2.err > 3 || r.up2.inb < 90) return '새 예상선: 꾸준히 오르는 주가인데 결과 이상: ' + JSON.stringify(r.up2);
     if (r.short.ok) return '이력이 부족한데 결과가 나옴';
     const rows = await page.$$eval('#fbTable tbody tr', a => a.map(e => e.textContent));
-    if (rows.length !== 3) return `표 ${rows.length}줄`;
+    if (rows.length !== 6) return `표 ${rows.length}줄`;
     if (!/방향 적중/.test(await page.$eval('#fbSum', e => e.textContent)) && rows.every(x => !x.includes('이력 부족'))) return '요약 없음';
-    const bl = await page.evaluate(() => [...document.querySelectorAll('#fbTable tbody tr')].filter(tr => tr.children.length > 3).map(tr => { const e = tr.lastElementChild.firstElementChild, v = parseFloat(e.textContent), cs = getComputedStyle(e);
+    const bl = await page.evaluate(() => [...document.querySelectorAll('#fbTable tbody tr:not(.ref)')].filter(tr => tr.children.length > 3).map(tr => { const e = tr.lastElementChild.firstElementChild, v = parseFloat(e.textContent), cs = getComputedStyle(e);
       return [v, cs.animationName, cs.color]; }));
     for (const [v, an, col] of bl) { if (v >= 50 && (an !== 'gniBlink' || col !== 'rgb(57, 255, 136)')) return `신뢰율 ${v}%인데 초록 깜빡임 아님`; if (v < 50 && an === 'gniBlink') return `신뢰율 ${v}%인데 깜빡임`; }
     const one = await page.evaluate(() => { const b = []; for (let i = 0; i < 400; i++) { const c = 100 * Math.exp(i * .002) * (1 + .01 * Math.sin(i * 1.7)); b.push({ d: '2020-01-01', c }); } return __t.fcBT({ b, c: b.map(x => x.c) }, 120, 24).beat; });
     if (!(one >= 50)) return '꾸준히 오르는 주가인데 신뢰율 ' + one;
-    return (await page.$$eval('#fbNote li', a => a.length)) === 3 ? true : '설명 줄 수 이상';
+    return (await page.$$eval('#fbNote li', a => a.length)) === 4 ? true : '설명 줄 수 이상';
   });
 
   // 6-12. 확대·축소(+/−) · 화면 캡처 · 범례 묶음 · 용어
