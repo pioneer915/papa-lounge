@@ -976,11 +976,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return rows >= 6 ? true : '백테스트 되돌림 줄 ' + rows;
   });
 
-  await check('눌림 매수 탭 간단 비교 · 봉·기간 버튼 · 매매 vs 단순 보유 · 자세히 접힘', async () => {
+  await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
-    const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });
+    const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, rule: /지금 비중 \d+%/.test(S.textContent) && /기본 50%/.test(S.textContent) && /보유분 30%/.test(S.textContent), more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });
     const a = await get();
-    if (a.cards.length !== 2 || a.lines !== 2 || a.more || !/더 좋았어요|비슷했어요/.test(a.head) || !a.cards.every(t => /^[+-]\d+\.\d%$/.test(t))) return '간단 비교 이상 ' + JSON.stringify(a);
+    if (a.cards.length !== 2 || a.lines !== 2 || a.more || !a.rule || !/더 좋았어요|비슷했어요/.test(a.head) || !a.cards.every(t => /^[+-]\d+\.\d%$/.test(t))) return '간단 비교 이상 ' + JSON.stringify(a);
     await page.click('#pbTf [data-tf="W"]'); await page.click('#pbYr [data-y="0"]'); await page.waitForTimeout(100); const b = await get();
     await page.click('#pbTf [data-tf="D"]'); await page.click('#pbYr [data-y="5"]');
     await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
