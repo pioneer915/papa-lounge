@@ -976,11 +976,15 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return rows >= 6 ? true : '백테스트 되돌림 줄 ' + rows;
   });
 
-  await check('눌림 → 되돌림 매매 수익률 · 실전·보유·차트 줄', async () => {
+  await check('눌림 매수 탭 간단 비교 · 봉·기간 버튼 · 매매 vs 단순 보유 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
-    const r = await page.evaluate(() => { const T = [...document.querySelectorAll('#pbTable tr')]; return { head: T.filter(t => t.classList.contains('pbtrd')).length, real: T.filter(t => /^실전 \(그날 기준\)/.test(t.textContent)).length, hold: T.filter(t => /^그냥 보유/.test(t.textContent)).length, pct: T.filter(t => t.classList.contains('pbtrm')).every(t => /[+−-]\d+\.\d%/.test(t.textContent) && /\d+번/.test(t.textContent)), sum: document.querySelector('#pbSum').textContent }; });
+    const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });
+    const a = await get();
+    if (a.cards.length !== 2 || a.lines !== 2 || a.more || !/더 좋았어요|비슷했어요/.test(a.head) || !a.cards.every(t => /^[+-]\d+\.\d%$/.test(t))) return '간단 비교 이상 ' + JSON.stringify(a);
+    await page.click('#pbTf [data-tf="W"]'); await page.click('#pbYr [data-y="0"]'); await page.waitForTimeout(100); const b = await get();
+    await page.click('#pbTf [data-tf="D"]'); await page.click('#pbYr [data-y="5"]');
     await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
-    return r.head >= 3 && r.real === r.head && r.hold === r.head && r.pct && /눌림→되돌림 실전/.test(r.sum) ? true : '매매 수익률 이상 ' + JSON.stringify(r);
+    return /주봉/.test(b.tf) && b.yr === '전체' && /주봉 · 전체/.test(b.head) && b.cards.length === 2 ? true : '버튼 전환 이상 ' + JSON.stringify(b);
   });
 
   await check('🔥 핫이슈 창 · 해외 8·국내 2 · 지수·등락·실적 · 닫기', async () => {

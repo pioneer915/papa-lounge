@@ -267,7 +267,7 @@ svg.overlay{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .qmsg{font-size:13px;font-weight:700;color:var(--neon-buy);margin-bottom:8px} .qmsg.bad{color:var(--neon-red)}
 /* 대표님 결정 2026-11-12: 텔레그램 일일 알림·메모·가격 알림·미국 시장 공포·탐욕 제목은 흰색 (번짐 없음) */
 section[data-sec="tg"] h2,#fgPop h2{color:#fff}
-.tfy{color:var(--neon-yellow)} .retp{color:var(--neon-red)} .pbtrm td{border-top:1px solid var(--line)} .ptnow.retnow{background:var(--neon-red);color:#fff;border-color:var(--neon-red)} .tabs button[aria-pressed="true"]:has(.tfy){background:var(--neon-yellow);color:#1a1500} .tabs button[aria-pressed="true"] .tfy{color:#1a1500}
+.tfy{color:var(--neon-yellow)} .retp{color:var(--neon-red)} .pbctl{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px} .pbhead{font-size:15px;margin-bottom:10px} .pbcards{display:grid;grid-template-columns:1fr 1fr;gap:10px} .pbcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px} .pbcard.pbst{border-color:var(--neon-buy)} .pbct{font-weight:700;font-size:13px} .pbst .pbct{color:var(--neon-buy)} .pbbig{font-size:26px;font-weight:800;margin:4px 0;font-variant-numeric:tabular-nums} .pbsub{font-size:12px;color:var(--muted);margin-top:2px} .pbsvg{width:100%;height:180px;display:block;margin-top:12px} .pblg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:4px 0 6px} .pblg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px} .pbmore{margin-top:10px} .pbmore summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:6px} .ptnow.retnow{background:var(--neon-red);color:#fff;border-color:var(--neon-red)} .tabs button[aria-pressed="true"]:has(.tfy){background:var(--neon-yellow);color:#1a1500} .tabs button[aria-pressed="true"] .tfy{color:#1a1500}
 .colhide{display:none!important} .stbody{display:contents} .stbody[hidden]{display:none} [data-coltitle]{cursor:pointer;user-select:none} [data-coltitle]::after{content:' ▾';font-size:.75em;opacity:.75} [data-coltitle].colclosed::after{content:' ▸'} .cklab{cursor:pointer;user-select:none} .cklab::after{content:' ▾';font-size:.8em;opacity:.75} .cklab.colclosed::after{content:' ▸'}
 .ghconn{border:1.5px solid var(--neon-buy);border-radius:8px;padding:10px 12px;display:grid;gap:6px} .ghct{color:var(--neon-buy);font-size:13.5px} .ghsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px} .ghsteps button{padding:2px 9px;font-size:12.5px} .ghsteps button.ghdone::after{content:' ✓';color:var(--neon-buy)}
 section[data-sec="bk"] h2{color:var(--neon-yellow)} /* 전략·곡선추세 띠 매매·예상 경로 백테스트 제목 네온 노랑 (2026-11-12 결정) */
@@ -539,9 +539,13 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         </div>
       </div>
         <div class="gpane" data-pane="pb">
-          <div class="row between"><small class="muted">상승추세 눌림(곡선 상승 + 하방 터치) 매수 · 되돌림(상방 터치·초과) 매도 뒤 성적 · 눌림→되돌림만으로 매매한 수익률 · 그날까지 데이터로 그린 띠</small><small id="pbSum"></small></div>
+          <div class="pbctl"><div class="tabs" id="pbTf" role="group" aria-label="봉"><button type="button" data-tf="D">일봉</button><button type="button" data-tf="W">주봉</button><button type="button" data-tf="M">월봉</button></div><div class="tabs" id="pbYr" role="group" aria-label="기간"><button type="button" data-y="1">1년</button><button type="button" data-y="3">3년</button><button type="button" data-y="5">5년</button><button type="button" data-y="10">10년</button><button type="button" data-y="0">전체</button></div></div>
+          <div id="pbSimple"></div>
+          <details class="pbmore" id="pbMore"><summary>자세히 · 신호별 상승·하락 확률</summary>
+          <div class="row between"><small class="muted">상승추세 눌림(곡선 상승 + 하방 터치) 매수 · 되돌림(상방 터치·초과) 매도 뒤 성적 · 그날까지 데이터로 그린 띠</small><small id="pbSum"></small></div>
           <div class="tablewrap"><table id="pbTable" class="tctable bbtable"></table></div>
           <ol class="pnote"><li><b>차트 세로선</b> = 차트에 그려진 띠·곡선추세 색 기준(곡선 상승 빨강 + 하방 1% 이내·이탈) — 띠를 지금 데이터로 그려서 성적이 실제보다 좋게 나올 수 있음</li><li><b>그날 기준(실전)</b> = 그날까지 데이터로 그린 띠 기준 — 실제 매매에서 그 순간 알 수 있는 신호 · <b>물림</b> = 그 기간 평균 최대 하락</li></ol>
+          </details>
         </div>
         <div class="gpane" data-pane="pt">
           <div class="row between"><small class="muted">일봉 · 연도별 · 그 해 전까지 데이터로 고른 신호로만 매매</small><small id="ptbtSum"></small></div>
@@ -2738,18 +2742,45 @@ function pullStats(I,n,H,tr){const c=I.c,N=c.length,cb={},lo=[],mid=[],hi=[];for
   const st=(fn,all)=>{const ev=[];for(let i=31;i<N;i++)if(fn(i)&&(all||!fn(i-1)))ev.push(i);return{ev,h:H.map(h=>{const rr=[],dd=[];for(const i of ev)if(i+h<N){rr.push(c[i+h]/c[i]-1);let m=0;for(let q=i+1;q<=i+h;q++)m=Math.min(m,c[q]/c[i]-1);dd.push(m)}const k=rr.length;return k?{n:k,win:rr.filter(x=>x>0).length/k*100,avg:rr.reduce((a,x)=>a+x,0)/k*100,dd:dd.reduce((a,x)=>a+x,0)/k*100}:{n:0}})}};
   const P=st(pull);let CH=null;if(tr){const on=i=>{const d=tr.dn[i],v=tr.curve[i];if(d==null||v==null)return false;const u=tr.curve[i-1]!=null?v>=tr.curve[i-1]:tr.curve[i+1]!=null&&tr.curve[i+1]>=v;return u&&c[i]<=d*1.01};CH=st(on)}
   const ret=i=>hi[i]!=null&&c[i]>=hi[i]*(1-RULE.touch),RT=st(ret);let RC=null;if(tr){const on=i=>tr.up[i]!=null&&c[i]>=tr.up[i]*(1-RULE.touch);RC=st(on)}
-  /* 눌림·되돌림만으로 매매 (2026-11-24 대표님 결정): 눌림 신호 종가에 전량 매수 → 되돌림 신호 종가에 전량 매도 → 그 사이 현금 */
-  const yrs=(a,b)=>{const t=(Date.parse(I.b[b].d)-Date.parse(I.b[a].d))/31557600000;return t>0?t:null},
-    sim=(B,S,s0)=>{if(s0==null||s0>=N-2)return null;const Bs=new Set(B),Ss=new Set(S);let pos=false,eq=1,pk=1,mdd=0,en=0,held=0,hp=1,hpk=1,hmdd=0;const tr=[];
-      for(let i=s0+1;i<N;i++){const g=c[i]/c[i-1];if(pos){eq*=g;held++}hp*=g;pk=Math.max(pk,eq);mdd=Math.min(mdd,eq/pk-1);hpk=Math.max(hpk,hp);hmdd=Math.min(hmdd,hp/hpk-1);
-        if(!pos&&Bs.has(i)){pos=true;en=c[i]}else if(pos&&Ss.has(i)){pos=false;tr.push(c[i]/en-1)}}
-      const y=yrs(s0,N-1),cg=v=>y&&y>=1?Math.pow(1+v,1/y)-1:null;
-      return{n:tr.length,ret:eq-1,cagr:cg(eq-1),mdd,win:tr.length?tr.filter(x=>x>0).length/tr.length:null,open:pos?c[N-1]/en-1:null,expo:held/(N-1-s0),from:I.b[s0].d,hold:{ret:hp-1,cagr:cg(hp-1),mdd:hmdd}}};
-  let s0=null;for(let i=31;i<N;i++)if(hi[i]!=null&&lo[i]!=null){s0=i;break}
-  let s1=null;if(tr)for(let i=0;i<N;i++)if(tr.up[i]!=null&&tr.dn[i]!=null){s1=i;break}
-  const TRD={real:sim(P.ev,RT.ev,s0),chart:CH&&RC?sim(CH.ev,RC.ev,s1):null};
-  return{H,lo,trade:TRD,pull:P,chart:CH,touch:st(touch),base:st(()=>true,true),last:(CH||P).ev.slice(-3).map(i=>I.b[i].d),now:CH?CH.ev.includes(N-1):pull(N-1),ret:RT,retChart:RC,retLast:(RC||RT).ev.slice(-3).map(i=>I.b[i].d),retNow:RC?RC.ev.includes(N-1):ret(N-1)}}
-function renderPullBT(){const el=$('#pbTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
+  return{H,lo,pull:P,chart:CH,touch:st(touch),base:st(()=>true,true),last:(CH||P).ev.slice(-3).map(i=>I.b[i].d),now:CH?CH.ev.includes(N-1):pull(N-1),ret:RT,retChart:RC,retLast:(RC||RT).ev.slice(-3).map(i=>I.b[i].d),retNow:RC?RC.ev.includes(N-1):ret(N-1)}}
+/* 눌림 → 되돌림 매매 간단 비교 (2026-11-24 대표님 요청): 봉(일·주·월) + 기간(1·3·5·10년·전체) → 매매 수익률 vs 단순 보유 · 실전 기준(그날까지 데이터로 그린 띠) · 눌림 종가 전량 매수 → 되돌림 종가 전량 매도 → 그 사이 현금 */
+const pbSigC={};
+function pbSignals(I,n,k){const key=cur.sym+'|'+I.c.length+'|'+I.c[I.c.length-1];if(pbSigC[k]&&pbSigC[k].key===key)return pbSigC[k].v;
+  const c=I.c,N=c.length,cb={},lo=[],mid=[],hi=[];for(let i=30;i<N;i++){const z=causalBand(c,i-1,n,c[i],cb);if(z){lo[i]=z.lo;mid[i]=z.mid;hi[i]=z.up}}
+  const pull=i=>lo[i]!=null&&c[i]<=lo[i]*(1+RULE.touch)&&mid[i-1]!=null&&mid[i]>mid[i-1],ret=i=>hi[i]!=null&&c[i]>=hi[i]*(1-RULE.touch),B=new Set(),S=new Set();let s0=null;
+  for(let i=31;i<N;i++){if(s0==null&&hi[i]!=null&&lo[i]!=null)s0=i;if(pull(i)&&!pull(i-1))B.add(i);if(ret(i)&&!ret(i-1))S.add(i)}
+  const v={B,S,s0};pbSigC[k]={key,v};return v}
+function pbRun(I,sig,y){const c=I.c,N=c.length,last=Date.parse(I.b[N-1].d);let s=sig.s0;if(s==null||s>=N-2)return null;let short=false;
+  if(y>0){const t=last-y*31557600000;let q=0;while(q<N&&Date.parse(I.b[q].d)<t)q++;if(q<s)short=true;else s=q}
+  let pos=false,eq=1,pk=1,mdd=0,en=0,held=0,hp=1,hpk=1,hmdd=0,sp=null;const tr=[],E=[1],Hd=[1],spans=[];
+  for(let i=s+1;i<N;i++){const g=c[i]/c[i-1];if(pos){eq*=g;held++}hp*=g;pk=Math.max(pk,eq);mdd=Math.min(mdd,eq/pk-1);hpk=Math.max(hpk,hp);hmdd=Math.min(hmdd,hp/hpk-1);
+    if(!pos&&sig.B.has(i)){pos=true;en=c[i];sp=i}else if(pos&&sig.S.has(i)){pos=false;tr.push(c[i]/en-1);spans.push([sp,i])}E.push(eq);Hd.push(hp)}
+  if(pos)spans.push([sp,N-1]);const yr=(last-Date.parse(I.b[s].d))/31557600000,cg=v=>yr>=1?Math.pow(1+v,1/yr)-1:null;
+  return{s,N,short,from:I.b[s].d,to:I.b[N-1].d,yr,E,Hd,spans,n:tr.length,win:tr.length?tr.filter(x=>x>0).length/tr.length:null,open:pos?c[N-1]/en-1:null,expo:held/(N-1-s),
+    st:{ret:eq-1,cagr:cg(eq-1),mdd},hd:{ret:hp-1,cagr:cg(hp-1),mdd:hmdd}}}
+function renderPbSimple(){const el=$('#pbSimple');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
+  const tf=store.get('pbTf','D'),y=store.get('pbYr',5),NB={D:250,W:156,M:120},LB={D:'일봉',W:'주봉',M:'월봉'};
+  document.querySelectorAll('#pbTf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===tf));document.querySelectorAll('#pbYr button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.y===y));
+  const I=A[tf];if(!I||!I.c||I.c.length<40){el.innerHTML='<p class="muted">이력이 부족해요</p>';return}
+  const r=pbRun(I,pbSignals(I,NB[tf],tf),y);if(!r){el.innerHTML='<p class="muted">이력이 부족해요</p>';return}
+  const p1=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>0?'up':v<0?'down':'muted',d=r.st.ret-r.hd.ret,
+    win=!r.n&&r.open==null?'이 기간 <b>눌림 신호가 없어</b> 계속 현금 · 단순 보유 <b class="'+cl(r.hd.ret)+'">'+p1(r.hd.ret)+'</b>':Math.abs(d)<.005?'<b>비슷했어요</b>':d>0?'<b class="gcl">눌림 → 되돌림 매매</b>가 <b>'+(d*100).toFixed(1)+'%p</b> 더 좋았어요':'<b>단순 보유</b>가 <b>'+(-d*100).toFixed(1)+'%p</b> 더 좋았어요';
+  const card=(nm,x,ex,cls)=>`<div class="pbcard ${cls}"><div class="pbct">${nm}</div><div class="pbbig ${cl(x.ret)}">${p1(x.ret)}</div><div class="pbsub">${x.cagr!=null?'연 '+p1(x.cagr)+' · ':''}최대 낙폭 <span class="${x.mdd<0?'down':'muted'}">${x.mdd<0?p1(x.mdd):'0.0%'}</span></div>${ex}</div>`;
+  /* 그래프: 두 선(매매 네온 그린 · 보유 흰색) + 보유 구간 옅은 띠 · 차이가 크면 로그 눈금 */
+  const W=640,H=180,L=6,Rr=70,T=10,B=22,M=r.E.length,all=r.E.concat(r.Hd),mx=Math.max(...all),mn=Math.min(...all),lg=mx/mn>4,f=v=>lg?Math.log(v):v,a=f(mn),b=f(mx)===a?a+1:f(mx),
+    X=k=>L+(W-L-Rr)*k/Math.max(1,M-1),Y=v=>T+(H-T-B)*(1-(f(v)-a)/(b-a)),pl=arr=>arr.map((v,k)=>X(k).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  let sv=r.spans.map(([u,v])=>`<rect x="${X(u-r.s).toFixed(1)}" y="${T}" width="${Math.max(1,X(v-r.s)-X(u-r.s)).toFixed(1)}" height="${H-T-B}" fill="var(--neon-buy)" opacity=".1"/>`).join('');
+  sv+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(1).toFixed(1)}" y2="${Y(1).toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 3" opacity=".6"/>`;
+  sv+=`<polyline points="${pl(r.Hd)}" fill="none" stroke="#f2f2f2" stroke-width="1.6"/><polyline points="${pl(r.E)}" fill="none" stroke="var(--neon-buy)" stroke-width="2"/>`;
+  const ye=Y(r.E[M-1]),yh=Y(r.Hd[M-1]),gap=Math.abs(ye-yh)<14?(ye<yh?-7:7):0;
+  sv+=`<text x="${W-Rr+4}" y="${(ye+gap+4).toFixed(1)}" fill="var(--neon-buy)" font-size="12" font-weight="700">${p1(r.st.ret)}</text><text x="${W-Rr+4}" y="${(yh-gap+4).toFixed(1)}" fill="#f2f2f2" font-size="12" font-weight="700">${p1(r.hd.ret)}</text>`;
+  sv+=`<text x="${L}" y="${H-6}" fill="var(--muted)" font-size="11">${r.from}</text><text x="${W-Rr}" y="${H-6}" fill="var(--muted)" font-size="11" text-anchor="end">${r.to}</text>`;
+  el.innerHTML=`<div class="pbhead">${LB[tf]} · ${y?y+'년':'전체'} → ${win}</div>
+    <div class="pbcards">${card('눌림 → 되돌림 매매',r.st,(!r.n&&r.open==null?'<div class="pbsub">이 기간 눌림 매수 신호 없음 → 계속 현금</div>':'')+`<div class="pbsub">거래 ${r.n}번${r.win!=null?' · 승률 '+Math.round(r.win*100)+'%':''} · 보유 시간 ${Math.round(r.expo*100)}%</div><div class="pbsub">${r.open!=null?'<b class="gcl">지금 보유 중 '+p1(r.open)+'</b>':'지금 현금'}</div>`,'pbst')}${card('단순 보유',r.hd,'<div class="pbsub">처음에 사서 계속 보유</div>','pbhd')}</div>
+    <svg class="pbsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="매매 vs 보유 자산 변화">${sv}</svg>
+    <div class="pblg"><span><i style="background:var(--neon-buy)"></i>눌림 → 되돌림 매매</span><span><i style="background:#f2f2f2"></i>단순 보유</span><span><i style="background:var(--neon-buy);opacity:.35"></i>보유 구간</span>${lg?'<span class="muted">로그 눈금</span>':''}</div>
+    <ol class="pnote"><li>${r.from} ~ ${r.to}${r.short?' · <b>데이터가 짧아</b> 가능한 처음부터':''}</li><li><b>눌림</b> 종가에 전량 매수 → <b>되돌림</b> 종가에 전량 매도 → 그 사이 현금 · 그날까지 데이터로 그린 띠(실전)</li><li>수수료·세금 제외 · 과거 결과(참고용)</li></ol>`}
+function renderPullBT(){renderPbSimple();const el=$('#pbTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
   const key=cur.sym+'|'+A.D.c.length+'|'+A.D.c[A.D.c.length-1]+'|'+(minI&&minI.sym===cur.sym?minI.n+':'+minI.I.c.length:'');if(key===pbKey)return;pbKey=key;
   const pc=v=>(v>=0?'+':'')+v.toFixed(1)+'%',cell=x=>x.n?`<td class="num">${Math.round(x.win)}% <small class="pbavg">${pc(x.avg)}</small> <small class="muted">물림 ${pc(x.dd)}</small></td>`:'<td class="muted">—</td>';
   const TF=[['D','일봉',250,[5,20,60],'일'],['W','주봉',156,[4,13,26],'주'],['M','월봉',120,[3,6,12],'개월']];const MI=minI&&minI.sym===cur.sym&&minI.I&&minI.I.c.length>260?minI:null;if(MI)TF.push(['N',MI.n+'분봉',200,[1,6,26],'봉']); /* 분봉: 차트에서 분봉을 연 뒤 함께 표시 */let body='',hits=[];
@@ -2760,16 +2791,11 @@ function renderPullBT(){const el=$('#pbTable');if(!el)return;const A=curA;if(!A|
     {const cellS=x=>x.n?`<td class="num"><b class="retp">하락 ${Math.round(100-x.win)}%</b> <small class="pbavg">${pc(x.avg)}</small></td>`:'<td class="muted">—</td>';body+=`<tr class="ref"><td colspan="5"><b class="retp">되돌림 매도</b> <small class="muted">상방 터치·초과 뒤 ${H.map(h=>h+u).join(' · ')} 하락 확률 · 평균 수익률 (낮을수록 팔기 좋았던 자리)</small>${r.retNow?' <b class="ptnow retnow">지금</b>':''}</td></tr>`;
       for(const[nm,x]of[['<b class="retp">되돌림 매도 · 차트 세로선</b>',r.retChart],['되돌림 매도 · 그날 기준(실전)',r.ret]].filter(z=>z[1]))body+=`<tr><td>${nm}</td><td class="num">${x.ev.length}번</td>${x.h.map(cellS).join('')}</tr>`;
       body+=`<tr><td>평소</td><td class="num">—</td>${r.base.h.map(cellS).join('')}</tr>`;if(r.retLast.length)body+=`<tr><td colspan="5" class="muted" style="font-size:11.5px">최근 되돌림 신호: ${r.retLast.join(', ')}</td></tr>`}
-    {const T=r.trade,R0=T.real;if(R0){const p1=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>0?'up':v<0?'down':'muted',rc=x=>`<td class="num"><b class="${cl(x.ret)}">${p1(x.ret)}</b>${x.cagr!=null?` <small class="muted">연 ${p1(x.cagr)}</small>`:''}</td>`;
-      body+=`<tr class="ref pbtrd"><td colspan="5"><b class="tfy">눌림 → 되돌림 매매</b> <small class="muted">눌림 종가에 전량 매수 → 되돌림 종가에 전량 매도 → 그 사이 현금 · ${R0.from}부터 · 수수료·세금 빼지 않음</small></td></tr><tr class="pbtrh"><td></td><td class="num muted">거래</td><td class="num muted">누적 수익</td><td class="num muted">최대 낙폭</td><td class="num muted">승률 · 보유 시간</td></tr>`;
-      const row=(nm,x,hd)=>!x.n&&x.open==null?`<tr${hd?' class="pbtrm"':''}><td>${nm}</td><td class="num">0번</td><td colspan="3" class="muted">이 기간 눌림 매수 신호가 없어 계속 현금 (+0.0%)</td></tr>`:`<tr${hd?' class="pbtrm"':''}><td>${nm}${x.open!=null?`<br><small class="gcl">지금 보유 중 ${p1(x.open)}</small>`:'<br><small class="muted">지금 현금</small>'}</td><td class="num">${x.n}번</td>${rc(x)}<td class="num down">${p1(x.mdd)}</td><td class="num">${x.win!=null?Math.round(x.win*100)+'%':'—'} <small class="muted">· ${Math.round(x.expo*100)}%</small></td></tr>`;
-      body+=row('<b>실전 (그날 기준)</b>',R0,1);body+=`<tr><td>그냥 보유 <small class="muted">같은 기간</small></td><td class="num">—</td>${rc(R0.hold)}<td class="num down">${p1(R0.hold.mdd)}</td><td class="num muted">100%</td></tr>`;
-      if(T.chart)body+=row('차트 세로선',T.chart)+`<tr><td colspan="5" class="muted" style="font-size:11.5px">차트 세로선: ${T.chart.from}부터(보이는 기간) · 지금 그려진 띠라 수익률이 부풀려질 수 있음 · 같은 기간 그냥 보유 ${p1(T.chart.hold.ret)}</td></tr>`;
-      if(k==='D')hits.unshift(`일봉 눌림→되돌림 실전 ${p1(R0.ret)} (보유 ${p1(R0.hold.ret)})`)}}
     const m=(r.chart||r.pull).h[1],b=r.base.h[1];if(m.n>=1)hits.push(`${lb} 눌림 중간 상승 ${Math.round(m.win)}%(평소 ${Math.round(b.win)}%)`)}
   el.innerHTML=`<thead><tr><th>구분</th><th>횟수</th><th>짧게</th><th>중간</th><th>길게</th></tr></thead><tbody>${body}</tbody>`;
   $('#pbSum').textContent=hits.length?hits.join(' · '):'신호가 적어요 (5번 미만)'}
 let ptbtKey='';
+document.addEventListener('click',e=>{const b=e.target.closest('#pbTf button,#pbYr button');if(!b)return;if(b.dataset.tf)store.set('pbTf',b.dataset.tf);else store.set('pbYr',+b.dataset.y);renderPbSimple()});
 function renderPatBT(){const el=$('#ptbtTable');if(!el)return;const A=curA;if(!A||!A.ok||!cur){el.innerHTML='';return}
   const I=A.D,key=cur.sym+'|'+I.c.length+'|'+I.c[I.c.length-1];if(key===ptbtKey)return;ptbtKey=key;
   const r=patTradeBT(I),pc=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>0?'up':v<0?'down':'muted';
