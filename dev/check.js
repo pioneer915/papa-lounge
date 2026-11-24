@@ -48,11 +48,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
 
   // 2. 전략 신호
-  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 15줄 · 매수 첫 줄 500일선)', async () => {
+  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 16줄 · 매수 첫 줄 500일선)', async () => {
     const v = await page.$eval('#verdict', e => e.textContent.trim());
     const n = await page.$$eval('#checks .ckrow', a => a.length), g = await page.$$eval('#checks .ckgrp', a => a.length), c = await page.$$eval('#checks .ckchip', a => a.length);
     const first = await page.$eval('#checks .ckgrp.buy .ckrow .ckt', e => e.textContent);
-    return v && n === 15 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
+    return v && n === 16 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
   });
 
   // 3. 차트 (월·주·일 모두 그려지는지)
@@ -990,6 +990,18 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
     const bad = Object.entries(res).filter(([, r]) => r.cards.length !== 3 || r.lines !== 3 || !r.why || r.more || !/좋았어요|비슷했어요/.test(r.head) || !/주봉/.test(r.w) || !r.cards.every(t => /^[+-]\d+\.\d%$/.test(t)));
     return bad.length ? '간단 비교 이상 ' + JSON.stringify(bad) : true;
+  });
+
+  await check('백테스트 개선 · 낙폭 방어 켬/끔 · 체크리스트 띠 매매 고도화(주봉) 참고 줄', async () => {
+    const ck = await page.evaluate(() => [...document.querySelectorAll('#checks .ckt')].some(e => /^띠 매매 고도화 \(주봉\)/.test(e.textContent)));
+    const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="bb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(300);
+    const nm = () => page.evaluate(() => [...document.querySelectorAll('#sb_bb .pbct')].map(e => e.textContent).join('|'));
+    const a = await nm(); await page.click('[data-sb="bb"] .sbStop'); await page.waitForTimeout(200); const b = await nm();
+    const ck2 = await page.evaluate(() => [...document.querySelectorAll('#checks .ckt')].some(e => /낙폭 방어/.test(e.textContent)));
+    const rule = await page.evaluate(() => /40주선|200일선|10개월선/.test(document.querySelector('#sb_bb').textContent));
+    await page.click('[data-sb="bb"] .sbStop'); await page.waitForTimeout(100);
+    await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
+    return ck && !/방어/.test(a) && /고도화\+낙폭 방어/.test(b) && ck2 && rule ? true : '낙폭 방어·참고 줄 이상 ' + JSON.stringify({ ck, a, b, ck2, rule });
   });
 
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
