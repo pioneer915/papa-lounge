@@ -71,6 +71,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return t.length > 10 ? true : `결과가 비어 있음 "${t}"`;
   });
 
+  await check('전략 백테스트 한눈에 · 안정형/공격형/보유 카드 · 세 선 · 자세히 접힘', async () => {
+    const r = await page.evaluate(() => { const S = document.querySelector('#btSimple'); return { cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), names: [...S.querySelectorAll('.pbct')].map(e => e.textContent).join('|'), lines: S.querySelectorAll('svg polyline').length, head: (S.querySelector('.pbhead') || {}).textContent || '', rec: /지금 권장 비중 \d+%/.test(S.textContent), more: document.querySelector('#btMore').open }; });
+    return r.cards.length === 3 && r.lines === 3 && /안정형 \(사용 중\)\|공격형\|단순 보유/.test(r.names) && /좋았어요|비슷했어요/.test(r.head) && r.rec && !r.more && r.cards.every(t => /^[+-]\d+\.\d%$/.test(t)) ? true : '한눈에 보기 이상 ' + JSON.stringify(r);
+  });
+
   // 5. 추세전환 터치·이탈 통계
   await check('추세전환 터치·이탈 통계 · 표와 요약', async () => {
     const rows = await page.$$eval('#tcTable tbody tr', a => a.length);
@@ -693,7 +698,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       await page.setViewportSize({ width: w, height: 1000 }); await page.waitForTimeout(400);
       const b = await page.evaluate(() => __t.board()); if (b.length !== n) return `${w}px: 기둥 ${b.length}개 (기대 ${n})`;
       const total = b.reduce((a, x) => a + x[0], 0); if (total !== 7) return `${w}px: 패널 ${total}개`;
-      const hs = b.map(x => x[1]), gap = Math.max(...hs) - Math.min(...hs), big = await page.$eval('section[data-sec="bk"]', e => e.offsetHeight);
+      const hs = b.map(x => x[1]), gap = Math.max(...hs) - Math.min(...hs), big = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#board .bcol > section')].map(e => e.offsetHeight))); /* 가장 큰 패널 (백테스트가 한눈에 보기로 줄어 다른 패널이 더 클 수 있음) */
       if (n > 1 && gap > big + 20) return `${w}px: 기둥 높이 차 ${Math.round(gap)}px (가장 큰 패널 ${big}px보다 큼)`;
       res.push(`${w}:${Math.round(gap)}`);
     }

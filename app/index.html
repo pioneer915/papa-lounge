@@ -521,13 +521,14 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         <div class="gbody" data-body="bk">
         <div class="tabs gtabs" id="bkTabs" role="group" aria-label="백테스트 종류"><button type="button" data-g="bt">전략</button><button type="button" data-g="bb">곡선추세 띠 매매</button><button type="button" data-g="fb">예상 경로</button><button type="button" data-g="pt">패턴분석</button><button type="button" data-g="pb">눌림 매수</button></div>
         <div class="gpane" data-pane="bt">
-        <div class="row between"><div class="row"><div class="tabs" id="btTabs" role="group" aria-label="백테스트 기간"><button type="button" data-p="1">최근 1년</button><button type="button" data-p="3">3년</button><button type="button" data-p="5">5년</button><button type="button" data-p="0" aria-pressed="true">전체</button></div><small class="muted" id="btRange"></small></div></div>
+        <div class="row between"><div class="row"><div class="tabs" id="btTabs" role="group" aria-label="백테스트 기간"><button type="button" data-p="1">1년</button><button type="button" data-p="3">3년</button><button type="button" data-p="5">5년</button><button type="button" data-p="10">10년</button><button type="button" data-p="0" aria-pressed="true">전체</button></div><small class="muted" id="btRange"></small></div></div>
+        <div id="btSimple" class="sbview"></div>
+        <details class="pbmore" id="btMore"><summary>자세히 · 전체 숫자·방식 비교·최근 매매</summary>
         <div class="muted" id="btSummary" hidden style="font-size:13px"></div>
         <div class="totals" id="btStats" data-body="bt"></div>
-        <div class="chartbox" data-body="bt"><canvas id="cvBt" style="height:180px"></canvas></div>
-        <div class="legend" data-body="bt"><span><i style="background:var(--neon-buy)"></i>전략 (권장 비중대로 매매)</span><span><i style="background:var(--muted)"></i>단순 보유</span></div>
         <div class="tablewrap" data-body="bt"><table id="btLog"></table></div>
         <div id="btNote" data-body="bt"></div>
+        </details>
       </div>
         <div class="gpane" data-pane="bb">
           <div class="pbctl" data-sb="bb"><div class="tabs sbTf" role="group" aria-label="봉"><button type="button" data-tf="D">일봉</button><button type="button" data-tf="W">주봉</button><button type="button" data-tf="M">월봉</button></div><div class="tabs sbYr" role="group" aria-label="기간"><button type="button" data-y="1">1년</button><button type="button" data-y="3">3년</button><button type="button" data-y="5">5년</button><button type="button" data-y="10">10년</button><button type="button" data-y="0">전체</button></div><div class="tabs"><button type="button" class="sbStop" aria-pressed="false" title="고도화에 낙폭 방어: 종가가 200일선(주봉 40주선·월봉 10개월선) −5% 아래면 전량 매도 · 선 위 회복 + 곡선 상승 때 재매수">낙폭 방어</button></div></div><div id="sb_bb" class="sbview"></div>
@@ -2334,7 +2335,7 @@ function renderBacktest(){
   for(const k of ['bb','fb','pt'])if(!document.querySelector(`.gpane[data-pane="${k}"]`).hidden)renderSB(k);
   document.querySelectorAll('#btTabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===btPeriod));
   const A=curA,bt=A&&A.ok?btFor(A,btPeriod,true):null,btCarry=A&&A.ok&&btPeriod?btFor(A,btPeriod,false):null;
-  if(!bt||!bt.ok){$('#btStats').innerHTML='<div><span>백테스트</span><b class="muted" style="font-size:14px">이력 부족</b></div>';$('#btLog').innerHTML='';$('#btRange').textContent='';$('#btNote').innerHTML='';setupCanvas($('#cvBt')).x.clearRect(0,0,9999,9999);return}
+  if(!bt||!bt.ok){$('#btStats').innerHTML='<div><span>백테스트</span><b class="muted" style="font-size:14px">이력 부족</b></div>';$('#btLog').innerHTML='';$('#btRange').textContent='';$('#btNote').innerHTML='';$('#btSimple').innerHTML='<p class="muted">이력이 부족해요</p>';return}
   const P=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
   $('#btRange').textContent=`${bt.from} ~ ${bt.to} · ${bt.yrs.toFixed(1)}년`;
   $('#btStats').innerHTML=`<div><span>전략 누적 수익</span><b class="${cls(bt.eq-1)}">${P(bt.eq-1)}</b></div><div><span>전략 연평균 (CAGR)</span><b class="${cls(bt.cagr)}">${P(bt.cagr)}</b></div><div><span>전략 최대 낙폭</span><b class="down">${P(-bt.mdd)}</b></div>
@@ -2346,14 +2347,30 @@ function renderBacktest(){
   const recent=bt.log.filter(l=>l.d>=bt.from).slice(-8).reverse();
   $('#btLog').innerHTML=`<thead><tr><th>날짜</th><th style="text-align:left">행동</th><th>가격</th><th>비중</th></tr></thead><tbody>${recent.map(l=>`<tr><td class="num">${l.d}</td><td style="text-align:left">${esc(l.act||'')}</td><td class="num">${fmtPx(l.px,cur.market)}</td><td class="num ${l.to>l.from?'up':l.to<l.from?'down':''}">${Math.round(l.from*100)}% → ${Math.round(l.to*100)}%</td></tr>`).join('')||'<tr><td colspan="4" class="muted">기간 중 매매가 없습니다.</td></tr>'}</tbody>`;
   $('#btNote').innerHTML=`<ol class="pnote"><li>목표 한도 안에서 <b>권장 비중</b>만큼 보유했다고 가정</li><li><b>수수료 0.1%</b> 반영 · 세금·슬리피지·환율 미반영</li></ol>`;
-  // equity curves (log scale)
-  const{x,w,h}=setupCanvas($('#cvBt'));x.clearRect(0,0,w,h);const L=6,R=56,T=8,B=20,pw=w-L-R,ph=h-T-B,cv=bt.curve,n=cv.length;
-  let lo=Infinity,hi=-Infinity;for(const p of cv){lo=Math.min(lo,p.eq,p.bh);hi=Math.max(hi,p.eq,p.bh)}lo=Math.log(lo);hi=Math.log(hi);if(hi-lo<1e-6)hi=lo+1;
-  const X=i=>L+i/(n-1||1)*pw,Y=v=>T+(hi-Math.log(v))/(hi-lo)*ph;
-  x.font='10.5px IBM Plex Mono, monospace';x.fillStyle=css('--muted');x.strokeStyle=css('--line');x.textBaseline='middle';
-  for(let k=0;k<=3;k++){const lv=lo+(hi-lo)*k/3,y=Y(Math.exp(lv));x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText(P(Math.exp(lv)-1),L+pw+4,y)}
-  x.textBaseline='top';x.textAlign='center';let ly='';for(let i=0;i<n;i+=Math.max(1,Math.floor(n/6))){const yy=cv[i].d.slice(0,4);if(yy!==ly){x.fillText(yy,X(i),T+ph+5);ly=yy}}x.textAlign='left';
-  for(const[k,col,lw]of[['bh',css('--muted'),1.2],['eq',css('--neon-buy'),1.8]]){x.strokeStyle=col;x.lineWidth=lw;x.beginPath();cv.forEach((p,i)=>i?x.lineTo(X(i),Y(p[k])):x.moveTo(X(i),Y(p[k])));x.stroke()}
+  /* 한눈에 보기 (2026-11-24 대표님 요청): 안정형 / 공격형 / 단순 보유 카드 3개 + 세 선 그래프(사용 중 = 네온 그린 · 다른 유형 = 회색 점선 · 보유 = 흰색 · 사용 중 비중 띠) · 숫자 전체·방식 비교·최근 매매는 '자세히' */
+  {const o=bt.opts||stratOpts(),c=A[`cmp_${btPeriod}`],me=o.sty,oth=me==='g'?'h':'g',R1=bt,R2=c&&c[oth]&&c[oth].ok?c[oth]:null,nm={g:'안정형',h:'공격형'};
+    const p1=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>0?'up':v<0?'down':'muted',d=R1.eq-R1.bh,dm=R1.bmdd-R1.mdd;
+    const win=Math.abs(d)<.005?`<b class="gcl">${nm[me]}</b>과 단순 보유가 비슷했어요`:d>0?`<b class="gcl">${nm[me]}</b>이 단순 보유보다 <b>${(d*100).toFixed(1)}%p</b> 더 좋았어요`:`<b>단순 보유</b>가 ${nm[me]}보다 <b>${(-d*100).toFixed(1)}%p</b> 더 좋았어요`;
+    const sub=dm>.005?` · 대신 최대 낙폭은 <b class="gcl">${(dm*100).toFixed(1)}%p</b> 작았어요`:dm<-.005?` · 최대 낙폭은 ${(-dm*100).toFixed(1)}%p 컸어요`:'';
+    const yrs=Math.max(R1.yrs||1,.01),cg=e=>yrs>=1?Math.pow(e,1/yrs)-1:null;
+    const card=(t,eq,mdd,ex,cls)=>`<div class="pbcard ${cls}"><div class="pbct">${t}</div><div class="pbbig ${cl(eq-1)}">${p1(eq-1)}</div><div class="pbsub">${cg(eq)!=null?'연 '+p1(cg(eq))+' · ':''}최대 낙폭 <span class="down">${p1(-mdd)}</span></div>${ex}</div>`;
+    const ex=r=>`<div class="pbsub">매매 ${r.trades}번 · 평균 비중 ${Math.round(r.expo*100)}%</div>`;
+    /* 그래프 */
+    const cv=R1.curve,M=cv.length,cv2=R2?R2.curve:null,W=640,H=180,L=6,Rr=70,Tp=10,Bt=22;let mx=-Infinity,mn=Infinity;for(const q of cv){mx=Math.max(mx,q.eq,q.bh);mn=Math.min(mn,q.eq,q.bh)}if(cv2)for(const q of cv2){mx=Math.max(mx,q.eq);mn=Math.min(mn,q.eq)}
+    const lg=mx/mn>4,f=v=>lg?Math.log(v):v,a=f(mn),b=f(mx)===a?a+1:f(mx),X=q=>L+(W-L-Rr)*q/Math.max(1,M-1),Y=v=>Tp+(H-Tp-Bt)*(1-(f(v)-a)/(b-a)),pl=(arr,k)=>arr.map((v,q)=>X(q*(M-1)/Math.max(1,arr.length-1)).toFixed(1)+','+Y(v[k]).toFixed(1)).join(' ');
+    let sv='';{const lg2=R1.log.filter(l=>l.d>=cv[0].d);let w=lg2.length?lg2[0].from:0,li=0,q0=0,w0=w;const Wt=cv.map(q=>{while(li<lg2.length&&lg2[li].d<=q.d){w=lg2[li].to;li++}return w});
+      for(let q=1;q<=M;q++)if(q===M||Wt[q]!==Wt[q0]){if(Wt[q0]>0)sv+=`<rect x="${X(q0).toFixed(1)}" y="${Tp}" width="${Math.max(1,X(Math.min(q,M-1))-X(q0)).toFixed(1)}" height="${H-Tp-Bt}" fill="var(--neon-buy)" opacity="${(Wt[q0]*.07).toFixed(3)}"/>`;q0=q}}
+    sv+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(1).toFixed(1)}" y2="${Y(1).toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 3" opacity=".6"/>`;
+    if(cv2)sv+=`<polyline points="${pl(cv2,'eq')}" fill="none" stroke="#8a8f98" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+    sv+=`<polyline points="${pl(cv,'bh')}" fill="none" stroke="#f2f2f2" stroke-width="1.6"/><polyline points="${pl(cv,'eq')}" fill="none" stroke="var(--neon-buy)" stroke-width="2"/>`;
+    {const lab=[[Y(cv[M-1].eq),'var(--neon-buy)',cv[M-1].eq-1],[Y(cv[M-1].bh),'#f2f2f2',cv[M-1].bh-1]].concat(cv2?[[Y(cv2[cv2.length-1].eq),'#8a8f98',cv2[cv2.length-1].eq-1]]:[]).sort((u,v)=>u[0]-v[0]);for(let q=1;q<lab.length;q++)if(lab[q][0]-lab[q-1][0]<14)lab[q][0]=lab[q-1][0]+14;for(const[yy,col,v]of lab)sv+=`<text x="${W-Rr+4}" y="${(yy+4).toFixed(1)}" fill="${col}" font-size="12" font-weight="700">${p1(v)}</text>`}
+    sv+=`<text x="${L}" y="${H-6}" fill="var(--muted)" font-size="11">${cv[0].d}</text><text x="${W-Rr}" y="${H-6}" fill="var(--muted)" font-size="11" text-anchor="end">${cv[M-1].d}</text>`;
+    $('#btSimple').innerHTML=`<div class="pbhead">${btPeriod?btPeriod+'년':'전체'} → ${win}${sub}</div>
+      <div class="pbcards sbcards">${card(nm[me]+' (사용 중)',R1.eq,R1.mdd,ex(R1),'pbst')}${R2?card(nm[oth],R2.eq,R2.mdd,ex(R2),'sbold'):''}${card('단순 보유',R1.bh,R1.bmdd,'<div class="pbsub">처음에 사서 계속 100% 보유</div>','pbhd')}</div>
+      <svg class="pbsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="전략·단순 보유 자산 변화">${sv}</svg>
+      <div class="pblg"><span><i style="background:var(--neon-buy)"></i>${nm[me]} (사용 중)</span>${R2?`<span><i style="background:#8a8f98"></i>${nm[oth]}</span>`:''}<span><i style="background:#f2f2f2"></i>단순 보유</span><span><i style="background:var(--neon-buy);opacity:.3"></i>보유 비중(진할수록 많이)</span>${lg?'<span class="muted">로그 눈금</span>':''}</div>
+      <div class="sbwhy">지금 권장 비중 <b class="gcl">${A.rec}%</b> · 유형은 전략 신호 패널에서 바꿈 · 상방 매도 ${o.upSell?'켬':'끔'} · ${o.mode==='rev'?'역추세 분할형':'반등 확인형'}</div>
+      <ol class="pnote"><li>${R1.from} ~ ${R1.to} · 권장 비중대로 매매했다고 가정 · 수수료 0.1% · 세금 제외</li><li>과거 결과(참고용) · 예전 전략·방식 비교·최근 매매는 '자세히'</li></ol>`}
 }
 
 /* ---------- target limit ---------- */
