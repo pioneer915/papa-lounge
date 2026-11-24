@@ -976,6 +976,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return rows >= 6 ? true : '백테스트 되돌림 줄 ' + rows;
   });
 
+  await check('눌림 → 되돌림 매매 수익률 · 실전·보유·차트 줄', async () => {
+    const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => { const T = [...document.querySelectorAll('#pbTable tr')]; return { head: T.filter(t => t.classList.contains('pbtrd')).length, real: T.filter(t => /^실전 \(그날 기준\)/.test(t.textContent)).length, hold: T.filter(t => /^그냥 보유/.test(t.textContent)).length, pct: T.filter(t => t.classList.contains('pbtrm')).every(t => /[+−-]\d+\.\d%/.test(t.textContent) && /\d+번/.test(t.textContent)), sum: document.querySelector('#pbSum').textContent }; });
+    await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
+    return r.head >= 3 && r.real === r.head && r.hold === r.head && r.pct && /눌림→되돌림 실전/.test(r.sum) ? true : '매매 수익률 이상 ' + JSON.stringify(r);
+  });
+
   await check('🔥 핫이슈 창 · 해외 8·국내 2 · 지수·등락·실적 · 닫기', async () => {
     await page.click('#hotFab'); await page.waitForFunction(() => document.querySelectorAll('#hotBody .hotlist li').length >= 10, null, { timeout: 8000 }).catch(() => {});
     const r = await page.evaluate(() => { const B = document.querySelector('#hotBody'), L = [...B.querySelectorAll('.hotlist:not(.hotstk)')]; return { stk: B.querySelectorAll('.hotstk li').length, us: L[0] ? L[0].children.length : 0, kr: L[1] ? L[1].children.length : 0, idx: B.querySelectorAll('.hotidx span').length, chips: B.querySelectorAll('.hotchip').length, demo: /예시 데이터/.test(B.textContent), n: /보도 \d+곳/.test(B.textContent) }; });
