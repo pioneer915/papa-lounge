@@ -466,6 +466,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   // 6-18. 띠 매매 백테스트 기간 설정 · 체크리스트 묶음 간략히
   await check('띠 매매 백테스트 기간 · 직접 입력', async () => {
+    await page.click('#bkTabs [data-g="bb"]').catch(() => {}); await page.evaluate(() => { const d = document.querySelector('.gpane[data-pane="bb"] details.pbmore'); if (d) d.open = true; });
     await page.click('#bkTabs [data-g="bb"]');
     const first = async () => (await page.$eval('#bbTable tbody tr', e => e.textContent));
     const span = async () => { const t = await page.$eval('#bbRange', e => e.textContent); const m = t.match(/(\d{4}-\d\d-\d\d) ~ (\d{4}-\d\d-\d\d)/); return m ? [m[1], m[2]] : null; };
@@ -496,6 +497,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
 
   // 6-19. 띠 매매 백테스트: 주봉·월봉
   await check('띠 매매 백테스트 · 일봉/주봉/월봉', async () => {
+    await page.click('#bkTabs [data-g="bb"]').catch(() => {}); await page.evaluate(() => { const d = document.querySelector('.gpane[data-pane="bb"] details.pbmore'); if (d) d.open = true; });
     await page.click('#bkTabs [data-g="bb"]');
     await page.click('#bbTabs [data-y="0"]');
     const res = {};
@@ -974,6 +976,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const rows = await page.evaluate(() => [...document.querySelectorAll('#pbTable tr')].filter(t => /되돌림 매도 ·/.test(t.textContent)).length);
     await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
     return rows >= 6 ? true : '백테스트 되돌림 줄 ' + rows;
+  });
+
+  await check('백테스트 띠 매매·예상 경로·패턴분석 간단 비교 · 기존/고도화/보유 카드 · 세 선 · 자세히 접힘', async () => {
+    const res = {};
+    for (const k of ['bb', 'fb', 'pt']) {
+      const tb = await page.$(`section[data-sec="bk"] .gtabs [data-g="${k}"]`); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(300);
+      await page.click(`[data-sb="${k}"] .sbTf [data-tf="D"]`); await page.click(`[data-sb="${k}"] .sbYr [data-y="5"]`); await page.waitForTimeout(200);
+      res[k] = await page.evaluate(k => { const S = document.querySelector('#sb_' + k), P = S.closest('.gpane'); return { cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, head: (S.querySelector('.pbhead') || {}).textContent || '', why: /기존 문제점/.test(S.textContent), more: P.querySelector('details.pbmore').open }; }, k);
+      await page.click(`[data-sb="${k}"] .sbTf [data-tf="W"]`); await page.waitForTimeout(200); res[k].w = await page.evaluate(k => (document.querySelector('#sb_' + k + ' .pbhead') || {}).textContent || '', k);
+      await page.click(`[data-sb="${k}"] .sbTf [data-tf="D"]`);
+    }
+    await page.click('section[data-sec="bk"] .gtabs [data-g="bt"]'); await page.evaluate(() => scrollTo(0, 0));
+    const bad = Object.entries(res).filter(([, r]) => r.cards.length !== 3 || r.lines !== 3 || !r.why || r.more || !/좋았어요|비슷했어요/.test(r.head) || !/주봉/.test(r.w) || !r.cards.every(t => /^[+-]\d+\.\d%$/.test(t)));
+    return bad.length ? '간단 비교 이상 ' + JSON.stringify(bad) : true;
   });
 
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
