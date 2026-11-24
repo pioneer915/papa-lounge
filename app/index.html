@@ -1162,7 +1162,7 @@ function ltState(D,W,M,i,w,m,ma200,ma500,fm=1){
 function zoneAt(D,ma,i,steps){const v=ma[i];if(v==null)return{ok:false,lvl:0};const c=D.c[i],dev=(c/v-1)*100,touch=D.b[i].l<=v*(1+RULE.touch);let lvl=0;if(touch||c<v){lvl=1;if(dev<=-steps[0])lvl=2;if(dev<=-steps[1])lvl=3}return{ok:true,v,dev,touch,below:c<v,lvl}}
 // from: 이 날짜부터 성과 집계(지표는 이전 데이터까지 사용) · fresh: 그날 비중 0%에서 새로 시작
 function runStrategy(F,from,fresh,O){
-  O=O||stratOpts();const SP=STY[O.sty||'g']||STY.g;
+  O=O||stratOpts();const SP=STY[O.sty||'g']||STY.g,OPEN=O.exec==='open';let held=0;
   const D=withInd(F.D),W=withInd(F.W),M=withInd(F.M),n=D.b.length,ma200=sma(D.c,200),ma500=sma(D.c,500);
   const wIdx=[],mIdx=[];let wj=-1,mj=-1;
   for(let i=0;i<n;i++){const mon=ymd(mondayOf(D.b[i].d)),mo=D.b[i].d.slice(0,7);while(wj+1<W.b.length&&W.b[wj+1].k<mon)wj++;while(mj+1<M.b.length&&M.b[mj+1].k<mo)mj++;wIdx[i]=wj;mIdx[i]=mj}
@@ -1174,7 +1174,8 @@ function runStrategy(F,from,fresh,O){
     const w=wIdx[i],m=mIdx[i];
     if(start<0){if(w>=40&&m>=14&&i>=60)start=i;else continue}
     if(pS<0&&(!from||D.b[i].d>=from)){pS=i;if(fresh){pos=0;cyc=0;lock=false;pkEp=false;tpEp=false}}
-    if(pS>=0&&i>pS){const r=D.c[i]/D.c[i-1]-1;eq*=1+pos*r;bh*=1+r;pk=Math.max(pk,eq);mdd=Math.max(mdd,1-eq/pk);bpk=Math.max(bpk,bh);bmdd=Math.max(bmdd,1-bh/bpk);expo+=pos;days++}
+    if(!(pS>=0&&i>pS))held=pos;
+    if(pS>=0&&i>pS){const r=D.c[i]/D.c[i-1]-1;if(OPEN){const o=D.b[i].o>0?D.b[i].o:D.c[i-1];eq*=1+held*(o/D.c[i-1]-1);if(Math.abs(pos-held)>1e-9){eq*=1-Math.abs(pos-held)*RULE.cost;held=pos}eq*=1+held*(D.c[i]/o-1)}else{eq*=1+pos*r;held=pos}bh*=1+r;pk=Math.max(pk,eq);mdd=Math.max(mdd,1-eq/pk);bpk=Math.max(bpk,bh);bmdd=Math.max(bmdd,1-bh/bpk);expo+=held;days++} /* OPEN = 다음 날 시가 체결 (2026-11-24 자동매매 준비): 전날 종가 신호를 다음 봉 시가에 체결 */
     // 진행 중 주봉·월봉 히스토그램 (오늘까지 반영)
     const hW=liveHist(W,w,D.c[i]),hM=liveHist(M,m,D.c[i]),hD=dh[i];
     const gD=hD<0&&hD>dh[i-1]&&D.macd.m[i]>D.macd.m[i-1]; // 일봉: 히스토그램 0선 아래 상승 + MACD선 상승(가격 모멘텀 반등 확인)
@@ -1245,7 +1246,7 @@ function runStrategy(F,from,fresh,O){
     }
     if(np<pos-1e-9&&!stopHit)cyc=0; // 축소·익절 후에는 같은 사이클에서도 일봉 바닥 반등 때 다시 50→80→100% 채움
     if(np<pos&&np<.1&&lt.floor===0)np=0; // 10% 미만으로 줄어든 잔량은 정리 (추세 유지 기본 비중이 있으면 유지)
-    if(Math.abs(np-pos)>1e-9){if(pS>=0){eq*=1-Math.abs(np-pos)*RULE.cost;trades++}log.push({d:D.b[i].d,act,from:pos,to:np,px:D.c[i]})}
+    if(Math.abs(np-pos)>1e-9){if(pS>=0){if(!OPEN)eq*=1-Math.abs(np-pos)*RULE.cost;trades++}log.push({d:D.b[i].d,act,from:pos,to:np,px:D.c[i]})}
     else if(act)log.push({d:D.b[i].d,act,from:pos,to:np,px:D.c[i]});
     pos=np;
     if(i===n-1)today={pullM:(()=>{if(!bM)return false;let k=i-1;while(k>0&&mIdx[k]===m)k--;return tbM.mid[k]!=null&&bM.mid>tbM.mid[k]&&D.c[i]<=bM.lo*(1+RULE.touch)})(),pullW:!!bW&&tbW.mid[i-5]!=null&&bW.mid>tbW.mid[i-5]&&D.c[i]<=bW.lo*(1+RULE.touch),retW:!!bW&&D.c[i]>=bW.up*(1-RULE.touch),retM:!!bM&&D.c[i]>=bM.up*(1-RULE.touch),trT:trLow?Math.round(Math.max(trTg,inZone?ltT:0,lt.floor)):0,lowTW,lowTM,hiTW,hiTM,upLv,upSell:O.upSell,mode:O.mode,sty:O.sty||'g',stop200,stop500,lowTxt,hiTxt,wMax:wMax[w],act,confirm,stopHit,bW,bM,lowW,lowM,hiW,hiM,trLow,trHigh,z2,z5,lt,ltT,osW,wDeep,mDeep,wMin:wMin[w],mMin:mMin[m],inZone,gD,gW,wTop,gM,hD,hW,hM,dPrev:dh[i-1],mUpD:D.macd.m[i]>D.macd.m[i-1],wPrev:wh[w],mPrev:mh[m],cyc,mState,mUp:hM>mh[m],wRisk,wPeak,takeProfit,wR:W.rsi[w],dR,psarUp:W.ps.bull[w],aboveMa20:W.c[w]>W.ma20[w],mAbove};
@@ -2340,7 +2341,7 @@ function renderBacktest(){
   $('#btRange').textContent=`${bt.from} ~ ${bt.to} · ${bt.yrs.toFixed(1)}년`;
   $('#btStats').innerHTML=`<div><span>전략 누적 수익</span><b class="${cls(bt.eq-1)}">${P(bt.eq-1)}</b></div><div><span>전략 연평균 (CAGR)</span><b class="${cls(bt.cagr)}">${P(bt.cagr)}</b></div><div><span>전략 최대 낙폭</span><b class="down">${P(-bt.mdd)}</b></div>
     <div><span>단순 보유 누적</span><b class="${cls(bt.bh-1)}">${P(bt.bh-1)}</b></div><div><span>단순 보유 최대 낙폭</span><b class="down">${P(-bt.bmdd)}</b></div><div><span>평균 투자 비중 · 매매</span><b>${(bt.expo*100).toFixed(0)}% · ${bt.trades}회</b></div>`+(btCarry&&btCarry.ok?`<div style="grid-column:1/-1"><span>기간 시작 때 보유 비중을 이어받은 경우</span><b style="font-size:14px">${P(btCarry.eq-1)} · 최대 낙폭 ${P(-btCarry.mdd)} · 매매 ${btCarry.trades}회</b></div>`:'');
-  {const o=bt.opts||stratOpts(),key=`cmp_${btPeriod}`;if(!A[key]){const from=btPeriod?bt.from:undefined,fr=!!btPeriod,run=(mode,up,sty)=>runStrategy(A.F,from,fr,{mode,upSell:up,sty:sty||o.sty});A[key]={g:run(o.mode,o.upSell,'g'),h:run(o.mode,o.upSell,'h'),old:run(o.mode,true,'old'),conf:run('conf',o.upSell),rev:run('rev',o.upSell),noUp:run(o.mode,!o.upSell)}}
+  {const o=bt.opts||stratOpts(),key=`cmp_${btPeriod}`;if(!A[key]){const from=btPeriod?bt.from:undefined,fr=!!btPeriod,run=(mode,up,sty,exec)=>runStrategy(A.F,from,fr,{mode,upSell:up,sty:sty||o.sty,exec});A[key]={open:run(o.mode,o.upSell,o.sty,'open'),g:run(o.mode,o.upSell,'g'),h:run(o.mode,o.upSell,'h'),old:run(o.mode,true,'old'),conf:run('conf',o.upSell),rev:run('rev',o.upSell),noUp:run(o.mode,!o.upSell)}}
     const c=A[key],cell=(r,lb,me)=>r&&r.ok?`<span class="cmp${me?' me':''}"><em>${lb}${me?' (사용 중)':''}</em> 누적 <b class="${cls(r.eq-1)}">${P(r.eq-1)}</b> · 최대 낙폭 <b class="down">${P(-r.mdd)}</b> · 매매 ${r.trades}회</span>`:'';
     $('#btStats').innerHTML+=`<div style="grid-column:1/-1"><span>전략 유형 비교 (같은 기간)</span><div class="cmpbox">${cell(c.g,'안정형',o.sty==='g')}${cell(c.h,'공격형',o.sty==='h')}${cell(c.old,'예전 전략 (기본 비중 35% · 상방 매도 켬)',false)}</div></div><div style="grid-column:1/-1"><span>방식 비교 (같은 기간 · ${STY[o.sty].nm} · 상방 매도 ${o.upSell?'켬':'끔'})</span><div class="cmpbox">${cell(c.conf,'반등 확인형',o.mode==='conf')}${cell(c.rev,'역추세 분할형',o.mode==='rev')}${cell(c.noUp,`${o.mode==='rev'?'역추세 분할형':'반등 확인형'} · 상방 매도 ${o.upSell?'끔':'켬'}`,false)}</div></div>`}
   $('#btSummary').textContent=`${btPeriod?`최근 ${btPeriod}년`:'전체 기간'} · 전략 ${P(bt.eq-1)} (최대 낙폭 ${P(-bt.mdd)}) · 단순 보유 ${P(bt.bh-1)} · 매매 ${bt.trades}회 · 평균 비중 ${(bt.expo*100).toFixed(0)}%`;
@@ -2369,6 +2370,7 @@ function renderBacktest(){
       <div class="pbcards sbcards">${card(nm[me]+' (사용 중)',R1.eq,R1.mdd,ex(R1),'pbst')}${R2?card(nm[oth],R2.eq,R2.mdd,ex(R2),'sbold'):''}${card('단순 보유',R1.bh,R1.bmdd,'<div class="pbsub">처음에 사서 계속 100% 보유</div>','pbhd')}</div>
       <svg class="pbsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="전략·단순 보유 자산 변화">${sv}</svg>
       <div class="pblg"><span><i style="background:var(--neon-buy)"></i>${nm[me]} (사용 중)</span>${R2?`<span><i style="background:#8a8f98"></i>${nm[oth]}</span>`:''}<span><i style="background:#f2f2f2"></i>단순 보유</span><span><i style="background:var(--neon-buy);opacity:.3"></i>보유 비중(진할수록 많이)</span>${lg?'<span class="muted">로그 눈금</span>':''}</div>
+      ${c&&c.open&&c.open.ok?`<div class="sbwhy btopen">실전처럼 <b>다음 날 시가</b>에 체결하면 ${nm[me]} <b class="${cl(c.open.eq-1)}">${p1(c.open.eq-1)}</b> · 최대 낙폭 <span class="down">${p1(-c.open.mdd)}</span> <small class="muted">(종가 체결 대비 ${(c.open.eq-R1.eq>=0?'+':'')+((c.open.eq-R1.eq)*100).toFixed(1)}%p · 미국장은 신호 다음 날 밤 주문)</small></div>`:''}
       <div class="sbwhy">지금 권장 비중 <b class="gcl">${A.rec}%</b> · 유형은 전략 신호 패널에서 바꿈 · 상방 매도 ${o.upSell?'켬':'끔'} · ${o.mode==='rev'?'역추세 분할형':'반등 확인형'}</div>
       <ol class="pnote"><li>${R1.from} ~ ${R1.to} · 권장 비중대로 매매했다고 가정 · 수수료 0.1% · 세금 제외</li><li>과거 결과(참고용) · 예전 전략·방식 비교·최근 매매는 '자세히'</li></ol>`}
 }
@@ -3532,6 +3534,16 @@ function pushState(force){if(!PROXY||REPORT)return;const ls={};try{for(let q=0;q
 
 // 예약 리포트 (화면 없이 실행되는 #report 모드)
 const TONE_ICON={buy:'🟢',sell:'🔴',warn:'🟡',ok:'🔵',na:'⚪'};
+/* 오늘 할 일 · 목표 수량 (2026-11-24 자동매매 준비 1단계): 목표 한도(포트 총자산 × 종목 목표 %) × 권장 비중 − 지금 평가액 → 사고팔 주 수 · 목표 한도의 3% 미만 차이는 유지 · 주문은 대표님이 직접 */
+async function reportTodo(ports,AA,tE){const todo=[];tE=tE||(x=>esc(String(x)));
+  for(const p of ports){const syms=new Map();for(const h of p.holdings)syms.set(h.sym,h);for(const g of groups)for(const w of g.items)if(targets[w.sym]!=null&&!syms.has(w.sym))syms.set(w.sym,w);
+    if(!syms.size)continue;const total=portValueKrw(p);if(!(total>0))continue;const pt=[];
+    for(const[sym,info]of syms){let A=AA[sym];if(!A){const c=await loadBars(info);if(!c.live)continue;A=analyze(c.bars);AA[sym]=A} /* 실제 시세일 때만 */if(!A||!A.ok)continue;
+      const px=priceOf(sym),pxK=toKrw(px,info.market);if(!(pxK>0))continue;const hold=p.holdings.filter(h=>h.sym===sym).reduce((a,h)=>a+h.qty,0),pc=targets[sym]??20,limit=total*pc/100,want=limit*A.allow/100,val=hold*pxK,dK=want-val;
+      let q=Math.trunc(dK/pxK);if(Math.abs(dK)<limit*.03)q=0;const nowW=limit?Math.round(val/limit*100):0,mk=info.market==='US'?'미국장 밤 주문':'국내장 주문';
+      pt.push(q>0?`🟢 <b>${tE(label(info))}</b> 권장 ${A.allow}% · 지금 ${nowW}% → <b>매수 ${q}주</b> (약 ${fmtPx(q*px,info.market)}) · ${mk}`:q<0?`🔴 <b>${tE(label(info))}</b> 권장 ${A.allow}% · 지금 ${nowW}% → <b>매도 ${-q}주</b> (약 ${fmtPx(-q*px,info.market)}) · ${mk}`:`⚪ <b>${tE(label(info))}</b> 권장 ${A.allow}% · 지금 ${nowW}% → 유지`)}
+    if(pt.length)todo.push(`<b>${tE(p.name)}</b> (총자산 ${fmtKrw(total)})`,...pt)}
+  return todo}
 async function runReport(){
   const out=[],hi=[],fail=[];const tE=s=>esc(String(s));
   const done=async text=>{try{await api('/api/notify',{text})}catch(e){}try{await api('/api/report/done',{})}catch(e){}};
@@ -3548,14 +3560,14 @@ async function runReport(){
     out.push(`공포·탐욕 ${fgv?Math.round(fgv.score)+' ('+fgLabel(fgv.score)+')':'—'} · USD/KRW ${fmtN(fx.rate,1)}`);
     const line=async(info,extra)=>{
       const c=await loadBars(info);if(!c.live){fail.push(label(info));return null}
-      const A=analyze(c.bars);const px=priceOf(info.sym),pv=prevOf(info.sym),chg=(px/pv-1)*100;
+      const A=analyze(c.bars);AA[info.sym]=A;const px=priceOf(info.sym),pv=prevOf(info.sym),chg=(px/pv-1)*100;
       if(!A.ok)return `⚪ <b>${tE(label(info))}</b> ${fmtPx(px,info.market)} · 판정 불가 (${tE(A.reason)})`;
       const ic=A.strong?'🟢':TONE_ICON[A.tone]||'⚪';
       const txt=`${ic} <b>${tE(label(info))}</b> ${fmtPx(px,info.market)} (${chg>=0?'+':''}${chg.toFixed(1)}%)${extra?' · '+extra:''} · ${tE(A.verdict)}`;
       const act=A.bt&&A.bt.ok&&A.bt.today&&A.bt.today.act;
       if(A.candidate||A.tone==='sell'||(act&&!/허용/.test(act)))hi.push(`${ic} <b>${tE(label(info))}</b> — ${tE(A.verdict)}${act?` · 오늘 규칙: ${tE(act)}`:''}`);
       return txt};
-    const body=[];
+    const body=[],AA={};
     if(!st||!st.S){body.push('',`<i>저장된 포트폴리오·관심종목이 없습니다. 바탕화면 앱을 한 번 열면 자동으로 저장됩니다.</i>`)}
     else{
       if(inc.holdings!==false)for(const p of S.ports){if(!p.holdings.length)continue;body.push('',`<b>보유 종목 · ${tE(p.name)}</b>`);
@@ -3567,6 +3579,7 @@ async function runReport(){
       const work=async()=>{while(next<rows.length){const k=next++,r=rows[k];const info={sym:r.sym,market:'US',name:r.name||US[r.sym]||r.sym};try{const c=await loadBars(info);if(!c.live)continue;const A=analyze(c.bars);if(A.ok&&A.candidate)c2.push({k,info,A,px:priceOf(info.sym)})}catch(e){}}};
       await Promise.all([work(),work(),work(),work()]);c2.sort((a,b)=>a.k-b.k);
       body.push('',`<b>미국 상위 100 매수 후보 (${c2.length}개)</b>`);for(const x of c2.slice(0,15))body.push(`${x.A.strong?'🟢':'🟢'} <b>${tE(x.info.sym)}</b> 시총 ${x.k+1}위 ${fmtPx(x.px,'US')} · ${tE(x.A.verdict)}`);if(c2.length>15)body.push(`… 외 ${c2.length-15}개`);if(!c2.length)body.push('조건을 만족한 종목이 없습니다.')}
+    try{const todo=await reportTodo(S.ports,AA,tE);if(st&&st.S&&todo.length)out.push('',`<b>오늘 할 일 · 목표 수량</b> <i>(목표 한도 × 권장 비중 기준 · 주문은 직접)</i>`,...todo)}catch(e){}
     out.push('',`<b>오늘 주목할 신호</b>`);out.push(...(hi.length?[...new Set(hi)]:['새 매수·매도 신호가 없습니다.']));
     out.push(...body);
     if(fail.length)out.push('',`⚠ 시세 조회 실패: ${tE([...new Set(fail)].join(', '))}`);
