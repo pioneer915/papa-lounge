@@ -1058,6 +1058,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('앱 아이콘 · 창 아이콘(GP 캔들) · 바탕화면 아이콘 파일 · 설치 복사', async () => {
+    const fav = await page.evaluate(() => { const l = document.querySelector('link[rel="icon"]'); return l ? l.getAttribute('href').slice(0, 25) : ''; });
+    const fs2 = require('fs'), P = f => require('path').resolve(__dirname, '..', f), ico = fs2.readFileSync(P('app/icon.ico'));
+    const inst = fs2.readFileSync(P('install.bat'), 'utf8'), mk = fs2.readFileSync(P('app/make-shortcut.ps1'), 'utf8');
+    const okIco = ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) >= 5;
+    return fav === 'data:image/svg+xml;base64' && okIco && /server\.ps1 icon\.ico\)/.test(inst) && /icon\.ico/.test(mk) && /[^\x00-\x7f]/.test(mk) === false ? true : '아이콘 이상 ' + JSON.stringify({ fav, okIco });
+  });
+
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
     const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, rule: /지금 비중 \d+%/.test(S.textContent) && /기본 50%/.test(S.textContent) && /보유분 30%/.test(S.textContent), more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });

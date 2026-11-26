@@ -14,6 +14,7 @@
 - `app/server.ps1` — 윈도 로컬 시세 중계 서버(PowerShell 5.1, UTF-8 BOM 유지), `install.bat` / `uninstall.bat` / `app/make-shortcut.ps1` — 설치.
 - `GNI_PAPA_TRADING_LOUNGE_개발내역.md` — 개발 기록(번호 매긴 표).
 - `dev/check.js` — 자동 점검(개발용, 앱 동작과 무관).
+- `app/icon.ico`·`app/icon.svg` — 앱 아이콘(2026-11-26 대표님 선택 'GP 캔들'): 바탕화면 바로가기·앱 창(파비콘)에 사용, install.bat이 복사.
 
 ## 수정할 때마다
 1. 수정 후 `node dev/check.js` 실행 → **통과해야** 다음 단계. 결과를 "통과 N/N"으로 사용자에게 알린다. 새 기능은 점검 항목도 추가한다.

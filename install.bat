@@ -6,7 +6,7 @@ if not exist "%DEST%" mkdir "%DEST%"
 if exist "%DEST%\launch.vbs" del /Q "%DEST%\launch.vbs"
 echo Stopping the app if it is running ...
 powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*GNIPapaTradingLounge*server.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }" >nul 2>&1
-for %%F in (index.html server.ps1) do copy /Y "%~dp0app\%%F" "%DEST%\" >nul || goto :fail
+for %%F in (index.html server.ps1 icon.ico) do copy /Y "%~dp0app\%%F" "%DEST%\" >nul || goto :fail
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0app\make-shortcut.ps1" -Dest "%DEST%" || goto :fail
 echo.
 echo Done. Opening the app now. Next time use the desktop icon "GNI PAPA TRADING LOUNGE".
