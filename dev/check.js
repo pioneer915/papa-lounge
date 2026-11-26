@@ -532,7 +532,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       for (const [g, ks] of [['bk', ['bt', 'bb', 'fb']], ['scan', ['sc', 'wl']]]) for (const k of ks) { document.querySelector(`#${g}Tabs [data-g="${k}"]`).click(); out[g + k] = ks.map(vis).join(); }
       document.querySelector('#bkTabs [data-g="bt"]').click(); document.querySelector('#scanTabs [data-g="sc"]').click();
       const pos = document.querySelector('section[data-sec="pos"]');
-      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#mtQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg', 'nw', 'memo', 'fg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
+      return { out, pos: !!pos && !pos.querySelector('#tgtPct') && !!pos.querySelector('#mtQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg', 'nw', 'memo', 'fg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
     });
     const want = { bkbt: 'true,false,false', bkbb: 'false,true,false', bkfb: 'false,false,true', scansc: 'true,false', scanwl: 'false,true' };
     for (const k in want) if (r.out[k] !== want[k]) return `탭 전환 이상 ${k}: ${r.out[k]}`;
@@ -1047,6 +1047,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       await page.click('#kwBasis [data-b="st"]'); const stHide = await page.evaluate(() => document.querySelector('#kwTfRow').hidden);
       if (!/\(일봉\) 기준/.test(td.D) || !/\(주봉\) 기준/.test(td.W) || !ptM || !stHide) return '봉 선택 이상 ' + JSON.stringify({ td, ptM, stHide }); }
     await page.click('#kwBasis [data-b="st"]'); await page.waitForFunction(() => document.querySelector('[data-kw-go]'), null, { timeout: 8000 }).catch(() => {});
+    { const before = await page.evaluate(() => document.querySelector('#kwTodo').textContent); await page.evaluate(() => { const i = document.querySelector('[data-kw-pc]'); i.value = '90'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+      await page.waitForFunction(b => document.querySelector('#kwTodo').textContent !== b && !/계산 중/.test(document.querySelector('#kwTodo').textContent), before, { timeout: 8000 }).catch(() => {});
+      const tg = await page.evaluate(() => { const t = JSON.parse(localStorage.getItem('gni_targets') || '{}'), sym = __t.cur(), v = t[sym], i = document.querySelector('[data-kw-pc]'); return { v, iv: i && i.value }; });
+      await page.evaluate(() => { const i = document.querySelector('[data-kw-pc]'); i.value = '20'; i.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForFunction(() => document.querySelector('[data-kw-go]') && document.querySelector('[data-kw-pc]').value === '20', null, { timeout: 8000 }).catch(() => {});
+      if (tg.v !== 90 || tg.iv !== '90') return '자동매매 목표 % 바꾸기 이상 ' + JSON.stringify(tg); }
     await page.evaluate(() => __t.setLive(false)); await page.click('[data-kw-go]'); await page.waitForTimeout(150);
     const m1 = await page.$eval('#kwMsg', e => e.textContent); if (!/실제 시세가 아닙니다/.test(m1)) return '예시 시세인데 주문 막지 않음: ' + m1;
     await page.evaluate(() => __t.setLive(true)); await page.click('#kwStop'); await page.click('[data-kw-go]'); await page.waitForTimeout(150);
