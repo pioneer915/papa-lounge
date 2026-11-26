@@ -532,7 +532,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       for (const [g, ks] of [['bk', ['bt', 'bb', 'fb']], ['scan', ['sc', 'wl']]]) for (const k of ks) { document.querySelector(`#${g}Tabs [data-g="${k}"]`).click(); out[g + k] = ks.map(vis).join(); }
       document.querySelector('#bkTabs [data-g="bt"]').click(); document.querySelector('#scanTabs [data-g="sc"]').click();
       const pos = document.querySelector('section[data-sec="pos"]');
-      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#simQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg', 'nw', 'memo', 'fg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
+      return { out, pos: !!pos && !!pos.querySelector('#tgtPct') && !!pos.querySelector('#mtQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg', 'nw', 'memo', 'fg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
     });
     const want = { bkbt: 'true,false,false', bkbb: 'false,true,false', bkfb: 'false,false,true', scansc: 'true,false', scanwl: 'false,true' };
     for (const k in want) if (r.out[k] !== want[k]) return `탭 전환 이상 ${k}: ${r.out[k]}`;
@@ -1064,6 +1064,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const inst = fs2.readFileSync(P('install.bat'), 'utf8'), mk = fs2.readFileSync(P('app/make-shortcut.ps1'), 'utf8');
     const okIco = ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) >= 5;
     return fav === 'data:image/svg+xml;base64' && okIco && /server\.ps1 icon\.ico\)/.test(inst) && /icon\.ico/.test(mk) && /[^\x00-\x7f]/.test(mk) === false ? true : '아이콘 이상 ' + JSON.stringify({ fav, okIco });
+  });
+
+  await check('물타기 계산기 · 숫자판·빠른 버튼 · 최종 평균 · 금액', async () => {
+    const r = await page.evaluate(() => { const P = document.querySelector('#mtPad'), k = v => P.querySelector(`[data-mk="${v}"]`).click(), t = id => document.querySelector(id).textContent;
+      document.querySelector('#simReset').click(); const out = {}; k('6'); out.a = t('#mtQty'); k('+10'); out.b = t('#mtQty'); k('bk'); out.c = t('#mtQty'); document.querySelector('#mtPlus').click(); out.d = t('#mtQty');
+      out.fin = t('#mtFinL'); out.now = t('#mtNowL'); out.amt = t('#mtAmt'); out.old = !!document.querySelector('#simKv,#simMode'); document.querySelector('#mtClr').click(); out.e = t('#mtQty'); return out; });
+    const n0 = +(r.now.match(/\(([\d.,]+)주\)/) || [])[1]?.replace(/,/g, ''), n1 = +(r.fin.match(/\(([\d.,]+)주\)/) || [])[1]?.replace(/,/g, '');
+    return r.a === '6주' && r.b === '16주' && r.c === '1주' && r.d === '2주' && r.e === '0주' && Math.abs(n1 - n0 - 2) < 1e-9 && /\d/.test(r.amt) && !r.old ? true : '물타기 계산기 이상 ' + JSON.stringify(r);
   });
 
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
