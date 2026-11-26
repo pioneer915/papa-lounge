@@ -1018,7 +1018,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!/다음 날 시가/.test(line) || !/종가 체결 대비/.test(line)) return '전략 탭 시가 체결 줄 없음: ' + line;
     const td = await page.evaluate(async () => { const i = __t.curInfo(); const mk = q => ({ name: '점검포트', cashKrw: 1e8, cashUsd: 0, holdings: q ? [{ sym: i.sym, market: i.market, name: i.name, qty: q, avg: 1 }] : [] }); return [await __t.todo([mk(1)]), await __t.todo([mk(0)])]; });
     const a = td[0].join('\n');
-    if (!/점검포트/.test(a) || !/권장 \d+% · 지금 \d+% → (매수 \d+주|매도 \d+주|유지)/.test(a)) return '오늘 할 일 줄 이상: ' + a;
+    if (!/점검포트/.test(a) || !/기준 (\d+%|보유 100%|현금 0%) · 지금 \d+% → (매수 \d+주|매도 \d+주|유지)/.test(a)) return '오늘 할 일 줄 이상: ' + a;
     return true;
   });
 
@@ -1040,6 +1040,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#kwTest'); await page.waitForFunction(() => document.querySelector('[data-kw-go]') || /계산 불가|시세 실패/.test(document.querySelector('#kwTodo').textContent), null, { timeout: 8000 }).catch(() => {});
     const b = await page.evaluate(() => ({ acct: /총 \$/.test(document.querySelector('#kwAcct').textContent), go: document.querySelectorAll('[data-kw-go]').length, todo: document.querySelector('#kwTodo').textContent }));
     if (!b.acct || b.go < 1 || !/주 팔기/.test(b.todo)) return '계좌·오늘 할 일 이상 ' + JSON.stringify(b);
+    for (const bs of ['bb', 'pt', 'pb', 'fb']) { await page.click(`#kwBasis [data-b="${bs}"]`); await page.waitForFunction(() => !/계산 중/.test(document.querySelector('#kwTodo').textContent), null, { timeout: 8000 }).catch(() => {});
+      const t = await page.evaluate(() => document.querySelector('#kwTodo').textContent); if (!/(곡선추세 띠 매매|패턴분석|눌림 매매|곡선 연장 신호) \(주봉\) 기준/.test(t) || !/보유 100%|현금 0%|\d+%|이력이 부족/.test(t)) return `매매 기준 ${bs} 이상: ` + t.slice(0, 200); }
+    await page.click('#kwBasis [data-b="st"]'); await page.waitForFunction(() => document.querySelector('[data-kw-go]'), null, { timeout: 8000 }).catch(() => {});
     await page.evaluate(() => __t.setLive(false)); await page.click('[data-kw-go]'); await page.waitForTimeout(150);
     const m1 = await page.$eval('#kwMsg', e => e.textContent); if (!/실제 시세가 아닙니다/.test(m1)) return '예시 시세인데 주문 막지 않음: ' + m1;
     await page.evaluate(() => __t.setLive(true)); await page.click('#kwStop'); await page.click('[data-kw-go]'); await page.waitForTimeout(150);
