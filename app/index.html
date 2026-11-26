@@ -34,7 +34,8 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cwin .ckeys{gap:calc(6px * var(--cs,1))} .cwin .cwin-head button{font-size:calc(12px * var(--cs,1))} .cwin .ckeys button{padding:calc(9px * var(--cs,1)) 0;font-size:calc(15px * var(--cs,1))} .cwin .ckeys .cfx{font-size:calc(13.5px * var(--cs,1))}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
-.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab.hot-fab{bottom:calc(256px + env(safe-area-inset-bottom,0px))}
+.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab.hot-fab{bottom:calc(256px + env(safe-area-inset-bottom,0px))} .kw-fab{bottom:calc(304px + env(safe-area-inset-bottom,0px))}
+.kwsteps{margin:0 0 10px;padding-left:20px;display:grid;gap:3px;font-size:13.5px} .kwsteps b{color:var(--neon-buy)} .kwbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px} .kwstop{margin-left:auto;border:1.5px solid var(--neon-red);color:var(--neon-red);background:transparent;font-weight:700;padding:4px 10px;border-radius:6px} .kwstop[aria-pressed="true"]{background:var(--neon-red);color:#fff} .kwkeys{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;margin-bottom:6px} @media (max-width:560px){.kwkeys{grid-template-columns:1fr}} .kwmsg{font-size:13px;min-height:18px;margin:4px 0} .kwmsg.bad{color:var(--neon-red)} .kwmsg.ok{color:var(--neon-buy)} .kwtbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0} .kwtbl td,.kwtbl th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right} .kwtbl td:first-child,.kwtbl th:first-child{text-align:left} .kwtbl th{font-size:11.5px;color:var(--muted);font-weight:600} .kwgo{padding:4px 10px;font-weight:700;border-radius:6px;border:1.5px solid var(--neon-buy);color:var(--neon-buy);background:transparent} .kwgo.sell{border-color:var(--neon-red);color:var(--neon-red)} .kwset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;margin:6px 0} .kwset input{width:80px} .kwh{font-weight:700;margin:10px 0 2px}
 .fgtable td,.fgtable th{padding:3px 5px} .fgtable .up{color:var(--up)} .fgtable .down{color:var(--down)}
 .hotidx{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:4px} .hotidx b{font-family:var(--f-mono)} .hotidx .up,.hotchip .up{color:var(--up)} .hotidx .down,.hotchip .down{color:var(--down)}
 .hotstk li{background:rgba(255,225,77,.05)} .hotlist{list-style:none;margin:0;padding:0;display:grid;gap:2px} .hotlist li{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-bottom:1px solid var(--line)} .hotlist li.hotmine{background:rgba(57,255,136,.07)} .hotno{min-width:1.6em;text-align:center;font-family:var(--f-mono);font-weight:700;color:var(--neon-buy)}
@@ -755,6 +756,24 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 <button type="button" class="calc-fab" id="calcFab" title="간이 계산기 열기/닫기" aria-label="간이 계산기 열기">🧮 계산기</button>
 <button type="button" class="calc-fab cap-fab" id="btnCap" title="차트 화면을 그림 파일(JPEG)로 저장">📷 캡처</button>
 <button type="button" class="calc-fab pat-fab" id="patFab" title="패턴분석 창 열기/닫기" aria-label="패턴분석 창">📊 패턴분석</button>
+<button type="button" class="calc-fab kw-fab" id="kwFab" title="키움 자동매매 (미국 주식 · 모의투자부터)" aria-label="자동매매">🤖 자동매매</button>
+<section class="panel pwin" id="kwPanel" tabindex="-1" role="dialog" aria-label="자동매매" hidden>
+  <div class="row between cwin-head" id="kwHead" title="여기를 끌어서 옮기세요"><h2>⠿ 🤖 자동매매 <small class="muted">키움 · 미국 주식</small></h2><div class="row"><button type="button" class="ghost collapse-btn" id="kwClose" title="닫기" aria-label="자동매매 닫기">✕</button></div></div>
+  <div class="pbody" id="kwBody">
+    <ol class="kwsteps"><li><b>열쇠 받기</b> 키움 홈페이지에서 모의투자 앱 키 받기 <a href="https://openapi.kiwoom.com/intro" target="_blank" rel="noopener">열기 ↗</a></li><li><b>열쇠 넣기</b> 아래 칸에 붙여넣고 [저장]</li><li><b>연결 확인</b> [연결 확인]을 누르면 내 계좌가 보임</li><li><b>주문</b> 오늘 할 일에서 [주문 보내기]를 누르면 끝</li></ol>
+    <div class="kwbar"><div class="tabs" id="kwMode" role="group" aria-label="계좌"><button type="button" data-m="demo">모의투자</button><button type="button" data-m="real">실전</button></div><span id="kwStat" class="muted"></span><button type="button" class="kwstop" id="kwStop" aria-pressed="false" title="누르면 모든 주문을 막습니다">⛔ 긴급 정지</button></div>
+    <div class="kwkeys"><input id="kwAk" placeholder="앱 키 (App Key)" autocomplete="off"><input id="kwSk" type="password" placeholder="시크릿 키 (Secret Key)" autocomplete="off"><button type="button" id="kwSave">저장</button><button type="button" class="ghost" id="kwTest">연결 확인</button></div>
+    <div id="kwMsg" class="kwmsg"></div>
+    <div id="kwAcct"></div>
+    <div id="kwTodo"></div>
+    <details class="pbmore" id="kwMore"><summary>안전장치 · 주문 기록</summary>
+      <div class="kwset"><label>1회 주문 최대 <input id="kwMax" type="number" min="50" step="50"> 달러</label><label>하루 최대 주문 <input id="kwDay" type="number" min="1" max="50"> 번</label><button type="button" class="ghost" id="kwSetSave">저장</button><button type="button" class="ghost" id="kwReal">실전 열기</button><button type="button" class="ghost" id="kwReset">열쇠 지우기</button></div>
+      <ol class="pnote"><li>열쇠는 <b>이 PC에만</b> 암호화해 저장 · 코드·깃허브·화면에 다시 나오지 않음</li><li>주문 전 자동 확인: 긴급 정지 · 1회·하루 한도 · 시세가 최신인지 · 같은 종목 미체결 주문</li><li>지정가 주문만 (사기 +0.5% · 팔기 −0.5%) · 실전은 따로 열어야 함</li></ol>
+      <div id="kwLog"></div>
+    </details>
+  </div>
+  <div class="cresize" id="kwRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
+</section>
 <button type="button" class="calc-fab hot-fab" id="hotFab" title="오늘의 증시 핫이슈 (해외 8 · 국내 2)" aria-label="증시 핫이슈">🔥 핫이슈</button>
 <section class="panel pwin" id="hotPanel" tabindex="-1" role="dialog" aria-label="증시 핫이슈" hidden>
   <div class="row between cwin-head" id="hotHead" title="여기를 끌어서 옮기세요"><h2>⠿ 오늘의 증시 핫이슈 <small class="muted">해외 8 · 국내 2</small></h2><div class="row"><button type="button" class="ghost collapse-btn" id="hotRe" title="다시 받기">갱신</button><button type="button" class="ghost collapse-btn" id="hotClose" title="닫기" aria-label="핫이슈 닫기">✕</button></div></div>
@@ -3331,7 +3350,7 @@ function renderRisk(){const P=$('#rkPanel');if(!P||P.hidden)return;const B=$('#r
     <ol class="pnote"><li><b>종합</b> = 위험 3개 이상 → 경계 · 위험 1개 이상 또는 주의 3개 이상 → 주의</li><li>카드 그래프 = 최근 1년 · 배경 색 = 정상(그린)·주의(노랑)·위험(빨강) 구간 · 끝 점 = 지금 · 카드에 마우스 = 설명</li><li><b>적중</b> = 과거 10년 위험이 켜진 날 뒤 3개월 안에 S&P500 −10% 이상 하락한 비율 (평소와 비교)</li><li>하나만 켜지면 틀리는 경우가 많음 · 여러 개가 함께 켜질 때 의미 큼 · 과거 확률은 참고용 (미래 보장 아님)</li></ol>
     <p class="muted gusrc">출처: Yahoo Finance 일봉 (하루 1번 받아 보관 · 1시간마다 확인) · 마지막 계산 ${esc(d.ts||'')}</p>`}
 /* 떠 있는 버튼 끌어서 옮기기 (2026-11-19 대표님 요청): 6px 넘게 끌면 이동 · 위치 저장 · 끈 뒤엔 클릭으로 안 열림 */
-const FABP=store.get('fabPos',{}),FAB_IDS=['calcFab','btnCap','patFab','guFab','rkFab','hotFab'];
+const FABP=store.get('fabPos',{}),FAB_IDS=['calcFab','btnCap','patFab','guFab','rkFab','hotFab','kwFab'];
 function fabPlace(el){const p=FABP[el.id];if(!p){el.style.left='';el.style.top='';el.style.bottom='';return}const r=el.getBoundingClientRect(),x=Math.max(4,Math.min(innerWidth-r.width-4,p.x)),y=Math.max(4,Math.min(innerHeight-r.height-4,p.y));el.style.left=x+'px';el.style.top=y+'px';el.style.bottom='auto'}
 function fabDrag(el){if(!el)return;let d=null,moved=false;fabPlace(el);
   el.addEventListener('click',e=>{if(el.dataset.dragged){delete el.dataset.dragged;e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -3454,6 +3473,81 @@ function renderHot(){const P=$('#hotPanel');if(!P||P.hidden)return;if(cur&&(!hot
   Z.addEventListener('dblclick',()=>{W.w=720;W.h=680;clamp();store.set('hotWin',W)});
   P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});addEventListener('resize',()=>{if(!P.hidden)clamp()});
   setOpen(!!W.open);setInterval(()=>{if(!P.hidden)loadHot(true)},30*60e3)})();
+/* 🤖 자동매매 (2026-11-26 대표님 결정 · 키움 REST API · 미국 주식 · 2단계 반자동): 모의투자 기본 · 대표님이 [주문 보내기]를 누르는 것이 승인
+   열쇠(앱 키)는 PC 서버(server.ps1)에만 암호화 저장 · 앱은 허용된 미국 주식 요청만 서버에 부탁 · 주문 전 안전 확인(긴급 정지·한도·시세 최신·미체결 중복) · 지정가만 */
+const KW={mode:store.get('kwMode','demo'),stop:store.get('kwStop',false),day:store.get('kwDay',5),max:store.get('kwMax',2000),st:null,acct:null,todo:[],log:store.get('kwLog',[])};
+async function kwApi(path,body){if(window.__kwMock)return window.__kwMock(path,body);if(!PROXY)throw new Error('바탕화면 앱(install.bat로 설치한 앱)에서만 됩니다.');return api(path,body)}
+const kwCall=(id,body)=>kwApi('/api/kiwoom/call',{mode:KW.mode,id,body:body||{}}).then(r=>{const rc=r&&r.return_code;if(rc!=null&&+rc!==0)throw new Error(r.return_msg||('오류 코드 '+rc));return r});
+const kwNum=v=>{const n=parseFloat(String(v??'').replace(/[,+\s]/g,''));return isFinite(n)?n:0};
+function kwMsg(t,c){const e=$('#kwMsg');if(e){e.textContent=t||'';e.className='kwmsg '+(c||'')}}
+function kwStex(sym,hint){const h=String(hint||'');if(/나스닥|NASDAQ|ND/i.test(h))return'ND';if(/아멕스|AMEX|NA\b|ARCA/i.test(h))return'NA';if(/뉴욕|NYSE|NY\b/i.test(h))return'NY';return KW.ex&&KW.ex[sym]||'ND'}
+async function kwExch(sym){KW.ex=KW.ex||store.get('kwEx',{});if(KW.ex[sym])return KW.ex[sym];try{const j=await fetchJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`,8000),m=j.chart.result[0].meta,e=(m.exchangeName||'')+' '+(m.fullExchangeName||'');
+  const c=/NMS|NGM|NCM|NAS|Nasdaq/i.test(e)?'ND':/PCX|ASE|AMEX|Arca|BATS|BTS/i.test(e)?'NA':/NYQ|NYS|NYSE/i.test(e)?'NY':null;if(c){KW.ex[sym]=c;store.set('kwEx',KW.ex)}return c||'ND'}catch(e){return'ND'}}
+function kwRenderTop(){const P=$('#kwPanel');if(!P)return;P.querySelectorAll('#kwMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===KW.mode)));const st=KW.st;
+  $('#kwStat').innerHTML=st?`${KW.mode==='demo'?'모의투자':'실전'} 열쇠 ${st[KW.mode]?'<b class="gcl">저장됨 ✓</b>':'<b class="down">없음</b>'}${KW.mode==='real'&&!st.allowReal?' · <b class="down">실전 주문 잠김</b>':''}`:'';
+  $('#kwStop').setAttribute('aria-pressed',String(KW.stop));$('#kwMax').value=KW.max;$('#kwDay').value=KW.day;
+  $('#kwLog').innerHTML=KW.log.length?`<table class="kwtbl"><tr><th>시각</th><th>계좌</th><th>내용</th><th>결과</th></tr>${KW.log.slice(-10).reverse().map(l=>`<tr><td>${esc(l.t)}</td><td>${l.m==='demo'?'모의':'실전'}</td><td>${esc(l.what)}</td><td>${esc(l.res)}</td></tr>`).join('')}</table>`:'<p class="muted">아직 주문 기록이 없습니다.</p>'}
+async function kwStatus(){try{KW.st=await kwApi('/api/kiwoom/status',{})}catch(e){KW.st=null;kwMsg(e.message,'bad')}kwRenderTop()}
+/* 계좌 읽기: 외화예수금(USD) + 미국 주식 잔고 */
+async function kwLoadAcct(){kwMsg('계좌 읽는 중…');try{const d=await kwCall('ust21110',{}),b=await kwCall('ust21070',{});
+    const cash=(d.result_list||[]).filter(x=>/USD/i.test(x.crnc_code||'')).reduce((a,x)=>a+kwNum(x.fc_ord_alowa||x.fc_entra),0);
+    const pos=(b.result_list||[]).filter(x=>kwNum(x.poss_qty)>0).map(x=>({sym:String(x.stk_cd||'').trim(),name:x.frgn_stk_nm||'',qty:kwNum(x.poss_qty),sell:kwNum(x.sell_alowq),px:kwNum(x.now_pric),val:kwNum(x.evlt_amt),pl:kwNum(x.pl_rt),stex:kwStex(String(x.stk_cd||'').trim(),x.stex_nm)}));
+    for(const q of pos){if(!KW.ex)KW.ex=store.get('kwEx',{});if(q.stex)KW.ex[q.sym]=q.stex}
+    KW.acct={cash,pos,total:cash+pos.reduce((a,q)=>a+q.val,0),at:new Date()};kwMsg(`연결 성공 ✓ (${KW.mode==='demo'?'모의투자':'실전'})`,'ok');kwRenderAcct();await kwPlan()}
+  catch(e){KW.acct=null;kwMsg('연결 실패: '+e.message+(/IP|ip|허용/.test(e.message)?' → 키움 홈페이지에서 이 PC의 IP를 등록하세요.':''),'bad');kwRenderAcct()}}
+function kwRenderAcct(){const a=KW.acct,el=$('#kwAcct');if(!el)return;if(!a){el.innerHTML='';$('#kwTodo').innerHTML='';return}
+  el.innerHTML=`<div class="kwh">내 계좌 <small class="muted">총 $${fmtN(a.total,0)} · 주문 가능 달러 $${fmtN(a.cash,0)}</small></div>`+(a.pos.length?`<table class="kwtbl"><tr><th>종목</th><th>보유</th><th>현재가</th><th>평가</th><th>수익률</th></tr>${a.pos.map(q=>`<tr><td><b>${esc(q.sym)}</b> <small class="muted">${esc(q.name)}</small></td><td>${fmtN(q.qty,0)}주</td><td>$${fmtN(q.px,2)}</td><td>$${fmtN(q.val,0)}</td><td class="${q.pl>=0?'up':'down'}">${q.pl>=0?'+':''}${q.pl.toFixed(1)}%</td></tr>`).join('')}</table>`:'<p class="muted">보유한 미국 주식이 없습니다.</p>')}
+/* 오늘 할 일: 보유 종목 + 목표 비중을 정한 미국 관심종목 + 지금 보는 미국 종목 → 목표 한도(계좌 총액 × 목표 %) × 권장 비중 − 지금 평가 → 주 수 */
+async function kwPlan(){const a=KW.acct,el=$('#kwTodo');if(!a||!el)return;el.innerHTML='<p class="muted">오늘 할 일 계산 중…</p>';const list=new Map();
+  for(const q of a.pos)list.set(q.sym,{sym:q.sym,market:'US',name:q.name});for(const g of groups)for(const w of g.items)if(w.market==='US'&&targets[w.sym]!=null)list.set(w.sym,w);if(cur&&cur.market==='US')list.set(cur.sym,{sym:cur.sym,market:'US',name:cur.name});
+  const rows=[];for(const[sym,info]of list){try{let A=null,fresh=false;if(cur&&cur.sym===sym&&curA){A=curA;fresh=!!(cache[sym]&&cache[sym].live)}else{const c=await loadBars(info);fresh=!!c.live;A=analyze(c.bars)}
+      const px=priceOf(sym),q=a.pos.find(x=>x.sym===sym),hold=q?q.qty:0;if(!A||!A.ok||!(px>0)){rows.push({sym,skip:'신호 계산 불가'});continue}
+      const pc=targets[sym]??20,limit=a.total*pc/100,want=limit*A.allow/100,dv=want-hold*px;let n=Math.trunc(dv/px);if(Math.abs(dv)<limit*.03)n=0;if(n<0&&q)n=-Math.min(-n,q.sell||q.qty);
+      rows.push({sym,name:info.name||'',A,px,hold,pc,nowW:limit?Math.round(hold*px/limit*100):0,n,fresh,stex:q?q.stex:await kwExch(sym)})}catch(e){rows.push({sym,skip:'시세 실패'})}}
+  KW.todo=rows;kwRenderTodo()}
+function kwRenderTodo(){const el=$('#kwTodo');if(!el)return;const rows=KW.todo;if(!rows.length){el.innerHTML='';return}
+  el.innerHTML=`<div class="kwh">오늘 할 일 <small class="muted">목표 한도(계좌 총액 × 종목 목표 %) × 권장 비중 기준</small></div><table class="kwtbl"><tr><th>종목</th><th>권장</th><th>지금</th><th>할 일</th><th></th></tr>${rows.map((r,i)=>r.skip?`<tr><td><b>${esc(r.sym)}</b></td><td colspan="4" class="muted">${r.skip}</td></tr>`:`<tr><td><b>${esc(r.sym)}</b> <small class="muted">목표 ${r.pc}%</small></td><td>${r.A.allow}%</td><td>${r.nowW}%</td><td>${r.n>0?`<b class="up">${r.n}주 사기</b>`:r.n<0?`<b class="down">${-r.n}주 팔기</b>`:'<span class="muted">그대로</span>'}${r.n?` <small class="muted">약 $${fmtN(Math.abs(r.n)*r.px,0)}</small>`:''}</td><td>${r.n?`<button type="button" class="kwgo${r.n<0?' sell':''}" data-kw-go="${i}">주문 보내기</button>`:''}</td></tr>`).join('')}</table><p class="muted" style="font-size:12px">미국장은 한국 시간 밤 11:30(서머타임 10:30)에 열립니다 · 장이 닫혀 있으면 키움이 거절하거나 다음 장에 처리할 수 있어요</p>`}
+/* 주문: 대표님이 누름 = 승인 → 안전 확인 → 지정가 주문 → 기록·텔레그램 */
+async function kwOrder(i){const r=KW.todo[i];if(!r||!r.n)return;const buy=r.n>0,qty=Math.abs(r.n),uv=Math.round(r.px*(buy?1.005:.995)*100)/100,amt=qty*uv,today=ymd(new Date()),mode=KW.mode;
+  const stop=m=>{kwMsg('주문 안 함: '+m,'bad');return false};
+  if(KW.stop)return stop('긴급 정지가 켜져 있습니다.');if(amt>KW.max)return stop(`1회 한도 $${KW.max}를 넘습니다 ($${fmtN(amt,0)}).`);
+  if(KW.log.filter(l=>l.d===today&&l.m===mode&&l.ok).length>=KW.day)return stop(`오늘 주문 ${KW.day}번을 이미 채웠습니다.`);
+  if(!(cache[r.sym]&&cache[r.sym].live))return stop('실제 시세가 아닙니다 (예시·지연 데이터).'); /* 주문 순간에 다시 확인 */
+  if(mode==='real'&&!(KW.st&&KW.st.allowReal))return stop('실전 주문이 잠겨 있습니다.');
+  try{const oo=await kwCall('ust21050',{slby_tp:'0',stk_cd:r.sym});if((oo.result_list||[]).some(x=>String(x.stk_cd||'').trim()===r.sym&&kwNum(x.ord_remnq)>0))return stop(`${r.sym}에 아직 체결 안 된 주문이 있습니다.`)}catch(e){return stop('미체결 확인 실패: '+e.message)}
+  if(!confirm(`${mode==='demo'?'[모의투자]':'[실전 — 진짜 돈]'} ${r.sym} ${qty}주를 $${uv}에 ${buy?'사기':'팔기'} (약 $${fmtN(amt,0)})\n\n보낼까요?`))return;
+  const what=`${r.sym} ${qty}주 ${buy?'매수':'매도'} @$${uv}`;let ok=false,res='';
+  try{const o=await kwCall(buy?'ust20000':'ust20001',{stex_tp:r.stex||'ND',stk_cd:r.sym,ord_qty:String(qty),trde_tp:'00',ord_uv:uv.toFixed(2)});ok=true;res=`접수 ✓ 주문번호 ${o.ord_no||'—'}`;kwMsg(`${what} → ${res}`,'ok')}
+  catch(e){res='실패: '+e.message;kwMsg(`${what} → ${res}`,'bad')}
+  KW.log.push({t:new Date().toLocaleString('ko-KR',{hour12:false}),d:today,m:mode,what,res,ok});KW.log=KW.log.slice(-200);store.set('kwLog',KW.log);kwRenderTop();
+  try{await kwApi('/api/notify',{text:`<b>GNI PAPA 자동매매</b> ${mode==='demo'?'[모의]':'[실전]'}\n${esc(what)}\n${esc(res)}`})}catch(e){}
+  if(ok)setTimeout(()=>kwLoadAcct(),1500)}
+(()=>{const P=$('#kwPanel'),fab=$('#kwFab');if(!P)return;const W=store.get('kwWin',{open:false,x:null,y:null,w:720,h:680});
+  const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||720)),h=Math.max(260,Math.min(vh-16,W.h||680));P.style.width=w+'px';P.style.height=h+'px';
+    let x=W.x??Math.max(8,(vw-w)/2),y=W.y??Math.max(8,(vh-h)/2);x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-60,y));P.style.left=x+'px';P.style.top=y+'px';return[x,y]};
+  const setOpen=o=>{W.open=o;P.hidden=!o;fab.setAttribute('aria-pressed',String(o));if(o){clamp();kwRenderTop();kwStatus();P.focus({preventScroll:true})}store.set('kwWin',W)};
+  fab.addEventListener('click',()=>{if(fab.dataset.dragged)return;setOpen(P.hidden)});$('#kwClose').addEventListener('click',()=>setOpen(false));
+  $('#kwMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;KW.mode=b.dataset.m;store.set('kwMode',KW.mode);KW.acct=null;kwRenderAcct();kwRenderTop();kwMsg('')});
+  $('#kwStop').addEventListener('click',()=>{KW.stop=!KW.stop;store.set('kwStop',KW.stop);kwRenderTop();kwMsg(KW.stop?'긴급 정지 켬 — 모든 주문을 막습니다.':'긴급 정지 끔',KW.stop?'bad':'ok')});
+  $('#kwSave').addEventListener('click',async()=>{const ak=$('#kwAk').value.trim(),sk=$('#kwSk').value.trim();if(!ak||!sk){kwMsg('앱 키와 시크릿 키를 모두 넣으세요.','bad');return}
+    kwMsg('저장 중…');try{KW.st=await kwApi('/api/kiwoom/keys',{mode:KW.mode,appkey:ak,secretkey:sk});$('#kwAk').value='';$('#kwSk').value='';kwMsg(KW.st.warn||'저장 ✓ 이제 [연결 확인]을 누르세요.',KW.st.warn?'bad':'ok')}catch(e){kwMsg('저장 실패: '+e.message,'bad')}kwRenderTop()});
+  $('#kwTest').addEventListener('click',()=>kwLoadAcct());
+  $('#kwTodo').addEventListener('click',e=>{const b=e.target.closest('[data-kw-go]');if(b)kwOrder(+b.dataset.kwGo)});
+  $('#kwSetSave').addEventListener('click',async()=>{KW.max=Math.max(50,+$('#kwMax').value||2000);KW.day=Math.max(1,Math.min(50,+$('#kwDay').value||5));store.set('kwMax',KW.max);store.set('kwDay',KW.day);try{KW.st=await kwApi('/api/kiwoom/settings',{maxUsd:KW.max})}catch(e){}kwRenderTop();kwMsg('안전장치 저장 ✓','ok')});
+  $('#kwReal').addEventListener('click',async()=>{const on=KW.st&&KW.st.allowReal;if(on){try{KW.st=await kwApi('/api/kiwoom/settings',{allowReal:false})}catch(e){}kwRenderTop();kwMsg('실전 주문을 다시 잠갔습니다.','ok');return}
+    const t=prompt("실전 계좌로 진짜 돈 주문을 열려면 '실전'이라고 입력하세요.\n(모의투자로 충분히 확인한 뒤에만 여세요)");if(t!=='실전')return;try{KW.st=await kwApi('/api/kiwoom/settings',{allowReal:true,confirm:'실전'});kwMsg('실전 주문 열림 — 주문마다 확인창이 뜹니다.','bad')}catch(e){kwMsg(e.message,'bad')}kwRenderTop()});
+  $('#kwReset').addEventListener('click',async()=>{if(!confirm('이 PC에 저장된 키움 열쇠를 모두 지울까요?'))return;try{KW.st=await kwApi('/api/kiwoom/reset',{})}catch(e){}KW.acct=null;kwRenderAcct();kwRenderTop();kwMsg('열쇠를 지웠습니다.','ok')});
+  const Hd=$('#kwHead');let dr=null;
+  Hd.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=P.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top};Hd.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault()});
+  Hd.addEventListener('pointermove',e=>{if(!dr)return;W.x=e.clientX-dr.dx;W.y=e.clientY-dr.dy;[W.x,W.y]=clamp()});
+  const end=()=>{if(!dr)return;dr=null;P.classList.remove('drag');store.set('kwWin',W)};Hd.addEventListener('pointerup',end);Hd.addEventListener('pointercancel',end);
+  const Z=$('#kwRz');let rz=null;
+  Z.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=P.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height};Z.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault();e.stopPropagation()});
+  Z.addEventListener('pointermove',e=>{if(!rz)return;W.w=Math.round(rz.w+e.clientX-rz.x);W.h=Math.round(rz.h+e.clientY-rz.y);clamp()});
+  const rend=()=>{if(!rz)return;rz=null;P.classList.remove('drag');store.set('kwWin',W)};Z.addEventListener('pointerup',rend);Z.addEventListener('pointercancel',rend);
+  Z.addEventListener('dblclick',()=>{W.w=720;W.h=680;clamp();store.set('kwWin',W)});
+  P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});addEventListener('resize',()=>{if(!P.hidden)clamp()});
+  setOpen(!!W.open)})();
 FAB_IDS.forEach(id=>fabDrag($('#'+id)));addEventListener('resize',()=>FAB_IDS.forEach(id=>{const e=$('#'+id);if(e)fabPlace(e)}));
 
 /* ---------- telegram daily alert ---------- */

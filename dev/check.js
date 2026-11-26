@@ -1022,6 +1022,35 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('🤖 자동매매 창 · 4단계 안내 · 계좌 읽기 · 오늘 할 일 · 안전장치 · 주문(모의)', async () => {
+    await page.evaluate(() => { const sym = __t.cur(); window.__kwCalls = []; window.__kwMock = async (path, body) => { window.__kwCalls.push([path, body]);
+      if (path === '/api/kiwoom/status' || path === '/api/kiwoom/settings') return { demo: true, real: false, allowReal: false, maxUsd: 100000 };
+      if (path === '/api/notify') return {}; const id = body.id;
+      if (id === 'ust21110') return { return_code: 0, result_list: [{ crnc_code: 'USD', fc_ord_alowa: '10,000.00', fc_entra: '10000' }] };
+      if (id === 'ust21070') return { return_code: 0, result_list: [{ stk_cd: sym, frgn_stk_nm: '점검', poss_qty: '1000', sell_alowq: '3', now_pric: '100', evlt_amt: '100000', pl_rt: '5.0', stex_nm: '나스닥' }] };
+      if (id === 'ust21050') return { return_code: 0, result_list: [] };
+      if (id === 'ust20000' || id === 'ust20001') return { return_code: 0, return_msg: '정상', ord_no: '0000123' };
+      return { return_code: 1, return_msg: '모름' }; }; });
+    await page.click('#kwFab'); await page.waitForTimeout(200);
+    const a = await page.evaluate(() => ({ vis: !document.querySelector('#kwPanel').hidden, steps: document.querySelectorAll('#kwPanel .kwsteps li').length, stat: document.querySelector('#kwStat').textContent }));
+    if (!a.vis || a.steps !== 4 || !/저장됨/.test(a.stat)) return '창·안내 이상 ' + JSON.stringify(a);
+    const usCur = await page.evaluate(() => /^[A-Z.]+$/.test(__t.cur()));
+    if (!usCur) { await page.click('#kwClose'); return true; } /* 지금 종목이 국내면 계좌 읽기까지만 */
+    await page.evaluate(() => { document.querySelector('#kwMax').value = 100000; document.querySelector('#kwSetSave').click(); }); await page.waitForTimeout(100);
+    await page.click('#kwTest'); await page.waitForFunction(() => document.querySelector('[data-kw-go]') || /계산 불가|시세 실패/.test(document.querySelector('#kwTodo').textContent), null, { timeout: 8000 }).catch(() => {});
+    const b = await page.evaluate(() => ({ acct: /총 \$/.test(document.querySelector('#kwAcct').textContent), go: document.querySelectorAll('[data-kw-go]').length, todo: document.querySelector('#kwTodo').textContent }));
+    if (!b.acct || b.go < 1 || !/주 팔기/.test(b.todo)) return '계좌·오늘 할 일 이상 ' + JSON.stringify(b);
+    await page.evaluate(() => __t.setLive(false)); await page.click('[data-kw-go]'); await page.waitForTimeout(150);
+    const m1 = await page.$eval('#kwMsg', e => e.textContent); if (!/실제 시세가 아닙니다/.test(m1)) return '예시 시세인데 주문 막지 않음: ' + m1;
+    await page.evaluate(() => __t.setLive(true)); await page.click('#kwStop'); await page.click('[data-kw-go]'); await page.waitForTimeout(150);
+    const m2 = await page.$eval('#kwMsg', e => e.textContent); await page.click('#kwStop'); if (!/긴급 정지/.test(m2)) return '긴급 정지인데 주문 막지 않음: ' + m2;
+    page.once('dialog', d => d.accept()); await page.click('[data-kw-go]'); await page.waitForFunction(() => /접수|실패|안 함/.test(document.querySelector('#kwMsg').textContent), null, { timeout: 5000 }).catch(() => {});
+    const c = await page.evaluate(() => ({ msg: document.querySelector('#kwMsg').textContent, ord: (window.__kwCalls.find(x => x[1] && x[1].id === 'ust20001') || [])[1], log: document.querySelectorAll('#kwLog tr').length }));
+    await page.evaluate(() => { __t.setLive(false); delete window.__kwMock; localStorage.removeItem('gni_kwLog'); }); await page.click('#kwClose');
+    const o = c.ord && c.ord.body; if (!/접수 ✓/.test(c.msg) || !o || o.stex_tp !== 'ND' || o.trde_tp !== '00' || o.ord_qty !== '3' || !/^\d+\.\d\d$/.test(o.ord_uv) || c.ord.mode !== 'demo' || c.log < 2) return '모의 주문 이상 ' + JSON.stringify(c);
+    return true;
+  });
+
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
     const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, rule: /지금 비중 \d+%/.test(S.textContent) && /기본 50%/.test(S.textContent) && /보유분 30%/.test(S.textContent), more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });

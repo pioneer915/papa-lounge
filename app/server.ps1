@@ -6,7 +6,7 @@
 param([int]$Port = 48765, [switch]$Report)
 if ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '8'
+$VERSION = '9'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -37,6 +37,43 @@ function Open-Window([string]$url) {
   $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
   if ($edge) { Start-Process -FilePath $edge -ArgumentList @('--inprivate', "--app=$url", "--user-data-dir=`"$(Join-Path $root 'edge-profile')`"", '--no-first-run', '--no-default-browser-check'); return }
   Start-Process $url
+}
+
+# ---------- Kiwoom REST API (2026-11-26 auto-trading step 2: US stocks, semi-automatic) ----------
+# Keys are kept only on this PC, encrypted with Windows DPAPI for the current user (kiwoom.json). The app never receives them back.
+# Only a short allow-list of US-stock calls is relayed; orders are limit/LOC only, capped per order, and real-account orders stay locked until enabled.
+$kwFile = Join-Path $root 'kiwoom.json'
+$kwLog = Join-Path $root 'kiwoom-orders.log'
+$script:kwTok = @{}
+$KW_BASE = @{ demo = 'https://mockapi.kiwoom.com'; real = 'https://api.kiwoom.com' }
+$KW_IDS = @{ ust21070 = '/api/us/acnt'; ust21110 = '/api/us/acnt'; ust21050 = '/api/us/acnt'; ust31490 = '/api/us/ordr'; ust20000 = '/api/us/ordr'; ust20001 = '/api/us/ordr' }
+function Kw-Load { if (Test-Path $kwFile) { try { return (Get-Content -Path $kwFile -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { Log "kiwoom.json unreadable: $($_.Exception.Message)" } }; return $null }
+function Kw-Cfg { $n = [ordered]@{ demo = $null; real = $null; allowReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
+function Kw-Save($n) { [IO.File]::WriteAllText($kwFile, ($n | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false))) }
+function Kw-Protect([string]$v) { return (ConvertTo-SecureString -String $v -AsPlainText -Force | ConvertFrom-SecureString) }
+function Kw-Plain([string]$enc) { $ss = ConvertTo-SecureString -String $enc; $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss); try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) } }
+function Kw-Status { $n = Kw-Cfg; return @{ demo = [bool]$n.demo; real = [bool]$n.real; allowReal = [bool]$n.allowReal; maxUsd = [double]$n.maxUsd } }
+function Kw-Token([string]$mode) {
+  $t = $script:kwTok[$mode]; if ($t -and $t.exp -gt (Get-Date).AddMinutes(5)) { return $t.tok }
+  $n = Kw-Cfg; $k = $n[$mode]; if (-not $k) { throw '먼저 앱 키를 저장하세요.' }
+  $body = @{ grant_type = 'client_credentials'; appkey = (Kw-Plain ([string]$k.appkey)); secretkey = (Kw-Plain ([string]$k.secretkey)) } | ConvertTo-Json -Compress
+  $r = Invoke-RestMethod -Uri ($KW_BASE[$mode] + '/oauth2/token') -Method Post -ContentType 'application/json;charset=UTF-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20
+  if (-not $r.token) { throw ('토큰 발급 실패: ' + [string]$r.return_msg) }
+  $exp = (Get-Date).AddHours(6); try { $exp = [datetime]::ParseExact([string]$r.expires_dt, 'yyyyMMddHHmmss', $null) } catch {}
+  $script:kwTok[$mode] = @{ tok = [string]$r.token; exp = $exp }
+  return [string]$r.token
+}
+function Kw-Call([string]$mode, [string]$id, $body) {
+  $url = $KW_IDS[$id]; if (-not $url) { throw "허용되지 않은 요청입니다: $id" }
+  $json = '{}'; if ($body) { $json = $body | ConvertTo-Json -Depth 5 -Compress }
+  $r = $null
+  for ($try = 0; $try -lt 2; $try++) {
+    $h = @{ 'api-id' = $id; 'authorization' = ('Bearer ' + (Kw-Token $mode)) }
+    $r = Invoke-RestMethod -Uri ($KW_BASE[$mode] + $url) -Method Post -Headers $h -ContentType 'application/json;charset=UTF-8' -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 20
+    if ($try -eq 0 -and (([string]$r.return_code -eq '8005') -or ([string]$r.return_msg -match '8005'))) { $script:kwTok.Remove($mode); continue }
+    break
+  }
+  return $r
 }
 
 # ---------- Telegram ----------
@@ -319,6 +356,46 @@ while ($true) {
             default { SendJson $ctx 404 @{ error = 'not found' } }
           }
         } catch { $msg = Tg-ErrorText $_; Log "telegram: $msg"; try { SendJson $ctx 502 @{ error = $msg } } catch {} }
+      }
+    } elseif ($path -like '/api/kiwoom/*') {
+      if (-not (Post-Ok $ctx)) { SendJson $ctx 403 @{ error = 'forbidden' } }
+      else {
+        $in = $null; $raw = ReadBody $ctx; if ($raw) { try { $in = $raw | ConvertFrom-Json } catch {} }
+        try {
+          $mode = [string]$in.mode; if ($mode -ne 'real') { $mode = 'demo' }
+          switch ($path) {
+            '/api/kiwoom/status' { SendJson $ctx 200 (Kw-Status) }
+            '/api/kiwoom/keys' {
+              $ak = ([string]$in.appkey).Trim(); $sk = ([string]$in.secretkey).Trim()
+              if (-not $ak -or -not $sk) { SendJson $ctx 400 @{ error = '앱 키와 시크릿 키를 모두 넣으세요.' }; break }
+              $n = Kw-Cfg; $n[$mode] = @{ appkey = (Kw-Protect $ak); secretkey = (Kw-Protect $sk) }; Kw-Save $n; $script:kwTok.Remove($mode)
+              try { $null = Kw-Token $mode; Log "Kiwoom $mode key saved (token ok)"; SendJson $ctx 200 (Kw-Status) }
+              catch { Log "Kiwoom $mode key saved (token failed)"; $st = Kw-Status; $st.warn = ('저장했지만 연결 확인 실패: ' + $_.Exception.Message); SendJson $ctx 200 $st }
+            }
+            '/api/kiwoom/settings' {
+              $n = Kw-Cfg
+              if ($null -ne $in.maxUsd) { $m = [double]$in.maxUsd; if ($m -gt 0 -and $m -le 100000) { $n.maxUsd = $m } }
+              if ($in.allowReal -eq $true) { if ([string]$in.confirm -ne '실전') { SendJson $ctx 400 @{ error = "실전을 열려면 '실전'이라고 입력하세요." }; break }; $n.allowReal = $true }
+              elseif ($in.allowReal -eq $false) { $n.allowReal = $false }
+              Kw-Save $n; Log "Kiwoom settings: allowReal=$($n.allowReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
+            }
+            '/api/kiwoom/reset' { if (Test-Path $kwFile) { Remove-Item -LiteralPath $kwFile -Force }; $script:kwTok = @{}; Log 'Kiwoom keys removed'; SendJson $ctx 200 (Kw-Status) }
+            '/api/kiwoom/call' {
+              $id = [string]$in.id; $b = $in.body
+              if ($id -eq 'ust20000' -or $id -eq 'ust20001') {
+                $n = Kw-Cfg
+                if ($mode -eq 'real' -and -not $n.allowReal) { SendJson $ctx 403 @{ error = '실전 주문이 잠겨 있습니다.' }; break }
+                $tp = [string]$b.trde_tp; if ($tp -ne '00' -and $tp -ne '30') { SendJson $ctx 400 @{ error = '지정가·LOC 주문만 허용됩니다.' }; break }
+                $amt = [double]$b.ord_qty * [double]$b.ord_uv
+                if (-not ($amt -gt 0) -or $amt -gt [double]$n.maxUsd) { SendJson $ctx 400 @{ error = ('1회 주문 한도 초과 (최대 $' + $n.maxUsd + ')') }; break }
+                $r = Kw-Call $mode $id $b
+                try { Add-Content -Path $kwLog -Value ("{0:yyyy-MM-dd HH:mm:ss} {1} {2} {3} {4}x{5} -> {6} {7}" -f (Get-Date), $mode, $id, [string]$b.stk_cd, [string]$b.ord_qty, [string]$b.ord_uv, [string]$r.return_code, [string]$r.return_msg) } catch {}
+                SendJson $ctx 200 $r
+              } else { SendJson $ctx 200 (Kw-Call $mode $id $b) }
+            }
+            default { SendJson $ctx 404 @{ error = 'not found' } }
+          }
+        } catch { $m = $_.Exception.Message; Log "kiwoom: $m"; try { SendJson $ctx 502 @{ error = $m } } catch {} }
       }
     } elseif ($path -eq '/api/fetch') {
       $ps = [powershell]::Create(); $ps.RunspacePool = $pool
