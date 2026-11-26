@@ -1042,6 +1042,10 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!b.acct || b.go < 1 || !/주 팔기/.test(b.todo)) return '계좌·오늘 할 일 이상 ' + JSON.stringify(b);
     for (const bs of ['bb', 'pt', 'pb', 'fb']) { await page.click(`#kwBasis [data-b="${bs}"]`); await page.waitForFunction(() => !/계산 중/.test(document.querySelector('#kwTodo').textContent), null, { timeout: 8000 }).catch(() => {});
       const t = await page.evaluate(() => document.querySelector('#kwTodo').textContent); if (!/(곡선추세 띠 매매|패턴분석|눌림 매매|곡선 연장 신호) \(주봉\) 기준/.test(t) || !/보유 100%|현금 0%|\d+%|이력이 부족/.test(t)) return `매매 기준 ${bs} 이상: ` + t.slice(0, 200); }
+    { await page.click('#kwBasis [data-b="bb"]'); const td = {}; for (const tf of ['D', 'W']) { await page.click(`#kwTf [data-tf="${tf}"]`); await page.waitForFunction(() => !/계산 중/.test(document.querySelector('#kwTodo').textContent), null, { timeout: 8000 }).catch(() => {}); td[tf] = await page.evaluate(() => document.querySelector('#kwTodo').textContent.slice(0, 60)); }
+      await page.click('#kwBasis [data-b="pt"]'); await page.waitForTimeout(100); const ptM = await page.evaluate(() => !document.querySelector('#kwTf [data-tf="M"]'));
+      await page.click('#kwBasis [data-b="st"]'); const stHide = await page.evaluate(() => document.querySelector('#kwTfRow').hidden);
+      if (!/\(일봉\) 기준/.test(td.D) || !/\(주봉\) 기준/.test(td.W) || !ptM || !stHide) return '봉 선택 이상 ' + JSON.stringify({ td, ptM, stHide }); }
     await page.click('#kwBasis [data-b="st"]'); await page.waitForFunction(() => document.querySelector('[data-kw-go]'), null, { timeout: 8000 }).catch(() => {});
     await page.evaluate(() => __t.setLive(false)); await page.click('[data-kw-go]'); await page.waitForTimeout(150);
     const m1 = await page.$eval('#kwMsg', e => e.textContent); if (!/실제 시세가 아닙니다/.test(m1)) return '예시 시세인데 주문 막지 않음: ' + m1;
