@@ -1139,6 +1139,31 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('자동매매 증권사 선택 · 한국투자증권 = 계좌번호 칸 · 열쇠 저장에 계좌번호 · 다시 키움', async () => {
+    await page.evaluate(() => { window.__kwCalls = []; window.__kwBrk = 'kiwoom'; window.__kwMock = async (path, body) => { window.__kwCalls.push([path, body]);
+      if (path === '/api/kiwoom/settings' && body.broker) window.__kwBrk = body.broker;
+      if (/status|settings|keys|reset/.test(path)) return { broker: window.__kwBrk, demo: path === '/api/kiwoom/keys', real: false, maxUsd: 2000 };
+      return { return_code: 0 }; }; });
+    await page.click('#kwFab'); await page.waitForTimeout(200);
+    const before = await page.evaluate(() => ({ ac: document.querySelector('#kwAc').hidden, nm: document.querySelector('#kwBrkNm').textContent }));
+    await page.click('#kwBrk [data-k="kis"]'); await page.waitForTimeout(200);
+    const kis = await page.evaluate(() => ({ ac: document.querySelector('#kwAc').hidden, nm: document.querySelector('#kwBrkNm').textContent, link: document.querySelector('#kwKeyLink').href, stat: document.querySelector('#kwStat').textContent, set: window.__kwCalls.some(c => c[0] === '/api/kiwoom/settings' && c[1].broker === 'kis') }));
+    await page.fill('#kwAk', 'AK-TEST'); await page.fill('#kwSk', 'SK-TEST'); await page.click('#kwSave');
+    const noAcct = await page.$eval('#kwMsg', e => e.textContent), sent0 = await page.evaluate(() => window.__kwCalls.some(c => c[0] === '/api/kiwoom/keys'));
+    await page.fill('#kwAc', '12345678-01'); await page.click('#kwSave'); await page.waitForTimeout(200);
+    const k = await page.evaluate(() => (window.__kwCalls.find(c => c[0] === '/api/kiwoom/keys') || [])[1]);
+    const cleared = await page.evaluate(() => !document.querySelector('#kwAc').value && !document.querySelector('#kwAk').value);
+    await page.click('#kwBrk [data-k="kiwoom"]'); await page.waitForTimeout(200);
+    const back = await page.evaluate(() => ({ ac: document.querySelector('#kwAc').hidden, nm: document.querySelector('#kwBrkNm').textContent }));
+    await page.evaluate(() => { delete window.__kwMock; localStorage.setItem('gni_kwBrk', JSON.stringify('kiwoom')); }); await page.click('#kwClose');
+    if (!before.ac || !/키움/.test(before.nm)) return '처음 상태 이상 ' + JSON.stringify(before);
+    if (kis.ac || !/한국투자증권/.test(kis.nm) || !/koreainvestment/.test(kis.link) || !/한국투자증권/.test(kis.stat) || !kis.set) return '한투 선택 이상 ' + JSON.stringify(kis);
+    if (sent0 || !/계좌번호/.test(noAcct)) return '계좌번호 없이 저장됨 ' + noAcct;
+    if (!k || k.acct !== '1234567801' || k.broker !== 'kis' || !cleared) return '열쇠 저장 이상 ' + JSON.stringify({ k, cleared });
+    if (!back.ac || !/키움/.test(back.nm)) return '키움으로 돌아가기 이상 ' + JSON.stringify(back);
+    return true;
+  });
+
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
     const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, rule: /지금 비중 \d+%/.test(S.textContent) && /기본 50%/.test(S.textContent) && /보유분 30%/.test(S.textContent), more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });

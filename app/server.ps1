@@ -7,7 +7,7 @@ param([int]$Port = 48765, [switch]$Report, [switch]$Auto)
 # v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
 if ($Auto) { $Report = $true; $Port = 48776 } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '13'
+$VERSION = '14'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -49,7 +49,7 @@ $script:kwTok = @{}
 $KW_BASE = @{ demo = 'https://mockapi.kiwoom.com'; real = 'https://api.kiwoom.com' }
 $KW_IDS = @{ ka00001 = '/api/dostk/acnt'; kt00001 = '/api/dostk/acnt'; ust21070 = '/api/us/acnt'; ust21110 = '/api/us/acnt'; ust21050 = '/api/us/acnt'; ust31490 = '/api/us/ordr'; ust20000 = '/api/us/ordr'; ust20001 = '/api/us/ordr' }
 function Kw-Load { if (Test-Path $kwFile) { try { return (Get-Content -Path $kwFile -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { Log "kiwoom.json unreadable: $($_.Exception.Message)" } }; return $null }
-function Kw-Cfg { $n = [ordered]@{ demo = $null; real = $null; allowReal = $false; autoReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
+function Kw-Cfg { $n = [ordered]@{ broker = 'kiwoom'; demo = $null; real = $null; kisDemo = $null; kisReal = $null; allowReal = $false; autoReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
 function Kw-Save($n) { [IO.File]::WriteAllText($kwFile, ($n | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false))) }
 function Kw-Protect([string]$v) { return (ConvertTo-SecureString -String $v -AsPlainText -Force | ConvertFrom-SecureString) }
 function Kw-Plain([string]$enc) { $ss = ConvertTo-SecureString -String $enc; $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss); try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) } }
@@ -76,7 +76,110 @@ function Kw-Schedule([bool]$on) {
 function Kw-Status {
   $n = Kw-Cfg; $last = $null
   if (Test-Path $kwLast) { try { $last = Get-Content -Path $kwLast -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
-  return @{ demo = [bool]$n.demo; real = [bool]$n.real; allowReal = [bool]$n.allowReal; autoReal = [bool]$n.autoReal; maxUsd = [double]$n.maxUsd; task = (Kw-TaskInfo); last = $last }
+  $bk = Kw-Broker; $hasD = [bool]$n.demo; $hasR = [bool]$n.real; if ($bk -eq 'kis') { $hasD = [bool]$n.kisDemo; $hasR = [bool]$n.kisReal }
+  return @{ broker = $bk; demo = $hasD; real = $hasR; allowReal = [bool]$n.allowReal; autoReal = [bool]$n.autoReal; maxUsd = [double]$n.maxUsd; task = (Kw-TaskInfo); last = $last }
+}
+function Kw-Broker { $n = Kw-Cfg; if ([string]$n.broker -eq 'kis') { return 'kis' }; return 'kiwoom' }
+
+# ---------- Korea Investment & Securities (KIS) Open API (2026-11-28: second broker, same app logic) ----------
+# The app keeps speaking the Kiwoom-style ids (ust21110 ...); Kis-Call translates them to KIS calls and answers in the same shape.
+$KIS_BASE = @{ demo = 'https://openapivts.koreainvestment.com:29443'; real = 'https://openapi.koreainvestment.com:9443' }
+$script:kisTok = @{}
+function Kis-Key([string]$mode) { $n = Kw-Cfg; if ($mode -eq 'real') { return $n.kisReal }; return $n.kisDemo }
+function Kis-Num($v) { $d = 0.0; [void][double]::TryParse(([string]$v).Replace(',', '').Trim(), [ref]$d); return $d }
+function Kis-Acct([string]$mode) {
+  $k = Kis-Key $mode; if (-not $k) { throw '먼저 한국투자증권 앱 키와 계좌번호를 저장하세요.' }
+  $a = (Kw-Plain ([string]$k.acct)) -replace '\D', ''; if ($a.Length -ne 10) { throw '계좌번호가 10자리가 아닙니다. 다시 저장하세요.' }
+  return @{ cano = $a.Substring(0, 8); prd = $a.Substring(8, 2) }
+}
+function Kis-Http([string]$method, [string]$url, $headers, [string]$json) {
+  try {
+    if ($method -eq 'GET') { return Invoke-RestMethod -Uri $url -Method Get -Headers $headers -ContentType 'application/json; charset=utf-8' -TimeoutSec 20 }
+    return Invoke-RestMethod -Uri $url -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 20
+  } catch {
+    $resp = $_.Exception.Response; $txt = ''
+    if ($resp) { try { $sr = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8); $txt = $sr.ReadToEnd(); $sr.Close() } catch {} }
+    if ($txt) { try { return ($txt | ConvertFrom-Json) } catch {} }
+    throw
+  }
+}
+function Kis-Token([string]$mode) {
+  $t = $script:kisTok[$mode]; if ($t -and $t.exp -gt (Get-Date).AddMinutes(10)) { return $t.tok }
+  $k = Kis-Key $mode; if (-not $k) { throw '먼저 한국투자증권 앱 키와 계좌번호를 저장하세요.' }
+  $body = @{ grant_type = 'client_credentials'; appkey = (Kw-Plain ([string]$k.appkey)); appsecret = (Kw-Plain ([string]$k.secretkey)) } | ConvertTo-Json -Compress
+  $r = Kis-Http 'POST' ($KIS_BASE[$mode] + '/oauth2/tokenP') @{} $body
+  if (-not $r.access_token) { $m = [string]$r.error_description; if (-not $m) { $m = [string]$r.msg1 }; throw ('토큰 발급 실패: ' + $m + ' [' + [string]$r.error_code + [string]$r.msg_cd + ']') }
+  $exp = (Get-Date).AddHours(20); try { $exp = [datetime]::ParseExact([string]$r.access_token_token_expired, 'yyyy-MM-dd HH:mm:ss', $null) } catch {}
+  $script:kisTok[$mode] = @{ tok = [string]$r.access_token; exp = $exp }
+  return [string]$r.access_token
+}
+function Kis-Req([string]$mode, [string]$method, [string]$path, [string]$tr, $data) {
+  $k = Kis-Key $mode; $r = $null
+  for ($try = 0; $try -lt 3; $try++) {
+    $h = @{ 'authorization' = ('Bearer ' + (Kis-Token $mode)); 'appkey' = (Kw-Plain ([string]$k.appkey)); 'appsecret' = (Kw-Plain ([string]$k.secretkey)); 'tr_id' = $tr; 'custtype' = 'P' }
+    if ($mode -eq 'demo') { Start-Sleep -Milliseconds 600 }
+    $url = $KIS_BASE[$mode] + $path
+    if ($method -eq 'GET') { $q = (@($data.Keys) | ForEach-Object { $_ + '=' + [uri]::EscapeDataString([string]$data[$_]) }) -join '&'; $r = Kis-Http 'GET' ($url + '?' + $q) $h '' }
+    else { $r = Kis-Http 'POST' $url $h ($data | ConvertTo-Json -Compress) }
+    $mc = [string]$r.msg_cd
+    if ($mc -match 'EGW0012[0-9]') { $script:kisTok.Remove($mode); continue }
+    if ($mc -eq 'EGW00201') { Start-Sleep -Milliseconds 1100; continue }
+    break
+  }
+  return $r
+}
+function Kis-Ok($r) { if ([string]$r.rt_cd -ne '0') { $m = ([string]$r.msg1).Trim(); if (-not $m) { $m = '응답 없음' }; throw ($m + ' [' + [string]$r.msg_cd + ']') } }
+function Kis-Ex([string]$s) { if ($s -eq 'NY') { return 'NYSE' }; if ($s -eq 'NA') { return 'AMEX' }; return 'NASD' }
+function Kis-ExName([string]$c) { if ($c -like 'NYS*') { return '뉴욕' }; if ($c -like 'AMS*' -or $c -like 'AME*') { return '아멕스' }; return '나스닥' }
+function Kis-Call([string]$mode, [string]$id, $body) {
+  $a = Kis-Acct $mode; $V = ($mode -eq 'demo')
+  if ($id -eq 'ka00001') { return @{ return_code = 0; acctNo = ($a.cano + $a.prd) } }
+  if ($id -eq 'kt00001') { return @{ return_code = 0; entr = '0' } }
+  if ($id -eq 'ust31490') { return @{ return_code = 0; krw_ord_rqst_yn = '' } }
+  if ($id -eq 'ust21110') {
+    $tr = 'TTTS3007R'; if ($V) { $tr = 'VTTS3007R' }
+    $r = Kis-Req $mode 'GET' '/uapi/overseas-stock/v1/trading/inquire-psamount' $tr ([ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; OVRS_EXCG_CD = 'NASD'; OVRS_ORD_UNPR = '100'; ITEM_CD = 'QQQ' })
+    Kis-Ok $r; $o = $r.output; $amt = 0.0
+    foreach ($f in @('ord_psbl_frcr_amt', 'ovrs_ord_psbl_amt', 'frcr_ord_psbl_amt1')) { $v = Kis-Num $o.$f; if ($v -gt $amt) { $amt = $v } }
+    return @{ return_code = 0; krw_entra = '0'; result_list = @(@{ crnc_code = 'USD'; fc_ord_alowa = [string]$amt }) }
+  }
+  if ($id -eq 'ust21070') {
+    $tr = 'TTTS3012R'; if ($V) { $tr = 'VTTS3012R' }
+    $exs = @('NASD'); if ($V) { $exs = @('NASD', 'NYSE', 'AMEX') }
+    $list = New-Object System.Collections.ArrayList; $seen = @{}
+    foreach ($ex in $exs) {
+      $r = Kis-Req $mode 'GET' '/uapi/overseas-stock/v1/trading/inquire-balance' $tr ([ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; OVRS_EXCG_CD = $ex; TR_CRCY_CD = 'USD'; CTX_AREA_FK200 = ''; CTX_AREA_NK200 = '' })
+      Kis-Ok $r
+      foreach ($x in @($r.output1)) {
+        if (-not $x) { continue }; $sym = ([string]$x.ovrs_pdno).Trim(); if (-not $sym -or $seen[$sym]) { continue }; $seen[$sym] = 1
+        [void]$list.Add(@{ stk_cd = $sym; frgn_stk_nm = [string]$x.ovrs_item_name; poss_qty = [string]$x.ovrs_cblc_qty; sell_alowq = [string]$x.ord_psbl_qty; now_pric = [string]$x.now_pric2; evlt_amt = [string]$x.ovrs_stck_evlu_amt; pl_rt = [string]$x.evlu_pfls_rt; stex_nm = (Kis-ExName ([string]$x.ovrs_excg_cd)) })
+      }
+    }
+    return @{ return_code = 0; result_list = @($list) }
+  }
+  if ($id -eq 'ust21050') {
+    # open (unfilled) orders of the current US trading day: order history (inquire-ccnl works for real and mock) filtered by unfilled qty
+    $tr = 'TTTS3035R'; if ($V) { $tr = 'VTTS3035R' }
+    $et = (Get-Date).AddHours(-14); try { $et = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetime]::UtcNow, 'Eastern Standard Time') } catch {}
+    $d = $et.ToString('yyyyMMdd'); $all = '%'; if ($V) { $all = '' }
+    $r = Kis-Req $mode 'GET' '/uapi/overseas-stock/v1/trading/inquire-ccnl' $tr ([ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; PDNO = $all; ORD_STRT_DT = $d; ORD_END_DT = $d; SLL_BUY_DVSN = '00'; CCLD_NCCS_DVSN = '00'; OVRS_EXCG_CD = $all; SORT_SQN = 'DS'; ORD_DT = ''; ORD_GNO_BRNO = ''; ODNO = ''; CTX_AREA_NK200 = ''; CTX_AREA_FK200 = '' })
+    Kis-Ok $r
+    $list = New-Object System.Collections.ArrayList
+    foreach ($x in @($r.output)) { if ($x -and (Kis-Num $x.nccs_qty) -gt 0 -and ([string]$x.prcs_stat_name) -notmatch '거부|취소') { [void]$list.Add(@{ stk_cd = ([string]$x.pdno).Trim(); ord_remnq = [string]$x.nccs_qty }) } }
+    return @{ return_code = 0; result_list = @($list) }
+  }
+  if ($id -eq 'ust20000' -or $id -eq 'ust20001') {
+    $buy = ($id -eq 'ust20000')
+    if ($buy) { $tr = 'TTTT1002U'; if ($V) { $tr = 'VTTT1002U' } } else { $tr = 'TTTT1006U'; if ($V) { $tr = 'VTTT1001U' } }
+    $sll = '00'; if ($buy) { $sll = '' }
+    $p = [ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; OVRS_EXCG_CD = (Kis-Ex ([string]$body.stex_tp)); PDNO = ([string]$body.stk_cd); ORD_QTY = ([string]$body.ord_qty); OVRS_ORD_UNPR = ([string]$body.ord_uv); CTAC_TLNO = ''; MGCO_APTM_ODNO = ''; SLL_TYPE = $sll; ORD_SVR_DVSN_CD = '0'; ORD_DVSN = '00' }
+    $r = Kis-Req $mode 'POST' '/uapi/overseas-stock/v1/trading/order' $tr $p
+    $m = ([string]$r.msg1).Trim(); if ($r.msg_cd) { $m = $m + ' [' + [string]$r.msg_cd + ']' }
+    $no = ''; if ($r.output) { $no = [string]$r.output.ODNO }
+    $rc = 1; if ([string]$r.rt_cd -eq '0') { $rc = 0 }
+    return @{ return_code = $rc; return_msg = $m; ord_no = $no }
+  }
+  throw "허용되지 않은 요청입니다: $id"
 }
 function Kw-Token([string]$mode) {
   $t = $script:kwTok[$mode]; if ($t -and $t.exp -gt (Get-Date).AddMinutes(5)) { return $t.tok }
@@ -90,6 +193,7 @@ function Kw-Token([string]$mode) {
 }
 function Kw-Call([string]$mode, [string]$id, $body) {
   $url = $KW_IDS[$id]; if (-not $url) { throw "허용되지 않은 요청입니다: $id" }
+  if ((Kw-Broker) -eq 'kis') { return (Kis-Call $mode $id $body) }
   $json = '{}'; if ($body) { $json = $body | ConvertTo-Json -Depth 5 -Compress }
   $r = $null
   for ($try = 0; $try -lt 2; $try++) {
@@ -393,6 +497,21 @@ while ($true) {
             '/api/kiwoom/keys' {
               $ak = ([string]$in.appkey).Trim(); $sk = ([string]$in.secretkey).Trim()
               if (-not $ak -or -not $sk) { SendJson $ctx 400 @{ error = '앱 키와 시크릿 키를 모두 넣으세요.' }; break }
+              if ((Kw-Broker) -eq 'kis') {
+                $ac = ([string]$in.acct) -replace '\D', ''; if ($ac.Length -eq 8) { $ac = $ac + '01' }
+                if ($ac.Length -ne 10) { SendJson $ctx 400 @{ error = '계좌번호 10자리(앞 8자리 + 뒤 2자리, 예: 12345678-01)를 넣으세요.' }; break }
+                $slot = 'kisDemo'; $other = 'real'; $oslot = 'kisReal'; if ($mode -eq 'real') { $slot = 'kisReal'; $other = 'demo'; $oslot = 'kisDemo' }
+                $n = Kw-Cfg; $n[$slot] = @{ appkey = (Kw-Protect $ak); secretkey = (Kw-Protect $sk); acct = (Kw-Protect $ac) }; Kw-Save $n; $script:kisTok = @{}
+                try { $null = Kis-Token $mode; Log "KIS $mode key saved (token ok)"; SendJson $ctx 200 (Kw-Status) }
+                catch {
+                  $em = $_.Exception.Message
+                  # a mock key does not work on the real server and vice versa: try the other one and move the key there if it works
+                  $n2 = Kw-Cfg; $n2[$oslot] = $n2[$slot]; $n2[$slot] = $null; Kw-Save $n2
+                  try { $null = Kis-Token $other; Log "KIS key moved $mode -> $other (token ok)"; $st = Kw-Status; $st.moved = $other; SendJson $ctx 200 $st }
+                  catch { $n3 = Kw-Cfg; $n3[$slot] = $n3[$oslot]; $n3[$oslot] = $null; Kw-Save $n3; $script:kisTok = @{}; Log "KIS $mode key saved (token failed)"; $st = Kw-Status; $st.warn = ('저장했지만 연결 확인 실패: ' + $em); SendJson $ctx 200 $st }
+                }
+                break
+              }
               $n = Kw-Cfg; $n[$mode] = @{ appkey = (Kw-Protect $ak); secretkey = (Kw-Protect $sk) }; Kw-Save $n; $script:kwTok.Remove($mode)
               try { $null = Kw-Token $mode; Log "Kiwoom $mode key saved (token ok)"; SendJson $ctx 200 (Kw-Status) }
               catch {
@@ -408,19 +527,24 @@ while ($true) {
             }
             '/api/kiwoom/settings' {
               $n = Kw-Cfg
+              if ([string]$in.broker -eq 'kis' -or [string]$in.broker -eq 'kiwoom') { $n.broker = [string]$in.broker; $script:kwTok = @{}; $script:kisTok = @{} }
               if ($null -ne $in.maxUsd) { $m = [double]$in.maxUsd; if ($m -gt 0 -and $m -le 100000) { $n.maxUsd = $m } }
               if ($in.allowReal -eq $true) { if ([string]$in.confirm -ne '실전') { SendJson $ctx 400 @{ error = "실전을 열려면 '실전'이라고 입력하세요." }; break }; $n.allowReal = $true }
               elseif ($in.allowReal -eq $false) { $n.allowReal = $false; $n.autoReal = $false }
               if ($in.autoReal -eq $true) { if ([string]$in.confirm -ne '실전 자동') { SendJson $ctx 400 @{ error = "실전 자동을 켜려면 '실전 자동'이라고 입력하세요." }; break }; if (-not $n.allowReal) { SendJson $ctx 400 @{ error = '먼저 실전 열기를 하세요.' }; break }; $n.autoReal = $true }
               elseif ($in.autoReal -eq $false) { $n.autoReal = $false }
-              Kw-Save $n; Log "Kiwoom settings: allowReal=$($n.allowReal) autoReal=$($n.autoReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
+              Kw-Save $n; Log "Kiwoom settings: broker=$($n.broker) allowReal=$($n.allowReal) autoReal=$($n.autoReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
             }
             '/api/kiwoom/schedule' { Kw-Schedule ($in.on -eq $true); Log "Kiwoom auto schedule: $($in.on -eq $true)"; SendJson $ctx 200 (Kw-Status) }
             '/api/kiwoom/last' {
               if ($in.rec) { [IO.File]::WriteAllText($kwLast, ($in.rec | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false))) }
               SendJson $ctx 200 @{ ok = $true }
             }
-            '/api/kiwoom/reset' { if (Test-Path $kwFile) { Remove-Item -LiteralPath $kwFile -Force }; $script:kwTok = @{}; Log 'Kiwoom keys removed'; SendJson $ctx 200 (Kw-Status) }
+            '/api/kiwoom/reset' {
+              # removes only the keys of the chosen broker (settings stay)
+              $n = Kw-Cfg; if ((Kw-Broker) -eq 'kis') { $n.kisDemo = $null; $n.kisReal = $null } else { $n.demo = $null; $n.real = $null }
+              Kw-Save $n; $script:kwTok = @{}; $script:kisTok = @{}; Log "$(Kw-Broker) keys removed"; SendJson $ctx 200 (Kw-Status)
+            }
             '/api/kiwoom/call' {
               $id = [string]$in.id; $b = $in.body
               if ($id -eq 'ust20000' -or $id -eq 'ust20001') {
@@ -432,7 +556,7 @@ while ($true) {
                 $amt = [double]$b.ord_qty * [double]$b.ord_uv
                 if (-not ($amt -gt 0) -or $amt -gt [double]$n.maxUsd) { SendJson $ctx 400 @{ error = ('1회 주문 한도 초과 (최대 $' + $n.maxUsd + ')') }; break }
                 $r = Kw-Call $mode $id $b
-                try { Add-Content -Path $kwLog -Value ("{0:yyyy-MM-dd HH:mm:ss} {1} {2} {3} {4}x{5} -> {6} {7}" -f (Get-Date), ($mode + $(if ($isAuto) { '/auto' } else { '' })), $id, [string]$b.stk_cd, [string]$b.ord_qty, [string]$b.ord_uv, [string]$r.return_code, [string]$r.return_msg) } catch {}
+                try { Add-Content -Path $kwLog -Value ("{0:yyyy-MM-dd HH:mm:ss} {1} {2} {3} {4}x{5} -> {6} {7}" -f (Get-Date), ((Kw-Broker) + '/' + $mode + $(if ($isAuto) { '/auto' } else { '' })), $id, [string]$b.stk_cd, [string]$b.ord_qty, [string]$b.ord_uv, [string]$r.return_code, [string]$r.return_msg) } catch {}
                 SendJson $ctx 200 $r
               } else { SendJson $ctx 200 (Kw-Call $mode $id $b) }
             }
