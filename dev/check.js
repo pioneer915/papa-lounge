@@ -1032,7 +1032,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       if (id === 'ust20000' || id === 'ust20001') return { return_code: 0, return_msg: '정상', ord_no: '0000123' };
       return { return_code: 1, return_msg: '모름' }; }; });
     await page.click('#kwFab'); await page.waitForTimeout(200);
-    const a = await page.evaluate(() => ({ vis: !document.querySelector('#kwPanel').hidden, steps: document.querySelectorAll('#kwPanel .kwsteps li').length, stat: document.querySelector('#kwStat').textContent }));
+    const a = await page.evaluate(() => ({ vis: !document.querySelector('#kwPanel').hidden, steps: document.querySelectorAll('#kwPanel .kwsteps li').length + (document.querySelector('#kwPanel .kwsteps').hidden ? 0 : 100), stat: document.querySelector('#kwStat').textContent }));
     if (!a.vis || a.steps !== 4 || !/저장됨/.test(a.stat)) return '창·안내 이상 ' + JSON.stringify(a);
     const usCur = await page.evaluate(() => /^[A-Z.]+$/.test(__t.cur()));
     if (!usCur) { await page.click('#kwClose'); return true; } /* 지금 종목이 국내면 계좌 읽기까지만 */
