@@ -1086,6 +1086,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const r = await page.evaluate(() => ({ real: document.querySelector('#kwMode [data-m="real"]').getAttribute('aria-pressed'), msg: document.querySelector('#kwMsg').textContent, ak: document.querySelector('#kwAk').value }));
     await page.evaluate(() => { window.__kwMock = async () => { throw new Error('입력 값 오류입니다[8030:투자구분(실전/모의)이 달라서 Appkey를 사용할수가 없습니다]'); }; }); await page.click('#kwTest'); await page.waitForTimeout(200);
     const m2 = await page.$eval('#kwMsg', e => e.textContent);
+    await page.evaluate(() => { window.__kwMock = async (path, body) => { if (body && body.id === 'ka00001') return { return_code: 0, acctNo: '5512345611' }; if (/status/.test(path)) return { demo: false, real: true }; return { return_code: 2000, return_msg: '[2000](840038:해외주식 약정계좌가 아닙니다.)' }; }; }); await page.click('#kwTest'); await page.waitForTimeout(300);
+    const m3 = await page.$eval('#kwMsg', e => e.textContent); if (!/해외주식 거래 신청/.test(m3) || !/5512-34\*\*-\*\*11/.test(m3)) return '약정계좌 안내 이상 ' + m3;
     await page.evaluate(() => { delete window.__kwMock; localStorage.setItem('gni_kwMode', JSON.stringify('demo')); }); await page.click('#kwMode [data-m="demo"]'); await page.click('#kwClose');
     return r.real === 'true' && /실전 칸으로 옮겨/.test(r.msg) && r.ak === '' && /열쇠 종류가 달라요/.test(m2) ? true : '열쇠 자동 맞춤 이상 ' + JSON.stringify({ r, m2 });
   });
