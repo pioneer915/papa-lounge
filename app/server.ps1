@@ -3,10 +3,11 @@
 # - Replaces any older running copy on start, handles several requests at once, exits ~3 minutes after the window closes.
 # - Confirms the port really reaches this server (self-check without proxy); opens the app in its own browser profile.
 # - v6: Telegram daily signal report. '-Report' runs the app without a window (headless browser), sends the report, then exits.
-param([int]$Port = 48765, [switch]$Report)
-if ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
+param([int]$Port = 48765, [switch]$Report, [switch]$Auto)
+# v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
+if ($Auto) { $Report = $true; $Port = 48776 } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '11'
+$VERSION = '12'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -48,11 +49,35 @@ $script:kwTok = @{}
 $KW_BASE = @{ demo = 'https://mockapi.kiwoom.com'; real = 'https://api.kiwoom.com' }
 $KW_IDS = @{ ka00001 = '/api/dostk/acnt'; ust21070 = '/api/us/acnt'; ust21110 = '/api/us/acnt'; ust21050 = '/api/us/acnt'; ust31490 = '/api/us/ordr'; ust20000 = '/api/us/ordr'; ust20001 = '/api/us/ordr' }
 function Kw-Load { if (Test-Path $kwFile) { try { return (Get-Content -Path $kwFile -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { Log "kiwoom.json unreadable: $($_.Exception.Message)" } }; return $null }
-function Kw-Cfg { $n = [ordered]@{ demo = $null; real = $null; allowReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
+function Kw-Cfg { $n = [ordered]@{ demo = $null; real = $null; allowReal = $false; autoReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
 function Kw-Save($n) { [IO.File]::WriteAllText($kwFile, ($n | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false))) }
 function Kw-Protect([string]$v) { return (ConvertTo-SecureString -String $v -AsPlainText -Force | ConvertFrom-SecureString) }
 function Kw-Plain([string]$enc) { $ss = ConvertTo-SecureString -String $enc; $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss); try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) } }
-function Kw-Status { $n = Kw-Cfg; return @{ demo = [bool]$n.demo; real = [bool]$n.real; allowReal = [bool]$n.allowReal; maxUsd = [double]$n.maxUsd } }
+$AutoTask = 'GNI PAPA Auto Trade'
+$kwLast = Join-Path $root 'kiwoom-last.json'
+function Kw-TaskInfo {
+  try {
+    $null = Get-ScheduledTask -TaskName $AutoTask -ErrorAction Stop; $i = Get-ScheduledTaskInfo -TaskName $AutoTask -ErrorAction Stop
+    $next = ''; $last = ''
+    if ($i.NextRunTime) { $next = $i.NextRunTime.ToString('MM-dd HH:mm') }
+    if ($i.LastRunTime -and $i.LastRunTime.Year -gt 2000) { $last = $i.LastRunTime.ToString('MM-dd HH:mm') }
+    return @{ exists = $true; next = $next; last = $last }
+  } catch { return @{ exists = $false } }
+}
+function Kw-Schedule([bool]$on) {
+  if (-not $on) { Unregister-ScheduledTask -TaskName $AutoTask -Confirm:$false -ErrorAction SilentlyContinue; return }
+  $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $arg = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $root 'server.ps1') + '" -Auto'
+  $action = New-ScheduledTaskAction -Execute $psExe -Argument $arg -WorkingDirectory $root
+  $trg = New-ScheduledTaskTrigger -Weekly -DaysOfWeek @('Monday','Tuesday','Wednesday','Thursday','Friday') -At ([datetime]::ParseExact('23:45', 'HH:mm', $null))
+  $set = New-ScheduledTaskSettingsSet -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName $AutoTask -Action $action -Trigger $trg -Settings $set -Description 'GNI PAPA TRADING LOUNGE - automatic US trading (Kiwoom), Mon-Fri 23:45' -Force | Out-Null
+}
+function Kw-Status {
+  $n = Kw-Cfg; $last = $null
+  if (Test-Path $kwLast) { try { $last = Get-Content -Path $kwLast -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
+  return @{ demo = [bool]$n.demo; real = [bool]$n.real; allowReal = [bool]$n.allowReal; autoReal = [bool]$n.autoReal; maxUsd = [double]$n.maxUsd; task = (Kw-TaskInfo); last = $last }
+}
 function Kw-Token([string]$mode) {
   $t = $script:kwTok[$mode]; if ($t -and $t.exp -gt (Get-Date).AddMinutes(5)) { return $t.tok }
   $n = Kw-Cfg; $k = $n[$mode]; if (-not $k) { throw '먼저 앱 키를 저장하세요.' }
@@ -140,7 +165,7 @@ function Tg-Public($c) {
 # Stop any other copy of this server (older versions kept running and blocked updates). Report runs are left alone.
 if (-not $Report) { try {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" |
-    Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*server.ps1*' -and $_.CommandLine -like '*GNIPapaTradingLounge*' -and $_.CommandLine -notlike '*-Report*' } |
+    Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*server.ps1*' -and $_.CommandLine -like '*GNIPapaTradingLounge*' -and $_.CommandLine -notlike '*-Report*' -and $_.CommandLine -notlike '*-Auto*' } |
     ForEach-Object { Log "Stopping older server process $($_.ProcessId)"; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   Start-Sleep -Milliseconds 800
 } catch { Log "Could not check older servers: $($_.Exception.Message)" } }
@@ -251,7 +276,7 @@ function Post-Ok($ctx) { $o = $ctx.Request.Headers['Origin']; return ($ctx.Reque
 
 $script:last = Get-Date
 $script:reportDone = $false
-$reportProfile = Join-Path $root 'report-profile'
+$reportProfile = Join-Path $root $(if ($Auto) { 'auto-profile' } else { 'report-profile' })
 if ($Report) {
   $b = Find-Browser
   if (-not $b) {
@@ -259,7 +284,7 @@ if ($Report) {
     $c = Get-TgConfig; if ($c -and $c.token -and $c.chatId) { try { Send-Telegram $c.token $c.chatId 'GNI PAPA 일일 시그널: Edge 또는 Chrome 브라우저를 찾지 못해 리포트를 만들지 못했습니다.' } catch {} }
     $listener.Stop(); exit 1
   }
-  Start-Process -FilePath $b -ArgumentList @('--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', "--user-data-dir=`"$reportProfile`"", "http://localhost:$Port/#report") | Out-Null
+  Start-Process -FilePath $b -ArgumentList @('--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', "--user-data-dir=`"$reportProfile`"", ("http://localhost:$Port/#" + $(if ($Auto) { 'auto' } else { 'report' }))) | Out-Null
   $deadline = (Get-Date).AddMinutes(8)
 } else {
   Open-Window "http://localhost:$Port/"
@@ -385,8 +410,15 @@ while ($true) {
               $n = Kw-Cfg
               if ($null -ne $in.maxUsd) { $m = [double]$in.maxUsd; if ($m -gt 0 -and $m -le 100000) { $n.maxUsd = $m } }
               if ($in.allowReal -eq $true) { if ([string]$in.confirm -ne '실전') { SendJson $ctx 400 @{ error = "실전을 열려면 '실전'이라고 입력하세요." }; break }; $n.allowReal = $true }
-              elseif ($in.allowReal -eq $false) { $n.allowReal = $false }
-              Kw-Save $n; Log "Kiwoom settings: allowReal=$($n.allowReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
+              elseif ($in.allowReal -eq $false) { $n.allowReal = $false; $n.autoReal = $false }
+              if ($in.autoReal -eq $true) { if ([string]$in.confirm -ne '실전 자동') { SendJson $ctx 400 @{ error = "실전 자동을 켜려면 '실전 자동'이라고 입력하세요." }; break }; if (-not $n.allowReal) { SendJson $ctx 400 @{ error = '먼저 실전 열기를 하세요.' }; break }; $n.autoReal = $true }
+              elseif ($in.autoReal -eq $false) { $n.autoReal = $false }
+              Kw-Save $n; Log "Kiwoom settings: allowReal=$($n.allowReal) autoReal=$($n.autoReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
+            }
+            '/api/kiwoom/schedule' { Kw-Schedule ($in.on -eq $true); Log "Kiwoom auto schedule: $($in.on -eq $true)"; SendJson $ctx 200 (Kw-Status) }
+            '/api/kiwoom/last' {
+              if ($in.rec) { [IO.File]::WriteAllText($kwLast, ($in.rec | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false))) }
+              SendJson $ctx 200 @{ ok = $true }
             }
             '/api/kiwoom/reset' { if (Test-Path $kwFile) { Remove-Item -LiteralPath $kwFile -Force }; $script:kwTok = @{}; Log 'Kiwoom keys removed'; SendJson $ctx 200 (Kw-Status) }
             '/api/kiwoom/call' {
@@ -394,11 +426,13 @@ while ($true) {
               if ($id -eq 'ust20000' -or $id -eq 'ust20001') {
                 $n = Kw-Cfg
                 if ($mode -eq 'real' -and -not $n.allowReal) { SendJson $ctx 403 @{ error = '실전 주문이 잠겨 있습니다.' }; break }
+                $isAuto = ($in.auto -eq $true)
+                if ($mode -eq 'real' -and $isAuto -and -not $n.autoReal) { SendJson $ctx 403 @{ error = '실전 자동 주문이 꺼져 있습니다.' }; break }
                 $tp = [string]$b.trde_tp; if ($tp -ne '00' -and $tp -ne '30') { SendJson $ctx 400 @{ error = '지정가·LOC 주문만 허용됩니다.' }; break }
                 $amt = [double]$b.ord_qty * [double]$b.ord_uv
                 if (-not ($amt -gt 0) -or $amt -gt [double]$n.maxUsd) { SendJson $ctx 400 @{ error = ('1회 주문 한도 초과 (최대 $' + $n.maxUsd + ')') }; break }
                 $r = Kw-Call $mode $id $b
-                try { Add-Content -Path $kwLog -Value ("{0:yyyy-MM-dd HH:mm:ss} {1} {2} {3} {4}x{5} -> {6} {7}" -f (Get-Date), $mode, $id, [string]$b.stk_cd, [string]$b.ord_qty, [string]$b.ord_uv, [string]$r.return_code, [string]$r.return_msg) } catch {}
+                try { Add-Content -Path $kwLog -Value ("{0:yyyy-MM-dd HH:mm:ss} {1} {2} {3} {4}x{5} -> {6} {7}" -f (Get-Date), ($mode + $(if ($isAuto) { '/auto' } else { '' })), $id, [string]$b.stk_cd, [string]$b.ord_qty, [string]$b.ord_uv, [string]$r.return_code, [string]$r.return_msg) } catch {}
                 SendJson $ctx 200 $r
               } else { SendJson $ctx 200 (Kw-Call $mode $id $b) }
             }
@@ -421,12 +455,12 @@ while ($true) {
 if ($Report) {
   if (-not $script:reportDone) {
     $c = Get-TgConfig
-    if ($c -and $c.token -and $c.chatId) { try { Send-Telegram $c.token $c.chatId 'GNI PAPA 일일 시그널: 시간 안에 리포트를 만들지 못했습니다. 바탕화면 앱의 연결 진단을 확인하세요.' } catch {} }
+    if ($c -and $c.token -and $c.chatId) { try { if ($Auto) { Send-Telegram $c.token $c.chatId 'GNI PAPA 자동매매: 시간 안에 끝나지 않았습니다. 바탕화면 앱의 자동매매 창을 확인하세요.' } else { Send-Telegram $c.token $c.chatId 'GNI PAPA 일일 시그널: 시간 안에 리포트를 만들지 못했습니다. 바탕화면 앱의 연결 진단을 확인하세요.' } } catch {} }
   }
   # close the headless browser used for the report
   try {
     Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" |
-      Where-Object { $_.CommandLine -like '*report-profile*' } |
+      Where-Object { $_.CommandLine -like ('*' + (Split-Path $reportProfile -Leaf) + '*') } |
       ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   } catch {}
   Log 'Report run finished.'

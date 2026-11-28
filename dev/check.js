@@ -1093,6 +1093,35 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return r.real === 'true' && /실전 칸으로 옮겨/.test(r.msg) && r.ak === '' && /열쇠 종류가 달라요/.test(m2) ? true : '열쇠 자동 맞춤 이상 ' + JSON.stringify({ r, m2 });
   });
 
+  await check('완전 자동매매 · 자동 종목 추가 · 켜기(예약) · 자동 실행 시 확인창 없이 주문 · 결과 요약 · 실전 자동 잠금', async () => {
+    const usCur = await page.evaluate(() => /^[A-Z.]+$/.test(__t.cur())); if (!usCur) return true;
+    await page.evaluate(() => { const sym = __t.cur(); window.__kwCalls = []; localStorage.setItem('gni_kwMode', JSON.stringify('demo')); window.__kwMock = async (path, body) => { window.__kwCalls.push([path, body]);
+      if (path === '/api/kiwoom/status' || path === '/api/kiwoom/settings' || path === '/api/kiwoom/schedule') return { demo: true, real: false, allowReal: false, autoReal: false, maxUsd: 100000, task: { exists: !!(body && body.on), next: '12-01 23:45' } };
+      if (path === '/api/notify' || path === '/api/kiwoom/last') return { ok: true }; const id = body.id;
+      if (id === 'ust21110') return { return_code: 0, krw_entra: '0', result_list: [{ crnc_code: 'USD', fc_ord_alowa: '10000' }] };
+      if (id === 'ust21070') return { return_code: 0, result_list: [{ stk_cd: sym, frgn_stk_nm: '점검', poss_qty: '1000', sell_alowq: '3', now_pric: '100', evlt_amt: '100000', pl_rt: '1.0', stex_nm: '나스닥' }] };
+      if (id === 'ust21050') return { return_code: 0, result_list: [] };
+      if (id === 'ust20000' || id === 'ust20001') return { return_code: 0, ord_no: '0000777' };
+      return { return_code: 1, return_msg: '모름' }; }; __t.setLive(true); });
+    await page.click('#kwFab'); await page.waitForTimeout(150); await page.click('#kwMode [data-m="demo"]');
+    await page.fill('#kwAddIn', await page.evaluate(() => __t.cur())); await page.click('#kwAdd'); await page.waitForFunction(() => document.querySelectorAll('#kwList .kwchip').length === 1, null, { timeout: 8000 }).catch(() => {});
+    const chips = await page.evaluate(() => document.querySelectorAll('#kwList .kwchip').length);
+    let dialogs = 0; const onD = d => { dialogs++; d.accept(); }; page.on('dialog', onD);
+    await page.click('#kwAutoOn'); await page.waitForTimeout(250);
+    const on = await page.evaluate(() => ({ p: document.querySelector('#kwAutoOn').getAttribute('aria-pressed'), stat: document.querySelector('#kwAutoStat').textContent, sch: window.__kwCalls.some(c => c[0] === '/api/kiwoom/schedule' && c[1].on === true) }));
+    const d0 = dialogs; await page.click('#kwRunNow'); await page.waitForFunction(() => /마지막 자동 실행/.test(document.querySelector('#kwLast').textContent), null, { timeout: 10000 }).catch(() => {});
+    const run = await page.evaluate(() => ({ last: document.querySelector('#kwLast').textContent, ord: window.__kwCalls.find(c => c[1] && (c[1].id === 'ust20001' || c[1].id === 'ust20000')), note: window.__kwCalls.some(c => c[0] === '/api/notify' && /자동매매/.test(c[1].text)), saved: window.__kwCalls.some(c => c[0] === '/api/kiwoom/last') }));
+    const runDialogs = dialogs - d0;
+    await page.click('#kwAutoOn'); await page.waitForTimeout(150); const off = await page.evaluate(() => window.__kwCalls.some(c => c[0] === '/api/kiwoom/schedule' && c[1].on === false));
+    page.off('dialog', onD);
+    await page.click('#kwList [data-kw-del]'); await page.evaluate(() => { __t.setLive(false); delete window.__kwMock; localStorage.removeItem('gni_kwLog'); localStorage.removeItem('gni_kwAutoLast'); localStorage.setItem('gni_kwAutoOn', 'false'); }); await page.click('#kwClose');
+    const o = run.ord;
+    if (chips !== 1 || on.p !== 'true' || !/월~금 밤 11:45/.test(on.stat) || !on.sch) return '켜기 이상 ' + JSON.stringify({ chips, on });
+    if (!o || o[1].auto !== true || o[1].mode !== 'demo' || o[1].body.ord_qty !== '3' || runDialogs !== 1) return '자동 주문 이상 ' + JSON.stringify({ o, runDialogs });
+    if (!/0000777/.test(run.last) || !run.note || !run.saved || !off) return '결과 요약·끄기 이상 ' + JSON.stringify({ run, off });
+    return true;
+  });
+
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
     const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, rule: /지금 비중 \d+%/.test(S.textContent) && /기본 50%/.test(S.textContent) && /보유분 30%/.test(S.textContent), more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });
