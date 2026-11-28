@@ -7,7 +7,7 @@ param([int]$Port = 48765, [switch]$Report, [switch]$Auto)
 # v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
 if ($Auto) { $Report = $true; $Port = 48776 } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '14'
+$VERSION = '15'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -49,7 +49,7 @@ $script:kwTok = @{}
 $KW_BASE = @{ demo = 'https://mockapi.kiwoom.com'; real = 'https://api.kiwoom.com' }
 $KW_IDS = @{ ka00001 = '/api/dostk/acnt'; kt00001 = '/api/dostk/acnt'; ust21070 = '/api/us/acnt'; ust21110 = '/api/us/acnt'; ust21050 = '/api/us/acnt'; ust31490 = '/api/us/ordr'; ust20000 = '/api/us/ordr'; ust20001 = '/api/us/ordr' }
 function Kw-Load { if (Test-Path $kwFile) { try { return (Get-Content -Path $kwFile -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { Log "kiwoom.json unreadable: $($_.Exception.Message)" } }; return $null }
-function Kw-Cfg { $n = [ordered]@{ broker = 'kiwoom'; demo = $null; real = $null; kisDemo = $null; kisReal = $null; allowReal = $false; autoReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
+function Kw-Cfg { $n = [ordered]@{ broker = 'kiwoom'; demo = $null; real = $null; kisDemo = $null; kisReal = $null; geoBlock = $true; allowReal = $false; autoReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
 function Kw-Save($n) { [IO.File]::WriteAllText($kwFile, ($n | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false))) }
 function Kw-Protect([string]$v) { return (ConvertTo-SecureString -String $v -AsPlainText -Force | ConvertFrom-SecureString) }
 function Kw-Plain([string]$enc) { $ss = ConvertTo-SecureString -String $enc; $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss); try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) } }
@@ -77,7 +77,28 @@ function Kw-Status {
   $n = Kw-Cfg; $last = $null
   if (Test-Path $kwLast) { try { $last = Get-Content -Path $kwLast -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
   $bk = Kw-Broker; $hasD = [bool]$n.demo; $hasR = [bool]$n.real; if ($bk -eq 'kis') { $hasD = [bool]$n.kisDemo; $hasR = [bool]$n.kisReal }
-  return @{ broker = $bk; demo = $hasD; real = $hasR; allowReal = [bool]$n.allowReal; autoReal = [bool]$n.autoReal; maxUsd = [double]$n.maxUsd; task = (Kw-TaskInfo); last = $last }
+  return @{ broker = $bk; geoBlock = [bool]$n.geoBlock; geo = $script:kwGeo; demo = $hasD; real = $hasR; allowReal = [bool]$n.allowReal; autoReal = [bool]$n.autoReal; maxUsd = [double]$n.maxUsd; task = (Kw-TaskInfo); last = $last }
+}
+# Overseas access block (2026-11-28): before any broker call, check where this PC is on the internet; outside Korea (or unknown) = blocked
+$script:kwGeo = $null
+function Kw-GeoCc {
+  $g = $script:kwGeo
+  if ($g -and $g.cc -and $g.until -gt (Get-Date)) { return $g.cc }
+  $cc = ''
+  try { $t = (Invoke-WebRequest -Uri 'https://www.cloudflare.com/cdn-cgi/trace' -UseBasicParsing -TimeoutSec 8).Content; if ($t -match '(?m)^loc=([A-Z]{2})') { $cc = $Matches[1] } } catch {}
+  if (-not $cc) { try { $j = Invoke-RestMethod -Uri 'https://api.country.is/' -TimeoutSec 8; if ([string]$j.country -match '^[A-Z]{2}$') { $cc = [string]$j.country } } catch {} }
+  $ttl = 10; if (-not $cc) { $ttl = 1 }
+  $script:kwGeo = @{ cc = $cc; at = (Get-Date).ToString('HH:mm'); until = (Get-Date).AddMinutes($ttl) }
+  return $cc
+}
+function Kw-GeoGuard {
+  $n = Kw-Cfg; if ($n.geoBlock -eq $false) { return }
+  $cc = Kw-GeoCc
+  if ($cc -ne 'KR') {
+    $w = $cc; if (-not $w) { $w = '확인 안 됨' }
+    Log "geo block: $w"
+    throw ('해외 접속 차단: 지금 이 PC의 인터넷 위치가 한국이 아니라서(' + $w + ') 증권사 연결을 막았어요.')
+  }
 }
 function Kw-Broker { $n = Kw-Cfg; if ([string]$n.broker -eq 'kis') { return 'kis' }; return 'kiwoom' }
 
@@ -495,6 +516,7 @@ while ($true) {
           switch ($path) {
             '/api/kiwoom/status' { SendJson $ctx 200 (Kw-Status) }
             '/api/kiwoom/keys' {
+              Kw-GeoGuard
               $ak = ([string]$in.appkey).Trim(); $sk = ([string]$in.secretkey).Trim()
               if (-not $ak -or -not $sk) { SendJson $ctx 400 @{ error = '앱 키와 시크릿 키를 모두 넣으세요.' }; break }
               if ((Kw-Broker) -eq 'kis') {
@@ -528,12 +550,14 @@ while ($true) {
             '/api/kiwoom/settings' {
               $n = Kw-Cfg
               if ([string]$in.broker -eq 'kis' -or [string]$in.broker -eq 'kiwoom') { $n.broker = [string]$in.broker; $script:kwTok = @{}; $script:kisTok = @{} }
+              if ($in.geoBlock -eq $true) { $n.geoBlock = $true } elseif ($in.geoBlock -eq $false) { $n.geoBlock = $false }
+              if ($in.geoCheck -eq $true) { $script:kwGeo = $null; $null = Kw-GeoCc }
               if ($null -ne $in.maxUsd) { $m = [double]$in.maxUsd; if ($m -gt 0 -and $m -le 100000) { $n.maxUsd = $m } }
               if ($in.allowReal -eq $true) { if ([string]$in.confirm -ne '실전') { SendJson $ctx 400 @{ error = "실전을 열려면 '실전'이라고 입력하세요." }; break }; $n.allowReal = $true }
               elseif ($in.allowReal -eq $false) { $n.allowReal = $false; $n.autoReal = $false }
               if ($in.autoReal -eq $true) { if ([string]$in.confirm -ne '실전 자동') { SendJson $ctx 400 @{ error = "실전 자동을 켜려면 '실전 자동'이라고 입력하세요." }; break }; if (-not $n.allowReal) { SendJson $ctx 400 @{ error = '먼저 실전 열기를 하세요.' }; break }; $n.autoReal = $true }
               elseif ($in.autoReal -eq $false) { $n.autoReal = $false }
-              Kw-Save $n; Log "Kiwoom settings: broker=$($n.broker) allowReal=$($n.allowReal) autoReal=$($n.autoReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
+              Kw-Save $n; Log "Kiwoom settings: broker=$($n.broker) geoBlock=$($n.geoBlock) allowReal=$($n.allowReal) autoReal=$($n.autoReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
             }
             '/api/kiwoom/schedule' { Kw-Schedule ($in.on -eq $true); Log "Kiwoom auto schedule: $($in.on -eq $true)"; SendJson $ctx 200 (Kw-Status) }
             '/api/kiwoom/last' {
@@ -546,6 +570,7 @@ while ($true) {
               Kw-Save $n; $script:kwTok = @{}; $script:kisTok = @{}; Log "$(Kw-Broker) keys removed"; SendJson $ctx 200 (Kw-Status)
             }
             '/api/kiwoom/call' {
+              Kw-GeoGuard
               $id = [string]$in.id; $b = $in.body
               if ($id -eq 'ust20000' -or $id -eq 'ust20001') {
                 $n = Kw-Cfg
