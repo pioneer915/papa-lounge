@@ -1138,6 +1138,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (r3.h3 !== 5 || r3.rows < 10 || r3.who < 20 || !r3.n || r3.dots < 5) return '공통 통계 탭 이상 ' + JSON.stringify(r3);
     const bb = await page.evaluate(() => ({ cards: document.querySelectorAll('#guBody .gububc').length, dots: document.querySelectorAll('#guBody .gububi').length, names: [...document.querySelectorAll('#guBody .gububh b')].map(e => e.textContent) }));
     if (bb.cards < 2 || bb.dots < 5 || !bb.names.some(n => /AI·/.test(n))) return '섹터 버블 이상 ' + JSON.stringify(bb);
+    if (bb.names.some(n => /섹터 확인 중/.test(n))) return '섹터가 다 채워지지 않음(섹터 확인 중 남음) ' + JSON.stringify(bb.names);
     await page.click('#guTabs [data-gu="brk"]'); await page.waitForTimeout(60);
     const tp = await page.evaluate(() => { const e = document.querySelector('#guBody .gutopc .flpn'); return e ? getComputedStyle(e).color : ''; });
     if (!/255, 225, 77/.test(tp)) return '비중 1위 노랑 이상 ' + tp;
