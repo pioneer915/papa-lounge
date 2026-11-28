@@ -3,11 +3,11 @@
 # - Replaces any older running copy on start, handles several requests at once, exits ~3 minutes after the window closes.
 # - Confirms the port really reaches this server (self-check without proxy); opens the app in its own browser profile.
 # - v6: Telegram daily signal report. '-Report' runs the app without a window (headless browser), sends the report, then exits.
-param([int]$Port = 48765, [switch]$Report, [switch]$Auto)
+param([int]$Port = 48765, [switch]$Report, [switch]$Auto, [string]$Mkt = 'US')
 # v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
-if ($Auto) { $Report = $true; $Port = 48776 } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
+if ($Auto) { $Report = $true; $Port = 48776; if ($Mkt -eq 'KR') { $Port = 48777 } } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '15'
+$VERSION = '16'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -47,17 +47,18 @@ $kwFile = Join-Path $root 'kiwoom.json'
 $kwLog = Join-Path $root 'kiwoom-orders.log'
 $script:kwTok = @{}
 $KW_BASE = @{ demo = 'https://mockapi.kiwoom.com'; real = 'https://api.kiwoom.com' }
-$KW_IDS = @{ ka00001 = '/api/dostk/acnt'; kt00001 = '/api/dostk/acnt'; ust21070 = '/api/us/acnt'; ust21110 = '/api/us/acnt'; ust21050 = '/api/us/acnt'; ust31490 = '/api/us/ordr'; ust20000 = '/api/us/ordr'; ust20001 = '/api/us/ordr' }
+$KW_IDS = @{ ka00001 = '/api/dostk/acnt'; kt00001 = '/api/dostk/acnt'; kt00018 = '/api/dostk/acnt'; ka10075 = '/api/dostk/acnt'; kt10000 = '/api/dostk/ordr'; kt10001 = '/api/dostk/ordr'; ust21070 = '/api/us/acnt'; ust21110 = '/api/us/acnt'; ust21050 = '/api/us/acnt'; ust31490 = '/api/us/ordr'; ust20000 = '/api/us/ordr'; ust20001 = '/api/us/ordr' }
 function Kw-Load { if (Test-Path $kwFile) { try { return (Get-Content -Path $kwFile -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { Log "kiwoom.json unreadable: $($_.Exception.Message)" } }; return $null }
-function Kw-Cfg { $n = [ordered]@{ broker = 'kiwoom'; demo = $null; real = $null; kisDemo = $null; kisReal = $null; geoBlock = $true; allowReal = $false; autoReal = $false; maxUsd = 3000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
+function Kw-Cfg { $n = [ordered]@{ broker = 'kiwoom'; demo = $null; real = $null; kisDemo = $null; kisReal = $null; geoBlock = $true; allowReal = $false; autoReal = $false; maxUsd = 3000; maxKrw = 3000000 }; $c = Kw-Load; if ($c) { foreach ($q in $c.PSObject.Properties) { $n[$q.Name] = $q.Value } }; return $n }
 function Kw-Save($n) { [IO.File]::WriteAllText($kwFile, ($n | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false))) }
 function Kw-Protect([string]$v) { return (ConvertTo-SecureString -String $v -AsPlainText -Force | ConvertFrom-SecureString) }
 function Kw-Plain([string]$enc) { $ss = ConvertTo-SecureString -String $enc; $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss); try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) } }
 $AutoTask = 'GNI PAPA Auto Trade'
+$AutoTaskKR = 'GNI PAPA Auto Trade KR'
 $kwLast = Join-Path $root 'kiwoom-last.json'
-function Kw-TaskInfo {
+function Kw-TaskInfo([string]$name) {
   try {
-    $null = Get-ScheduledTask -TaskName $AutoTask -ErrorAction Stop; $i = Get-ScheduledTaskInfo -TaskName $AutoTask -ErrorAction Stop
+    $null = Get-ScheduledTask -TaskName $name -ErrorAction Stop; $i = Get-ScheduledTaskInfo -TaskName $name -ErrorAction Stop
     $next = ''; $last = ''
     if ($i.NextRunTime) { $next = $i.NextRunTime.ToString('MM-dd HH:mm') }
     if ($i.LastRunTime -and $i.LastRunTime.Year -gt 2000) { $last = $i.LastRunTime.ToString('MM-dd HH:mm') }
@@ -65,19 +66,22 @@ function Kw-TaskInfo {
   } catch { return @{ exists = $false } }
 }
 function Kw-Schedule([bool]$on) {
-  if (-not $on) { Unregister-ScheduledTask -TaskName $AutoTask -Confirm:$false -ErrorAction SilentlyContinue; return }
+  if (-not $on) { foreach ($t in @($AutoTask, $AutoTaskKR)) { Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue }; return }
   $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-  $arg = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $root 'server.ps1') + '" -Auto'
-  $action = New-ScheduledTaskAction -Execute $psExe -Argument $arg -WorkingDirectory $root
-  $trg = New-ScheduledTaskTrigger -Weekly -DaysOfWeek @('Monday','Tuesday','Wednesday','Thursday','Friday') -At ([datetime]::ParseExact('23:45', 'HH:mm', $null))
   $set = New-ScheduledTaskSettingsSet -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -MultipleInstances IgnoreNew
-  Register-ScheduledTask -TaskName $AutoTask -Action $action -Trigger $trg -Settings $set -Description 'GNI PAPA TRADING LOUNGE - automatic US trading (Kiwoom), Mon-Fri 23:45' -Force | Out-Null
+  # US stocks Mon-Fri 23:45, Korean stocks Mon-Fri 15:10 (20 minutes before the close)
+  foreach ($j in @(@($AutoTask, '23:45', '', 'US'), @($AutoTaskKR, '15:10', ' -Mkt KR', 'Korean'))) {
+    $arg = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $root 'server.ps1') + '" -Auto' + $j[2]
+    $action = New-ScheduledTaskAction -Execute $psExe -Argument $arg -WorkingDirectory $root
+    $trg = New-ScheduledTaskTrigger -Weekly -DaysOfWeek @('Monday','Tuesday','Wednesday','Thursday','Friday') -At ([datetime]::ParseExact($j[1], 'HH:mm', $null))
+    Register-ScheduledTask -TaskName $j[0] -Action $action -Trigger $trg -Settings $set -Description ('GNI PAPA TRADING LOUNGE - automatic ' + $j[3] + ' stock trading, Mon-Fri ' + $j[1]) -Force | Out-Null
+  }
 }
 function Kw-Status {
   $n = Kw-Cfg; $last = $null
   if (Test-Path $kwLast) { try { $last = Get-Content -Path $kwLast -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
   $bk = Kw-Broker; $hasD = [bool]$n.demo; $hasR = [bool]$n.real; if ($bk -eq 'kis') { $hasD = [bool]$n.kisDemo; $hasR = [bool]$n.kisReal }
-  return @{ broker = $bk; geoBlock = [bool]$n.geoBlock; geo = $script:kwGeo; demo = $hasD; real = $hasR; allowReal = [bool]$n.allowReal; autoReal = [bool]$n.autoReal; maxUsd = [double]$n.maxUsd; task = (Kw-TaskInfo); last = $last }
+  return @{ broker = $bk; geoBlock = [bool]$n.geoBlock; geo = $script:kwGeo; demo = $hasD; real = $hasR; allowReal = [bool]$n.allowReal; autoReal = [bool]$n.autoReal; maxUsd = [double]$n.maxUsd; maxKrw = [double]$n.maxKrw; task = (Kw-TaskInfo $AutoTask); taskKR = (Kw-TaskInfo $AutoTaskKR); last = $last }
 }
 # Overseas access block (2026-11-28): before any broker call, check where this PC is on the internet; outside Korea (or unknown) = blocked
 $script:kwGeo = $null
@@ -155,7 +159,42 @@ function Kis-ExName([string]$c) { if ($c -like 'NYS*') { return '뉴욕' }; if (
 function Kis-Call([string]$mode, [string]$id, $body) {
   $a = Kis-Acct $mode; $V = ($mode -eq 'demo')
   if ($id -eq 'ka00001') { return @{ return_code = 0; acctNo = ($a.cano + $a.prd) } }
-  if ($id -eq 'kt00001') { return @{ return_code = 0; entr = '0' } }
+  if ($id -eq 'kt00001') {
+    # qry_tp '3' = cash for Korean stocks (domestic orderable cash); otherwise (US path) no won is counted for KIS
+    if ([string]$body.qry_tp -ne '3') { return @{ return_code = 0; entr = '0' } }
+    $tr = 'TTTC8908R'; if ($V) { $tr = 'VTTC8908R' }
+    $r = Kis-Req $mode 'GET' '/uapi/domestic-stock/v1/trading/inquire-psbl-order' $tr ([ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; PDNO = '005930'; ORD_UNPR = ''; ORD_DVSN = '01'; CMA_EVLU_AMT_ICLD_YN = 'N'; OVRS_ICLD_YN = 'N' })
+    Kis-Ok $r; $c = Kis-Num $r.output.ord_psbl_cash
+    return @{ return_code = 0; entr = [string]$c; ord_alow_amt = [string]$c }
+  }
+  if ($id -eq 'kt00018') {
+    $tr = 'TTTC8434R'; if ($V) { $tr = 'VTTC8434R' }
+    $r = Kis-Req $mode 'GET' '/uapi/domestic-stock/v1/trading/inquire-balance' $tr ([ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; AFHR_FLPR_YN = 'N'; OFL_YN = ''; INQR_DVSN = '02'; UNPR_DVSN = '01'; FUND_STTL_ICLD_YN = 'N'; FNCG_AMT_AUTO_RDPT_YN = 'N'; PRCS_DVSN = '00'; CTX_AREA_FK100 = ''; CTX_AREA_NK100 = '' })
+    Kis-Ok $r
+    $list = New-Object System.Collections.ArrayList
+    foreach ($x in @($r.output1)) { if ($x -and (Kis-Num $x.hldg_qty) -gt 0) { [void]$list.Add(@{ stk_cd = ([string]$x.pdno).Trim(); stk_nm = [string]$x.prdt_name; rmnd_qty = [string]$x.hldg_qty; trde_able_qty = [string]$x.ord_psbl_qty; cur_prc = [string]$x.prpr; evlt_amt = [string]$x.evlu_amt; prft_rt = [string]$x.evlu_pfls_rt }) } }
+    return @{ return_code = 0; acnt_evlt_remn_indv_tot = @($list) }
+  }
+  if ($id -eq 'ka10075') {
+    $tr = 'TTTC0081R'; if ($V) { $tr = 'VTTC0081R' }
+    $d = (Get-Date).ToString('yyyyMMdd')
+    $r = Kis-Req $mode 'GET' '/uapi/domestic-stock/v1/trading/inquire-daily-ccld' $tr ([ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; INQR_STRT_DT = $d; INQR_END_DT = $d; SLL_BUY_DVSN_CD = '00'; PDNO = ([string]$body.stk_cd); CCLD_DVSN = '02'; INQR_DVSN = '00'; INQR_DVSN_3 = '00'; ORD_GNO_BRNO = ''; ODNO = ''; INQR_DVSN_1 = ''; CTX_AREA_FK100 = ''; CTX_AREA_NK100 = ''; EXCG_ID_DVSN_CD = 'KRX' })
+    Kis-Ok $r
+    $list = New-Object System.Collections.ArrayList
+    foreach ($x in @($r.output1)) { if ($x -and (Kis-Num $x.rmn_qty) -gt 0 -and [string]$x.cncl_yn -ne 'Y') { [void]$list.Add(@{ stk_cd = ([string]$x.pdno).Trim(); oso_qty = [string]$x.rmn_qty }) } }
+    return @{ return_code = 0; oso = @($list) }
+  }
+  if ($id -eq 'kt10000' -or $id -eq 'kt10001') {
+    $buy = ($id -eq 'kt10000')
+    if ($buy) { $tr = 'TTTC0012U'; if ($V) { $tr = 'VTTC0012U' } } else { $tr = 'TTTC0011U'; if ($V) { $tr = 'VTTC0011U' } }
+    $sll = ''; if (-not $buy) { $sll = '01' }
+    $p = [ordered]@{ CANO = $a.cano; ACNT_PRDT_CD = $a.prd; PDNO = ([string]$body.stk_cd); ORD_DVSN = '00'; ORD_QTY = ([string]$body.ord_qty); ORD_UNPR = ([string]$body.ord_uv); EXCG_ID_DVSN_CD = 'KRX'; SLL_TYPE = $sll; CNDT_PRIC = '' }
+    $r = Kis-Req $mode 'POST' '/uapi/domestic-stock/v1/trading/order-cash' $tr $p
+    $m = ([string]$r.msg1).Trim(); if ($r.msg_cd) { $m = $m + ' [' + [string]$r.msg_cd + ']' }
+    $no = ''; if ($r.output) { $no = [string]$r.output.ODNO }
+    $rc = 1; if ([string]$r.rt_cd -eq '0') { $rc = 0 }
+    return @{ return_code = $rc; return_msg = $m; ord_no = $no }
+  }
   if ($id -eq 'ust31490') { return @{ return_code = 0; krw_ord_rqst_yn = '' } }
   if ($id -eq 'ust21110') {
     $tr = 'TTTS3007R'; if ($V) { $tr = 'VTTS3007R' }
@@ -409,7 +448,7 @@ if ($Report) {
     $c = Get-TgConfig; if ($c -and $c.token -and $c.chatId) { try { Send-Telegram $c.token $c.chatId 'GNI PAPA 일일 시그널: Edge 또는 Chrome 브라우저를 찾지 못해 리포트를 만들지 못했습니다.' } catch {} }
     $listener.Stop(); exit 1
   }
-  Start-Process -FilePath $b -ArgumentList @('--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', "--user-data-dir=`"$reportProfile`"", ("http://localhost:$Port/#" + $(if ($Auto) { 'auto' } else { 'report' }))) | Out-Null
+  Start-Process -FilePath $b -ArgumentList @('--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', "--user-data-dir=`"$reportProfile`"", ("http://localhost:$Port/#" + $(if ($Auto) { $(if ($Mkt -eq 'KR') { 'auto-kr' } else { 'auto' }) } else { 'report' }))) | Out-Null
   $deadline = (Get-Date).AddMinutes(8)
 } else {
   Open-Window "http://localhost:$Port/"
@@ -552,12 +591,13 @@ while ($true) {
               if ([string]$in.broker -eq 'kis' -or [string]$in.broker -eq 'kiwoom') { $n.broker = [string]$in.broker; $script:kwTok = @{}; $script:kisTok = @{} }
               if ($in.geoBlock -eq $true) { $n.geoBlock = $true } elseif ($in.geoBlock -eq $false) { $n.geoBlock = $false }
               if ($in.geoCheck -eq $true) { $script:kwGeo = $null; $null = Kw-GeoCc }
+              if ($null -ne $in.maxKrw) { $m = [double]$in.maxKrw; if ($m -ge 10000 -and $m -le 100000000) { $n.maxKrw = $m } }
               if ($null -ne $in.maxUsd) { $m = [double]$in.maxUsd; if ($m -gt 0 -and $m -le 100000) { $n.maxUsd = $m } }
               if ($in.allowReal -eq $true) { if ([string]$in.confirm -ne '실전') { SendJson $ctx 400 @{ error = "실전을 열려면 '실전'이라고 입력하세요." }; break }; $n.allowReal = $true }
               elseif ($in.allowReal -eq $false) { $n.allowReal = $false; $n.autoReal = $false }
               if ($in.autoReal -eq $true) { if ([string]$in.confirm -ne '실전 자동') { SendJson $ctx 400 @{ error = "실전 자동을 켜려면 '실전 자동'이라고 입력하세요." }; break }; if (-not $n.allowReal) { SendJson $ctx 400 @{ error = '먼저 실전 열기를 하세요.' }; break }; $n.autoReal = $true }
               elseif ($in.autoReal -eq $false) { $n.autoReal = $false }
-              Kw-Save $n; Log "Kiwoom settings: broker=$($n.broker) geoBlock=$($n.geoBlock) allowReal=$($n.allowReal) autoReal=$($n.autoReal) maxUsd=$($n.maxUsd)"; SendJson $ctx 200 (Kw-Status)
+              Kw-Save $n; Log "Kiwoom settings: broker=$($n.broker) geoBlock=$($n.geoBlock) allowReal=$($n.allowReal) autoReal=$($n.autoReal) maxUsd=$($n.maxUsd) maxKrw=$($n.maxKrw)"; SendJson $ctx 200 (Kw-Status)
             }
             '/api/kiwoom/schedule' { Kw-Schedule ($in.on -eq $true); Log "Kiwoom auto schedule: $($in.on -eq $true)"; SendJson $ctx 200 (Kw-Status) }
             '/api/kiwoom/last' {
@@ -572,14 +612,20 @@ while ($true) {
             '/api/kiwoom/call' {
               Kw-GeoGuard
               $id = [string]$in.id; $b = $in.body
-              if ($id -eq 'ust20000' -or $id -eq 'ust20001') {
+              if ($id -eq 'ust20000' -or $id -eq 'ust20001' -or $id -eq 'kt10000' -or $id -eq 'kt10001') {
+                $dom = ($id -like 'kt1000*')
                 $n = Kw-Cfg
                 if ($mode -eq 'real' -and -not $n.allowReal) { SendJson $ctx 403 @{ error = '실전 주문이 잠겨 있습니다.' }; break }
                 $isAuto = ($in.auto -eq $true)
                 if ($mode -eq 'real' -and $isAuto -and -not $n.autoReal) { SendJson $ctx 403 @{ error = '실전 자동 주문이 꺼져 있습니다.' }; break }
-                $tp = [string]$b.trde_tp; if ($tp -ne '00' -and $tp -ne '30') { SendJson $ctx 400 @{ error = '지정가·LOC 주문만 허용됩니다.' }; break }
-                $amt = [double]$b.ord_qty * [double]$b.ord_uv
-                if (-not ($amt -gt 0) -or $amt -gt [double]$n.maxUsd) { SendJson $ctx 400 @{ error = ('1회 주문 한도 초과 (최대 $' + $n.maxUsd + ')') }; break }
+                $tp = [string]$b.trde_tp; $amt = [double]$b.ord_qty * [double]$b.ord_uv
+                if ($dom) {
+                  if ($tp -ne '0') { SendJson $ctx 400 @{ error = '지정가 주문만 허용됩니다.' }; break }
+                  if (-not ($amt -gt 0) -or $amt -gt [double]$n.maxKrw) { SendJson $ctx 400 @{ error = ('국내 1회 주문 한도 초과 (최대 ' + $n.maxKrw + '원)') }; break }
+                } else {
+                  if ($tp -ne '00' -and $tp -ne '30') { SendJson $ctx 400 @{ error = '지정가·LOC 주문만 허용됩니다.' }; break }
+                  if (-not ($amt -gt 0) -or $amt -gt [double]$n.maxUsd) { SendJson $ctx 400 @{ error = ('1회 주문 한도 초과 (최대 $' + $n.maxUsd + ')') }; break }
+                }
                 $r = Kw-Call $mode $id $b
                 try { Add-Content -Path $kwLog -Value ("{0:yyyy-MM-dd HH:mm:ss} {1} {2} {3} {4}x{5} -> {6} {7}" -f (Get-Date), ((Kw-Broker) + '/' + $mode + $(if ($isAuto) { '/auto' } else { '' })), $id, [string]$b.stk_cd, [string]$b.ord_qty, [string]$b.ord_uv, [string]$r.return_code, [string]$r.return_msg) } catch {}
                 SendJson $ctx 200 $r
