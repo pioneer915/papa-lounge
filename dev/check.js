@@ -1122,6 +1122,23 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('자동매매 계좌 · 국내 예수금(원화)도 읽기 · 원화주문 가능 여부 · 0원 안내', async () => {
+    const run = async (yn, entr) => { await page.evaluate(([yn, entr]) => { window.__kwMock = async (path, body) => { if (/status|settings|schedule/.test(path)) return { demo: true, real: false, maxUsd: 2000 }; if (/notify|last/.test(path)) return { ok: true }; const id = body.id;
+        if (id === 'ust21110') return { return_code: 0, krw_entra: '0', result_list: [{ crnc_code: 'USD', fc_ord_alowa: '0', fc_entra: '0' }] };
+        if (id === 'kt00001') return { return_code: 0, entr: entr };
+        if (id === 'ust31490') return { return_code: 0, krw_ord_rqst_yn: yn };
+        if (id === 'ust21070' || id === 'ust21050') return { return_code: 0, result_list: [] }; return { return_code: 0 }; }; }, [yn, entr]);
+      await page.click('#kwTest'); await page.waitForFunction(() => /내 계좌|연결 실패/.test(document.querySelector('#kwAcct').textContent + document.querySelector('#kwMsg').textContent), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
+      return page.$eval('#kwAcct', e => e.textContent); };
+    await page.click('#kwFab'); await page.waitForTimeout(150);
+    const a = await run('Y', '000000010000000'), b = await run('N', '000000010000000'), c = await run('Y', '0');
+    await page.evaluate(() => { delete window.__kwMock; }); await page.click('#kwClose');
+    if (!/원화 ₩10,000,000 \(국내 예수금 · 원화주문 가능/.test(a) || /총 \$0 /.test(a)) return '국내 예수금·원화주문 가능 표시 이상: ' + a.slice(0, 160);
+    if (!/원화주문 신청 안 됨/.test(b) || !/총 \$0 /.test(b)) return '원화주문 안 됨 처리 이상: ' + b.slice(0, 200);
+    if (!/해외주식' 모의투자 신청/.test(c)) return '0원 안내 이상: ' + c.slice(0, 200);
+    return true;
+  });
+
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
     const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, rule: /지금 비중 \d+%/.test(S.textContent) && /기본 50%/.test(S.textContent) && /보유분 30%/.test(S.textContent), more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });
