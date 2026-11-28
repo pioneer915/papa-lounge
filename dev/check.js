@@ -1079,6 +1079,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return r.a === '6주' && r.b === '16주' && r.c === '1주' && r.d === '2주' && r.e === '0주' && Math.abs(n1 - n0 - 2) < 1e-9 && /\d/.test(r.amt) && !r.old ? true : '물타기 계산기 이상 ' + JSON.stringify(r);
   });
 
+  await check('자동매매 열쇠 종류 자동 맞춤(8030 실전/모의) · 쉬운 오류 안내', async () => {
+    await page.evaluate(() => { localStorage.setItem('gni_kwMode', JSON.stringify('demo')); window.__kwMock = async (path, body) => { if (path === '/api/kiwoom/keys') return { demo: false, real: true, allowReal: false, maxUsd: 2000, moved: 'real' }; if (/status|settings/.test(path)) return { demo: false, real: true, allowReal: false, maxUsd: 2000 }; return { return_code: 0, result_list: [] }; }; });
+    await page.click('#kwFab'); await page.waitForTimeout(150); await page.click('#kwMode [data-m="demo"]');
+    await page.fill('#kwAk', 'test-app-key'); await page.fill('#kwSk', 'test-secret'); await page.click('#kwSave'); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => ({ real: document.querySelector('#kwMode [data-m="real"]').getAttribute('aria-pressed'), msg: document.querySelector('#kwMsg').textContent, ak: document.querySelector('#kwAk').value }));
+    await page.evaluate(() => { window.__kwMock = async () => { throw new Error('입력 값 오류입니다[8030:투자구분(실전/모의)이 달라서 Appkey를 사용할수가 없습니다]'); }; }); await page.click('#kwTest'); await page.waitForTimeout(200);
+    const m2 = await page.$eval('#kwMsg', e => e.textContent);
+    await page.evaluate(() => { delete window.__kwMock; localStorage.setItem('gni_kwMode', JSON.stringify('demo')); }); await page.click('#kwMode [data-m="demo"]'); await page.click('#kwClose');
+    return r.real === 'true' && /실전 칸으로 옮겨/.test(r.msg) && r.ak === '' && /열쇠 종류가 달라요/.test(m2) ? true : '열쇠 자동 맞춤 이상 ' + JSON.stringify({ r, m2 });
+  });
+
   await check('눌림 매수 탭 간단 비교 · 눌림 매매(기본 50%·눌림 100%·되돌림 30%/전량) vs 단순 보유 · 봉·기간 버튼 · 자세히 접힘', async () => {
     const tb = await page.$('section[data-sec="bk"] .gtabs [data-g="pb"]'); await tb.scrollIntoViewIfNeeded(); await tb.click(); await page.waitForTimeout(200);
     const get = () => page.evaluate(() => { const S = document.querySelector('#pbSimple'); return { head: (S.querySelector('.pbhead') || {}).textContent || '', cards: [...S.querySelectorAll('.pbbig')].map(e => e.textContent), lines: S.querySelectorAll('svg polyline').length, rule: /지금 비중 \d+%/.test(S.textContent) && /기본 50%/.test(S.textContent) && /보유분 30%/.test(S.textContent), more: document.querySelector('#pbMore').open, tf: (document.querySelector('#pbTf [aria-pressed="true"]') || {}).textContent, yr: (document.querySelector('#pbYr [aria-pressed="true"]') || {}).textContent }; });

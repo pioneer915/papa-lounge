@@ -6,7 +6,7 @@
 param([int]$Port = 48765, [switch]$Report)
 if ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '9'
+$VERSION = '10'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -370,7 +370,16 @@ while ($true) {
               if (-not $ak -or -not $sk) { SendJson $ctx 400 @{ error = '앱 키와 시크릿 키를 모두 넣으세요.' }; break }
               $n = Kw-Cfg; $n[$mode] = @{ appkey = (Kw-Protect $ak); secretkey = (Kw-Protect $sk) }; Kw-Save $n; $script:kwTok.Remove($mode)
               try { $null = Kw-Token $mode; Log "Kiwoom $mode key saved (token ok)"; SendJson $ctx 200 (Kw-Status) }
-              catch { Log "Kiwoom $mode key saved (token failed)"; $st = Kw-Status; $st.warn = ('저장했지만 연결 확인 실패: ' + $_.Exception.Message); SendJson $ctx 200 $st }
+              catch {
+                $em = $_.Exception.Message
+                if ($em -match '8030') {
+                  # 8030 = key belongs to the other account type (real vs mock): move it there and try again (orders on real stay locked)
+                  $other = 'real'; if ($mode -eq 'real') { $other = 'demo' }
+                  $n2 = Kw-Cfg; $n2[$other] = $n2[$mode]; $n2[$mode] = $null; Kw-Save $n2; $script:kwTok.Remove($mode); $script:kwTok.Remove($other)
+                  try { $null = Kw-Token $other; Log "Kiwoom key moved $mode -> $other (token ok)"; $st = Kw-Status; $st.moved = $other; SendJson $ctx 200 $st }
+                  catch { Log "Kiwoom key moved $mode -> $other (token failed)"; $st = Kw-Status; $st.moved = $other; $st.warn = ('연결 확인 실패: ' + $_.Exception.Message); SendJson $ctx 200 $st }
+                } else { Log "Kiwoom $mode key saved (token failed)"; $st = Kw-Status; $st.warn = ('저장했지만 연결 확인 실패: ' + $em); SendJson $ctx 200 $st }
+              }
             }
             '/api/kiwoom/settings' {
               $n = Kw-Cfg
