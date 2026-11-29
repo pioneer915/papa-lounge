@@ -7,7 +7,7 @@ param([int]$Port = 48765, [switch]$Report, [switch]$Auto, [string]$Mkt = 'US')
 # v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
 if ($Auto) { $Report = $true; $Port = 48776; if ($Mkt -eq 'KR') { $Port = 48777 } } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '16'
+$VERSION = '17'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -122,10 +122,19 @@ function Kis-Http([string]$method, [string]$url, $headers, [string]$json) {
     if ($method -eq 'GET') { return Invoke-RestMethod -Uri $url -Method Get -Headers $headers -ContentType 'application/json; charset=utf-8' -TimeoutSec 20 }
     return Invoke-RestMethod -Uri $url -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 20
   } catch {
-    $resp = $_.Exception.Response; $txt = ''
-    if ($resp) { try { $sr = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8); $txt = $sr.ReadToEnd(); $sr.Close() } catch {} }
-    if ($txt) { try { return ($txt | ConvertFrom-Json) } catch {} }
-    throw
+    # v17: KIS answers errors with HTTP 500 + a JSON body (rt_cd/msg_cd/msg1). PowerShell 5.1 has already read that body,
+    # so take it from ErrorDetails (or rewind the stream) instead of showing only "(500) internal server error".
+    $er = $_; if (-not $er.Exception.Response) { throw }   # no answer at all (network): keep the original message
+    $txt = ''; $code = ''
+    try { $code = [string][int]$er.Exception.Response.StatusCode } catch {}
+    if ($er.ErrorDetails -and $er.ErrorDetails.Message) { $txt = [string]$er.ErrorDetails.Message }
+    if (-not $txt -and $er.Exception.Response) { try { $st = $er.Exception.Response.GetResponseStream(); if ($st.CanSeek) { $st.Position = 0 }; $sr = New-Object IO.StreamReader($st, [Text.Encoding]::UTF8); $txt = $sr.ReadToEnd(); $sr.Close() } catch {} }
+    if ($txt) {
+      try { $j = $txt | ConvertFrom-Json; if ($j) { return $j } } catch {}
+      $t = $txt.Trim(); if ($t.Length -gt 200) { $t = $t.Substring(0, 200) }
+      throw ('한투 서버 오류 (HTTP ' + $code + '): ' + $t)
+    }
+    throw ('한투 서버가 요청을 거절했어요 (HTTP ' + $code + ', 이유 없음) [HTTP' + $code + ']')
   }
 }
 function Kis-Token([string]$mode) {
@@ -142,18 +151,25 @@ function Kis-Req([string]$mode, [string]$method, [string]$path, [string]$tr, $da
   $k = Kis-Key $mode; $r = $null
   for ($try = 0; $try -lt 3; $try++) {
     $h = @{ 'authorization' = ('Bearer ' + (Kis-Token $mode)); 'appkey' = (Kw-Plain ([string]$k.appkey)); 'appsecret' = (Kw-Plain ([string]$k.secretkey)); 'tr_id' = $tr; 'custtype' = 'P' }
-    if ($mode -eq 'demo') { Start-Sleep -Milliseconds 600 }
+    if ($mode -eq 'demo') { Start-Sleep -Milliseconds 1000 }   # mock accounts allow far fewer calls per second
     $url = $KIS_BASE[$mode] + $path
-    if ($method -eq 'GET') { $q = (@($data.Keys) | ForEach-Object { $_ + '=' + [uri]::EscapeDataString([string]$data[$_]) }) -join '&'; $r = Kis-Http 'GET' ($url + '?' + $q) $h '' }
-    else { $r = Kis-Http 'POST' $url $h ($data | ConvertTo-Json -Compress) }
+    try {
+      if ($method -eq 'GET') { $q = (@($data.Keys) | ForEach-Object { $_ + '=' + [uri]::EscapeDataString([string]$data[$_]) }) -join '&'; $r = Kis-Http 'GET' ($url + '?' + $q) $h '' }
+      else { $r = Kis-Http 'POST' $url $h ($data | ConvertTo-Json -Compress) }
+    } catch {
+      $em = $_.Exception.Message
+      if ($try -lt 2 -and $em -match 'HTTP5') { Start-Sleep -Milliseconds 1500; continue }   # empty 5xx: wait and try again
+      Log "KIS $tr failed: $em"; throw ($em + ' (' + $tr + ')')
+    }
     $mc = [string]$r.msg_cd
+    if ([string]$r.rt_cd -ne '0') { Log "KIS $tr -> $mc $([string]$r.msg1)" }
     if ($mc -match 'EGW0012[0-9]') { $script:kisTok.Remove($mode); continue }
-    if ($mc -eq 'EGW00201') { Start-Sleep -Milliseconds 1100; continue }
+    if ($mc -eq 'EGW00201') { Start-Sleep -Milliseconds 1500; continue }
     break
   }
   return $r
 }
-function Kis-Ok($r) { if ([string]$r.rt_cd -ne '0') { $m = ([string]$r.msg1).Trim(); if (-not $m) { $m = '응답 없음' }; throw ($m + ' [' + [string]$r.msg_cd + ']') } }
+function Kis-Ok($r) { if ([string]$r.rt_cd -ne '0') { $m = ([string]$r.msg1).Trim(); if (-not $m) { $m = [string]$r.error_description }; if (-not $m) { $m = '응답 없음' }; throw ($m + ' [' + [string]$r.msg_cd + [string]$r.error_code + ']') } }
 function Kis-Ex([string]$s) { if ($s -eq 'NY') { return 'NYSE' }; if ($s -eq 'NA') { return 'AMEX' }; return 'NASD' }
 function Kis-ExName([string]$c) { if ($c -like 'NYS*') { return '뉴욕' }; if ($c -like 'AMS*' -or $c -like 'AME*') { return '아멕스' }; return '나스닥' }
 function Kis-Call([string]$mode, [string]$id, $body) {
