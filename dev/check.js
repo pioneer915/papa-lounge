@@ -12,7 +12,7 @@ const VERBOSE = process.argv.includes('-v');
 function makeTestCopy() {
   let s = fs.readFileSync(APP, 'utf8');
   const hooks = [
-    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F,v)=>fcBacktest(I,N,F,v),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up,sty,exec)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up,sty,exec})},todo:async(ports)=>reportTodo(ports,{[cur.sym]:analyze(cache[cur.sym].bars)}),curInfo:()=>cur&&{sym:cur.sym,market:cur.market,name:cur.name},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0,v2:!!(geo.fc&&geo.fc.v2&&geo.fc.u50.every((u,k)=>u>geo.fc.mid[k]&&u<geo.fc.up[k]&&geo.fc.d50[k]>geo.fc.dn[k])),p:geo.fc?geo.fc.pUp:null,start:geo.fc?geo.fc.start:0,last:geo.I.c[geo.I.c.length-1]},kw:()=>({kwQty,kwFracMark,kwRenderTodo,KW,kwOrder,kwTick,kwAutoRun,kwErrTxt}),cycle:S=>patCycle(S),cycleHtml:C=>patCycleHtml(C),liveSym:(s,v)=>{if(cache[s])cache[s].live=v}};'],
+    ['const cache={};', 'const cache={};window.__t={ptFlags:(b,k)=>[...ptFlags(patAnalyze(withInd(b),k)).keys()],patAnalyze:(b,k)=>patAnalyze(withInd(b),k),patSummary:R=>patSummary(R),parseAR:h=>parseAR(h),arTarget:r=>arTarget(r),analyze:b=>analyze(b),bars:()=>cache[cur.sym].bars,resolve:q=>resolve(q),cur:()=>cur&&cur.sym,aggMin:(r,k)=>aggMin(r,k),fcBT:(I,N,F,v)=>fcBacktest(I,N,F,v),findDiv:(I,o,sb)=>findDiv(I,o,sb),bandTrade:(c,d,b,f)=>bandTrade(c,d,b,f),loadExt:i=>loadExt(i),setExt:(e,s)=>setExt(e,s),sesBars:()=>{const I=tfInd();return{n:I.b.length,pre:I.b.filter(b=>b.ses==="pre").length,post:I.b.filter(b=>b.ses==="post").length}},geoRange:()=>geo&&[geo.lo,geo.hi],showExt:e=>showExt(e),parseExt:(j,n)=>parseExt(j,n),bandBT:(D,N,S,ppy)=>bandBT(D,N,S,ppy),geoDv:()=>geo&&geo.dv,gauss:(x,p,n)=>gaussFilt(x,p,n),gcGeo:()=>geo&&geo.gc?{n:geo.gc.mid.length,ok:geo.gc.mid.every((m,i)=>geo.gc.up[i]>=m&&geo.gc.dn[i]<=m),last:geo.gc.mid.at(-1)}:null,gcTrade:(b,c,f)=>{const I={b,c};return gcTrade(I,f,null,252)},order:()=>AREAS.flatMap(a=>layout[a]).join(","),board:()=>[...document.querySelectorAll("#board .bcol")].map(c=>[c.children.length,c.getBoundingClientRect().height]),view:()=>geo&&{pan:geo.pan,last:geo.I.b[geo.I.b.length-1].d,len0:geo.len0,fc:!!geo.fc,meas:meas.length},run:(bars,mode,up,sty,exec)=>{const F=frames(bars);return runStrategy(F,undefined,false,{mode,upSell:up,sty,exec})},todo:async(ports)=>reportTodo(ports,{[cur.sym]:analyze(cache[cur.sym].bars)}),curInfo:()=>cur&&{sym:cur.sym,market:cur.market,name:cur.name},ensureMin:f=>ensureMinute(f),setLive:v=>{cache[cur.sym].live=v},tfNow:()=>tf,clearMin:()=>{for(const k in minCache)delete minCache[k]},tfI:()=>{const I=tfInd();return{n:I.b.length,first:I.b[0].d,last:I.b[I.b.length-1].d,intraday:!!I.intraday}},sigs:()=>geo&&geo.sigs.length,fc:()=>geo&&{F:geo.F,N:geo.N,Nv:geo.Nv,len:geo.fc?geo.fc.mid.length:0,ok:geo.fc?geo.fc.mid.every(v=>isFinite(v)&&v>0)&&geo.fc.up.every((u,k)=>u>geo.fc.mid[k]&&geo.fc.dn[k]<geo.fc.mid[k]):false,ratio:geo.fc?geo.fc.mid[geo.fc.mid.length-1]/geo.fc.start:0,v2:!!(geo.fc&&geo.fc.v2&&geo.fc.u50.every((u,k)=>u>geo.fc.mid[k]&&u<geo.fc.up[k]&&geo.fc.d50[k]>geo.fc.dn[k])),p:geo.fc?geo.fc.pUp:null,start:geo.fc?geo.fc.start:0,last:geo.I.c[geo.I.c.length-1]},kw:()=>({kwQty,kwFracMark,kwRenderTodo,KW,kwOrder,kwTick,kwAutoRun,kwErrTxt}),cycle:S=>patCycle(S),cycleHtml:C=>patCycleHtml(C),bandMiss:()=>{const g=geo;if(!g||!g.tr)return null;const I=g.I,tr=g.tr,c=I.c,P=pullEv(),F=fallEv(),R=retEv(),lo=new Set([...(P?P.ev:[]),...(F?F.ev:[])]),hi=new Set(R?R.ev:[]),m=[];let pl=0,pu=0,nl=0,nu=0;for(let i=g.off;i<I.b.length;i++){const d=tr.dn[i],u=tr.up[i];if(d==null){pl=pu=0;continue}const L=c[i]<=d*1.01?1:0,U=c[i]>=u*.99?1:0;if(L&&!pl){nl++;if(!lo.has(i))m.push("하방 "+I.b[i].d)}if(U&&!pu){nu++;if(!hi.has(i))m.push("상방 "+I.b[i].d)}pl=L;pu=U}return{m,nl,nu,fall:document.querySelectorAll("#ov .fallv").length,pull:document.querySelectorAll("#ov .pullv").length}},liveSym:(s,v)=>{if(cache[s])cache[s].live=v}};'],
     ['const rec=Math.round(bt.pos*100)', 'const rec=window.__forceRec??Math.round(bt.pos*100)'],
   ];
   for (const [a, b] of hooks) {
@@ -48,11 +48,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('화면 로드 · 스크립트 오류 없음', () => errs.length ? errs.join(' | ') : true);
 
   // 2. 전략 신호
-  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 16줄 · 매수 첫 줄 500일선)', async () => {
+  await check('전략 신호 · 판정 문구와 체크리스트(4그룹 17줄 · 매수 첫 줄 500일선)', async () => {
     const v = await page.$eval('#verdict', e => e.textContent.trim());
     const n = await page.$$eval('#checks .ckrow', a => a.length), g = await page.$$eval('#checks .ckgrp', a => a.length), c = await page.$$eval('#checks .ckchip', a => a.length);
     const first = await page.$eval('#checks .ckgrp.buy .ckrow .ckt', e => e.textContent);
-    return v && n === 16 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
+    return v && n === 17 && g === 4 && c === 4 && first.startsWith('500일선 터치·이탈') ? true : `문구 "${v}" · 체크리스트 ${n}줄 · 그룹 ${g}개 · 요약 ${c}개 · 매수 첫 줄 "${first}"`;
   });
 
   // 3. 차트 (월·주·일 모두 그려지는지)
@@ -322,7 +322,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (g !== '봉,신호,가격,선,추세,예상·환율,지수') return '묶음: ' + g;
     if (document.querySelector('#chartLegend [data-lg="ma20"],#chartLegend [data-lg="trt"]')) return 'MA20·매매용 상·하한 범례가 남아 있음';
     if (!document.querySelector('#chartLegend [data-lg="psar"]')) return 'PSAR 범례 없음';
-    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 26) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
+    if (document.querySelectorAll('#chartLegend span[data-lg]').length !== 27) return '범례 항목 수 ' + document.querySelectorAll('#chartLegend span[data-lg]').length;
     const th = document.querySelector('#fbTable thead').textContent; if (!th.includes('예상선 신뢰율') || /현재가 유지보다|제자리 예상보다/.test(document.body.textContent)) return '용어 이상';
     return true;
   }));
@@ -1242,6 +1242,18 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!/3년 상승/.test(r.txt) || !/1년 하락/.test(r.txt) || !r.now || r.now.side !== 'up' || r.now.mo !== 20 || !/상승기 1년 8개월째/.test(r.txt)) return '주기 문구 이상 ' + r.txt.slice(0, 200);
     if (r.noisy || r.short) return '주기 없는 자료를 주기로 봄 ' + JSON.stringify({ noisy: r.noisy, short: !!r.short });
     if (!ui.sec || !ui.bar) return '종합 탭 표시 이상 ' + JSON.stringify(ui);
+    return true;
+  });
+
+  await check('하방·상방 띠에 닿은 봉마다 세로선 (눌림·하락 이탈·되돌림 · 월·주·일봉 빠짐 없음)', async () => {
+    const out = [];let nl = 0, nu = 0;
+    for (const tf of ['M', 'W', 'D']) { await page.click(`#tfTabs [data-tf="${tf}"]`); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => __t.bandMiss()); if (!r) continue; nl += r.nl; nu += r.nu; if (r.m.length) out.push(tf + ': ' + r.m.join(', ')); }
+    await page.click('#tfTabs [data-tf="W"]'); await page.waitForTimeout(300);
+    if (out.length) return '세로선 빠짐 ' + out.join(' / ');
+    if (!nl) return '하방 닿은 봉이 하나도 없어 점검이 안 됨';
+    const lg = await page.$eval('#chartLegend span[data-lg="fall"]', e => e.textContent).catch(() => '');
+    if (!/하락이탈/.test(lg)) return '범례 하락이탈 없음';
     return true;
   });
 
