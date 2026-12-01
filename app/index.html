@@ -111,7 +111,8 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .fllab{position:absolute;inset:0;font-size:11px} .fllab>.t1,.fllab>.t2,.fllab>.t3,.fllab>.t4{position:absolute;font-weight:700;font-size:11px;opacity:.8} .fllab .t1{right:6px;top:4px;color:var(--neon-buy)} .fllab .t2{right:6px;bottom:4px;color:var(--neon-yellow)} .fllab .t3{left:6px;bottom:4px;color:var(--neon-red)} .fllab .t4{left:6px;top:4px;color:var(--neon-sell)}
 .fldot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:10.5px;font-weight:700;padding:0 4px;border-radius:3px;background:#03060a;border:1px solid currentColor;line-height:15px} .fldot.q1{color:var(--neon-buy)} .fldot.q2{color:var(--neon-yellow)} .fldot.q3{color:var(--neon-red)} .fldot.q4{color:var(--neon-sell)} #qSym .qf{white-space:nowrap} #pbTable .pbavg{color:var(--neon-buy);font-weight:700} #pbTable td[colspan],#pbTable td:first-child{white-space:normal} #pbTable td:first-child{min-width:120px} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
 .ptd{border-top:1px solid var(--line);padding:6px 0} .ptd>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--neon-buy);list-style-position:inside} .ptd>summary small{font-weight:400;margin-left:6px} .ptd[open]>summary{margin-bottom:6px}
-.ptfoot{font-size:11px;color:var(--muted);margin:8px 0 0} .ptnone{margin:0 0 4px;font-size:12.5px}
+.ptfoot{font-size:11px;color:var(--muted);margin:8px 0 0}
+.ptcy{font-size:12.5px;margin:4px 0} .ptcybar{display:block;width:100%;height:14px;margin:8px 0 2px;border-radius:3px} .ptcyu{fill:var(--up);background:var(--up)} .ptcyd{fill:var(--down);background:var(--down)} .ptcy0{fill:var(--line)} .ptcyn{opacity:.5} .ptcyax{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);flex-wrap:wrap} .ptcyax i{display:inline-block;width:10px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle} .ptcyl{margin:6px 0 0;padding-left:1.1em;font-size:12px;line-height:1.7} .ptnone{margin:0 0 4px;font-size:12.5px}
 #fgMiniBox{cursor:pointer;border-radius:6px} #fgMiniBox:hover b,#fgMiniBox[aria-expanded="true"] b{color:var(--neon-buy)} #fgMiniBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
 .fgpop{position:fixed;z-index:63;width:min(320px,calc(100vw - 16px));display:grid;gap:8px;border-color:var(--neon-buy);padding:12px} .fgpop .gauge{justify-self:center} .ptsug .pttf{margin-right:4px} .ptinfo{margin-bottom:2px} .ptmin{font-size:12px;color:var(--muted)} .ptmin select{margin-left:4px}
 @media (max-width:560px){.ptgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .pttable .ptbarh{display:none}}
@@ -1754,7 +1755,8 @@ async function loadSplits(info){
   const tries=info.market==='KR'?[info.sym+'.KS',info.sym+'.KQ']:[info.sym];let last=null;
   for(const y of tries){try{const j=await fetchJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=max&interval=1mo&events=split`,8000);
     const r=j.chart&&j.chart.result&&j.chart.result[0];if(!r)continue;const sp=Object.values((r.events&&r.events.splits)||{}).map(x=>({d:ymd(new Date(x.date*1000)),ratio:x.numerator/x.denominator,txt:x.splitRatio||`${x.numerator}:${x.denominator}`})).filter(x=>isFinite(x.ratio)&&x.ratio>0&&x.ratio!==1).sort((a,b)=>a.d<b.d?-1:1);
-    return splitCache[info.sym]={ok:true,splits:sp}}catch(e){last=e}}
+    const q=(r.indicators&&r.indicators.quote&&r.indicators.quote[0])||{},adj=(r.indicators&&r.indicators.adjclose&&r.indicators.adjclose[0]&&r.indicators.adjclose[0].adjclose)||[],mc=(r.timestamp||[]).map((t,i)=>({d:ymd(new Date(t*1000)),c:adj[i]||(q.close&&q.close[i])})).filter(x=>x.c>0); /* 패턴분석 상승·하락 주기용 상장 이후 월말 종가 (2026-12-01) */
+    return splitCache[info.sym]={ok:true,splits:sp,mc}}catch(e){last=e}}
   return{ok:false}}
 function rawFactor(sp,d){let f=1;for(const x of sp)if(d<x.d)f*=x.ratio;return f} // 분할일 이전 가격은 분할 비율만큼 원래 가격으로
 function rawBars(c){const sp=splitCache[c.info.sym].splits;if(!sp.length)return c.bars;if(c.raw)return c.raw;
@@ -3018,6 +3020,39 @@ function patGet(k){const I=patInd(k);if(!I||!I.c.length)return null;const key=cu
   if(!patCache[key]){for(const x in patCache)if(x.startsWith(cur.sym+'|'+k+'|'))delete patCache[x];patCache[key]=patAnalyze(I,k)}return patCache[key]}
 async function patLoadMin(){if(!cur)return;const sym=cur.sym,n=patMinN;let m=null;try{m=await loadMinute(cur,n)}catch(e){m=null}
   if(cur&&cur.sym===sym&&n===patMinN){patMin=m?{sym,n,I:m.I,src:m.src,live:m.live}:{sym,n,I:null,fail:true};renderPat();patBadge()}}
+/* 상승·하락 주기 (2026-12-01 대표님 요청 · 예: 3년 상승 1년 하락): 월말 종가 · 고점에서 기준% 넘게 빠지면 하락기, 저점에서 기준% 넘게 오르면 상승기 (기준 = 이 종목 연 변동성×0.8, 15~50%) · 처음 구간(시작이 잘림)은 통계에서 뺌 · 상승기·하락기 각 3번 이상 + 길이 들쭉날쭉(변동계수) 0.5 이하일 때만 '뚜렷한 주기' · 참고용 */
+function patCycle(S){if(!S||S.length<36)return null;const c=S.map(x=>x.c),d=S.map(x=>x.d);let s1=0,s2=0,n=0;
+  for(let i=1;i<c.length;i++){const r=Math.log(c[i]/c[i-1]);if(!isFinite(r))continue;s1+=r;s2+=r*r;n++}
+  const vol=Math.sqrt(Math.max(0,s2/n-(s1/n)**2)*12),thr=Math.min(.5,Math.max(.15,vol*.8)),P=[];let mode=0,hi=0,lo=0;
+  for(let i=1;i<c.length;i++){if(mode>=0&&c[i]>c[hi])hi=i;if(mode<=0&&c[i]<c[lo])lo=i;
+    if(mode>=0&&c[i]<=c[hi]*(1-thr)){P.push({i:hi,t:'top'});mode=-1;lo=i}
+    else if(mode<=0&&c[i]>=c[lo]*(1+thr)){P.push({i:lo,t:'bot'});mode=1;hi=i}}
+  const j0=P.length&&P[0].i===0?1:0,ph=[];for(let j=j0;j+1<P.length;j++){ /* 자료 첫 달에서 시작한 구간은 진짜 시작점을 몰라 뺌 */const a=P[j],b=P[j+1];ph.push({side:a.t==='bot'?'up':'dn',from:d[a.i],to:d[b.i],mo:b.i-a.i,chg:c[b.i]/c[a.i]-1})}
+  const st=side=>{const L=ph.filter(x=>x.side===side),m=L.map(x=>x.mo).sort((a,b)=>a-b);if(!L.length)return{n:0};const avg=m.reduce((a,x)=>a+x,0)/m.length,sd=Math.sqrt(m.reduce((a,x)=>a+(x-avg)**2,0)/m.length);
+    return{n:L.length,avg,med:m.length%2?m[(m.length-1)/2]:(m[m.length/2-1]+m[m.length/2])/2,cv:avg?sd/avg:0,chg:L.reduce((a,x)=>a+x.chg,0)/L.length}};
+  const up=st('up'),dn=st('dn'),last=P[P.length-1],L=c.length-1;let now=null;
+  if(last){const side=last.t==='bot'?'up':'dn';let ex=last.i;for(let i=last.i;i<=L;i++)if(side==='up'?c[i]>c[ex]:c[i]<c[ex])ex=i;
+    now={side,from:d[last.i],mo:L-last.i,chg:c[L]/c[last.i]-1,fromEx:c[L]/c[ex]-1}}
+  const first=P[j0]?{from:d[0],to:d[P[j0].i]}:null;
+  return{thr,vol,ph,up,dn,now,first,start:d[0],end:d[L],clear:up.n>=3&&dn.n>=3&&up.cv<=.5&&dn.cv<=.5}}
+const patFy=mo=>mo<12?Math.round(mo)+'개월':(Math.round(mo/6)/2)+'년',patFym=mo=>{mo=Math.round(mo);const y=Math.floor(mo/12),m=mo%12;return y?(y+'년'+(m?' '+m+'개월':'')):m+'개월'};
+const patLongTry={},patCyCache={};
+function patCycleGet(){if(!cur||!cache[cur.sym])return null;const sc=splitCache[cur.sym],I=patInd('M'),fb=I&&I.c.length?I.b.map((b,i)=>({d:b.d,c:I.c[i]})):null;
+  if(!sc&&PROXY&&!patLongTry[cur.sym]){patLongTry[cur.sym]=1;const sy=cur.sym;loadSplits(cur).then(()=>{if(cur&&cur.sym===sy)renderPat()}).catch(()=>{})}
+  const long=sc&&sc.mc&&sc.mc.length>(fb?fb.length:0)+12,S=long?sc.mc:fb;if(!S)return null;const key=cur.sym+'|'+S.length+'|'+S[S.length-1].c;
+  if(!patCyCache[key]){for(const k in patCyCache)if(k.startsWith(cur.sym+'|'))delete patCyCache[k];const r=patCycle(S);if(r)r.src=long?'long':'10y';patCyCache[key]=r}return patCyCache[key]}
+function patCycleHtml(C){if(!C)return '<p class="muted ptnone">이력이 짧아 상승·하락 주기를 보기 어려워요.</p>';const pc=v=>(v>=0?'+':'')+(v*100).toFixed(0)+'%',U=C.up,D=C.dn,N=C.now;
+  let h='';if(U.n&&D.n){h=C.clear?`<p class="ptcy">보통 <b class="up">${patFy(U.med)} 상승</b> · <b class="down">${patFy(D.med)} 하락</b> 주기가 반복됐어요 <small class="muted">(상승기 ${U.n}번 평균 ${patFym(U.avg)} · ${pc(U.chg)} / 하락기 ${D.n}번 평균 ${patFym(D.avg)} · ${pc(D.chg)})</small></p>`
+      :`<p class="ptcy">${U.n<3||D.n<3?'상승·하락기가 아직 적어서':'길이가 들쭉날쭉해서'} <b>뚜렷한 주기는 없어요</b> <small class="muted">(상승기 ${U.n}번 보통 ${patFym(U.med)} · ${pc(U.chg)} / 하락기 ${D.n}번 보통 ${patFym(D.med)} · ${pc(D.chg)})</small></p>`}
+  else h='<p class="ptcy muted">기준 이상 오르내린 구간이 적어서 주기를 나누기 어려워요.</p>';
+  if(N){const S=N.side==='up'?U:D,ratio=S.n?N.mo/S.med:null;h+=`<p class="ptcy">지금: <b class="${N.side==='up'?'up':'down'}">${N.side==='up'?'상승기':'하락기'} ${patFym(N.mo)}째</b> <small class="muted">(${N.from.slice(0,7)}부터 ${pc(N.chg)} · ${N.side==='up'?'고점 대비':'저점 대비'} ${pc(N.fromEx)})</small>${ratio!=null?` · 보통 길이(${patFym(S.med)})의 <b>${Math.round(ratio*100)}%</b>${C.clear&&ratio>=1?` <small class="muted">→ ${N.side==='up'?'보통보다 긴 상승 · 낙폭 방어·분할 매수 검토':'보통보다 긴 하락 · 일봉 반등 확인 후 분할 매수 검토'}</small>`:''}`:''}</p>`}
+  const t0=Date.parse(C.start),t1=Date.parse(C.end),X=t=>(Date.parse(t)-t0)/(t1-t0)*1000,seg=[];
+  if(C.first)seg.push(`<rect x="0" y="0" width="${Math.max(0,X(C.first.to)).toFixed(1)}" height="14" class="ptcy0"/>`);
+  for(const p of C.ph)seg.push(`<rect x="${X(p.from).toFixed(1)}" y="0" width="${Math.max(1,X(p.to)-X(p.from)).toFixed(1)}" height="14" class="${p.side==='up'?'ptcyu':'ptcyd'}"><title>${p.from.slice(0,7)} → ${p.to.slice(0,7)} · ${p.side==='up'?'상승':'하락'} ${patFym(p.mo)} · ${pc(p.chg)}</title></rect>`);
+  if(N)seg.push(`<rect x="${X(N.from).toFixed(1)}" y="0" width="${Math.max(1,1000-X(N.from)).toFixed(1)}" height="14" class="${N.side==='up'?'ptcyu':'ptcyd'} ptcyn"><title>지금 ${N.side==='up'?'상승기':'하락기'} ${patFym(N.mo)}째</title></rect>`);
+  h+=`<svg class="ptcybar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-label="상승기·하락기 띠">${seg.join('')}</svg><div class="ptcyax"><span>${C.start.slice(0,4)}</span><span><i class="ptcyu"></i>상승기 <i class="ptcyd"></i>하락기 <i class="ptcyu ptcyn"></i>지금</span><span>${C.end.slice(0,4)}</span></div>`;
+  if(C.ph.length)h+=`<details class="ptd"><summary>주기 자세히 (${C.ph.length}구간)</summary><ul class="ptcyl">${C.ph.slice().reverse().map(p=>`<li><span class="${p.side==='up'?'up':'down'}">${p.side==='up'?'▲ 상승':'▼ 하락'}</span> ${p.from.slice(0,7)} → ${p.to.slice(0,7)} · ${patFym(p.mo)} · ${pc(p.chg)}</li>`).join('')}</ul></details>`;
+  h+=`<p class="ptfoot">월말 종가 · 고점에서 ${Math.round(C.thr*100)}% 넘게 빠지면 하락기, 저점에서 ${Math.round(C.thr*100)}% 넘게 오르면 상승기 (이 종목 변동성 기준) · ${C.src==='long'?'상장 이후 전체 기간':'최근 10년'} · 상승·하락기 각 3번 이상이고 길이가 비슷할 때만 '주기'로 봐요 · 참고용</p>`;return h}
 let patTab=store.get('patTab','S');
 function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sym])return;
   const live=cache[cur.sym].live,B=$('#patBody');$('#patSym').textContent=`${cur.name}${cur.name!==cur.sym?' · '+cur.sym:''}${live?'':' · 예시 데이터'}`;
@@ -3031,6 +3066,7 @@ function renderPat(){const P=$('#patPanel');if(!P||P.hidden||!cur||!cache[cur.sy
     const SUG=S.sug.slice(0,5);
     B.innerHTML=`<h3 class="pth">⚡ 지금 특이점</h3>${AL.length?`<ul class="ptalert">${AL.map(x=>`<li class="ptblink"><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t}</li>`).join('')}</ul>`:'<p class="muted ptnone">없음 — 지금은 평소와 다른 점이 없어요.</p>'}
       <h3 class="pth">핵심 정리 <small class="muted">고도화 제안 · 앞·뒤 기간 모두에서 검증된 것만</small></h3>${SUG.length?`<ol class="pnote ptsug">${SUG.map(x=>`<li><span class="pttf">${x.k==='N'?patMinN+'분':PT_NM[x.k]}</span> ${x.t.replace(/^(월봉|주봉|일봉|분봉) /,'').replace(/→ (.*)$/,'→ <b>$1</b>')}</li>`).join('')}</ol>`:'<p class="muted ptnone">검증된 패턴이 아직 없어요 (앞·뒤 기간 모두에서 통한 것만 보여줘요).</p>'}
+      <h3 class="pth">🔄 상승·하락 주기 <small class="muted">몇 년 오르고 몇 년 빠졌나 · 참고</small></h3>${patCycleHtml(patCycleGet())}
       <details class="ptd"><summary>봉별 요약 자세히</summary>${['M','W','D','N'].map(k=>{const r=RS[k],it=byK(k);
       if(k==='N'&&!r)return `<div class="ptsum"><span class="pttf">분봉</span><div class="muted">${patMin&&patMin.loading?patMinN+'분봉 받는 중…':patMinN+'분봉 시세를 받지 못했어요'}</div></div>`;
       if(!r||!r.ok)return `<div class="ptsum"><span class="pttf">${PT_NM[k]}</span><div class="muted">이력 부족</div></div>`;
