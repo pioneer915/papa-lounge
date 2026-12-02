@@ -112,6 +112,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .fldot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:10.5px;font-weight:700;padding:0 4px;border-radius:3px;background:#03060a;border:1px solid currentColor;line-height:15px} .fldot.q1{color:var(--neon-buy)} .fldot.q2{color:var(--neon-yellow)} .fldot.q3{color:var(--neon-red)} .fldot.q4{color:var(--neon-sell)} #qSym .qf{white-space:nowrap} #pbTable .pbavg{color:var(--neon-buy);font-weight:700} #pbTable td[colspan],#pbTable td:first-child{white-space:normal} #pbTable td:first-child{min-width:120px} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
 .ptd{border-top:1px solid var(--line);padding:6px 0} .ptd>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--neon-buy);list-style-position:inside} .ptd>summary small{font-weight:400;margin-left:6px} .ptd[open]>summary{margin-bottom:6px}
 .ptfoot{font-size:11px;color:var(--muted);margin:8px 0 0}
+.pfsigbtn{border:1px solid var(--neon-buy);color:var(--neon-buy)} .pfsig{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px} .pfsig .pfsh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:6px} .pfsig .pfsh b{color:var(--neon-buy)} .pfsig ul{list-style:none;margin:0;padding:0;display:grid;gap:4px} .pfsig li button{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:4px 6px;border-radius:6px;width:100%;box-sizing:border-box} .pfsig li button:hover,.pfsig li button:focus-visible{background:var(--panel2);outline:1px solid var(--line)} .pfsig .sgp{color:var(--neon-buy);font-weight:700} .pfsig .sgf{color:var(--neon-yellow);font-weight:700} .pfsig .sgr{color:var(--neon-red);font-weight:700} .pfsig .sgtf{min-width:62px;color:var(--muted)}
 .ptcy{font-size:12.5px;margin:4px 0} .ptcybar{display:block;width:100%;height:14px;margin:8px 0 2px;border-radius:3px} .ptcyu{fill:var(--up);background:var(--up)} .ptcyd{fill:var(--down);background:var(--down)} .ptcy0{fill:var(--line)} .ptcyn{opacity:.5} .ptcyax{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);flex-wrap:wrap} .ptcyax i{display:inline-block;width:10px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle} .ptcyl{margin:6px 0 0;padding-left:1.1em;font-size:12px;line-height:1.7} .ptnone{margin:0 0 4px;font-size:12.5px}
 #fgMiniBox{cursor:pointer;border-radius:6px} #fgMiniBox:hover b,#fgMiniBox[aria-expanded="true"] b{color:var(--neon-buy)} #fgMiniBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
 .fgpop{position:fixed;z-index:63;width:min(320px,calc(100vw - 16px));display:grid;gap:8px;border-color:var(--neon-buy);padding:12px} .fgpop .gauge{justify-self:center} .ptsug .pttf{margin-right:4px} .ptinfo{margin-bottom:2px} .ptmin{font-size:12px;color:var(--muted)} .ptmin select{margin-left:4px}
@@ -605,12 +606,13 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <section class="panel" data-sec="pf">
     <div class="row between">
       <h2>포트폴리오</h2>
-      <div class="row"><div class="row" id="portTabs" data-body="pf"></div><small class="muted" id="pfSum"></small><button type="button" class="ghost collapse-btn" id="pfReset" title="현재 포트의 보유 종목과 현금을 비움">초기화</button><button type="button" class="ghost collapse-btn" data-collapse="pf">간략히</button></div>
+      <div class="row"><div class="row" id="portTabs" data-body="pf"></div><small class="muted" id="pfSum"></small><button type="button" class="collapse-btn pfsigbtn" id="pfSigBtn" title="이 포트 보유 종목의 분·일·주·월·연봉 눌림·되돌림·하락 이탈 신호를 한 번에 점검">📡 신호 점검</button><button type="button" class="ghost collapse-btn" id="pfReset" title="현재 포트의 보유 종목과 현금을 비움">초기화</button><button type="button" class="ghost collapse-btn" data-collapse="pf">간략히</button></div>
     </div>
     <div class="pf-top" data-body="pf">
       <div style="display:grid;gap:14px;min-width:0">
         <div class="totals" id="totals"></div>
         <div class="tablewrap"><table id="pfTable"></table></div>
+        <div class="pfsig" id="pfSig" hidden></div>
         <form class="row" id="addForm">
           <input id="addSym" placeholder="종목 (예: TQQQ, 삼성전자)" style="flex:2 1 160px" aria-label="종목">
           <input id="addQty" type="number" step="any" placeholder="수량" style="flex:1 1 80px" aria-label="수량">
@@ -1720,8 +1722,8 @@ function grpBars(b,t,k){const n=b.length,out=[],W0=Date.parse('1970-01-05T00:00:
     if(!g0||g!==gk){g0={k:String(g),d:x.d,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0};gk=g;out.push(g0)}else{g0.d=x.d;g0.h=Math.max(g0.h,x.h);g0.l=Math.min(g0.l,x.l);g0.c=x.c;g0.v+=x.v||0}}
   return out}
 const tfLongTry={};
-function tfLongM(baseM){const sc=cur&&splitCache[cur.sym];if(!sc||!sc.mo||!baseM.length)return baseM;const f0=baseM[0].d.slice(0,7),pre=sc.mo.filter(x=>x.d.slice(0,7)<f0);if(!pre.length)return baseM;
-  const ov=sc.mo.find(x=>x.d.slice(0,7)===f0),raw=pxMode==='raw'&&sc.splits&&sc.splits.length,r=ov&&ov.c>0?baseM[0].c/ov.c:1,rf0=raw?rawFactor(sc.splits,ov?ov.d:baseM[0].d):1; /* 이어 붙이는 달의 종가를 맞춰 계단이 안 생기게 */
+function tfLongM(baseM,sym,adjOnly){const sc=splitCache[sym||(cur&&cur.sym)];if(!sc||!sc.mo||!baseM.length)return baseM;const f0=baseM[0].d.slice(0,7),pre=sc.mo.filter(x=>x.d.slice(0,7)<f0);if(!pre.length)return baseM;
+  const ov=sc.mo.find(x=>x.d.slice(0,7)===f0),raw=!adjOnly&&pxMode==='raw'&&sc.splits&&sc.splits.length,r=ov&&ov.c>0?baseM[0].c/ov.c:1,rf0=raw?rawFactor(sc.splits,ov?ov.d:baseM[0].d):1; /* 이어 붙이는 달의 종가를 맞춰 계단이 안 생기게 */
   return pre.map(x=>{const f=r*(raw?rawFactor(sc.splits,x.d)/rf0:1);return{k:x.d.slice(0,7),d:x.d,o:x.o*f,h:x.h*f,l:x.l*f,c:x.c*f,v:x.v,long:1}}).concat(baseM)}
 // 추세전환차트 (미래에셋증권 방식 근사): 표시 구간의 로그 가격에 직선·4차 곡선 회귀, 상·하한 = 곡선 × e^(±2σ)
 let trendOn=store.get('trendOn',false);
@@ -2518,6 +2520,31 @@ function renderPortfolio(){
   $('#donut').innerHTML=svg;
   $('#weights').innerHTML=shown.map(([n,v],i)=>{const f=total?v/total*100:0;return`<div class="w${n!=='현금'&&cols[i%5]==='--c1'?' ng':''}" style="--wc:var(${n==='현금'?'--c6':cols[i%5]})"><span>${esc(n)}</span><div class="bar"><span style="width:${f}%"></span></div><span class="num" style="text-align:right">${f.toFixed(1)}%</span></div>`}).join('');
 }
+/* 포트폴리오 신호 점검 (2026-12-02 대표님 요청): 보유 종목마다 분봉(고른 단위)·일·주·월·연봉 차트 기본 화면(100%)과 같은 곡선추세 띠로 최근 3봉 안의 눌림·하락 이탈·되돌림을 찾아 '삼성전자 · 240분봉 · 눌림 · 지금 발생'처럼 보여 줌 · 누르면 그 종목·그 봉 차트로 */
+const SIG_NM={pull:['눌림','sgp','곡선 상승 중 하방 터치 → 눌림목 매수 참고'],fall:['하락 이탈','sgf','곡선 하락 중 하방 이탈 → 바로 사지 말고 일봉 반등 확인 후 분할 매수'],ret:['되돌림','sgr','상방 터치·초과 → 일부 차익 실현 참고']};
+let pfSigBusy=false;
+async function sigScanOne(h,mN){const info={sym:h.sym,market:h.market,name:h.name},out=[],nm=h.market==='KR'?h.name:h.sym;
+  const c=await loadBars(info);if(!c||(!c.live&&PROXY))return{nm,err:'시세를 받지 못했어요'};
+  const F=frames(c.bars),sets={D:withInd(F.D),W:withInd(F.W),M:withInd(F.M)};
+  try{if(PROXY&&!splitCache[info.sym])await loadSplits(info)}catch(e){}
+  if(F.M.length)sets.Y=withInd(grpBars(tfLongM(F.M,info.sym,true),'Y',1));
+  try{const m=await loadMinute(info,mN);if(m&&m.I)sets.N=m.I}catch(e){}
+  for(const tf of ['N','D','W','M','Y']){const I=sets[tf];if(!I||I.b.length<12)continue;const n=I.b.length,off=n-Math.min(NVIEW[tf],n),t=trendCalc(I,off);if(!t)continue;const E=bandEv(I,t,off);
+    for(const[k,arr]of[['pull',E.up],['fall',E.dn],['ret',E.ret]]){const e=arr[arr.length-1];if(e==null||n-1-e>2)continue;out.push({nm,sym:h.sym,tf,k,ago:n-1-e,d:I.b[e].d,c:I.c[e],band:k==='ret'?t.up[e]:t.dn[e],market:h.market})}}
+  return{nm,list:out}}
+async function pfSigScan(){if(pfSigBusy)return;const p=S.ports[S.active],box=$('#pfSig'),mN=MINS.includes(store.get('sigMin',240))?store.get('sigMin',240):240,H=[...new Map(p.holdings.map(h=>[h.sym,h])).values()];box.hidden=false;
+  if(!H.length){box.innerHTML='<p class="muted">이 포트에 보유 종목이 없어요.</p>';return}pfSigBusy=true;$('#pfSigBtn').disabled=true;const res=[];
+  try{for(let i=0;i<H.length;i++){box.innerHTML=`<p class="muted">${esc(p.name)} 신호 점검 중… ${i+1}/${H.length} (${esc(H[i].market==='KR'?H[i].name:H[i].sym)})</p>`;try{res.push(await sigScanOne(H[i],mN))}catch(e){res.push({nm:H[i].market==='KR'?H[i].name:H[i].sym,err:'점검 실패'})}}}
+  finally{pfSigBusy=false;$('#pfSigBtn').disabled=false}
+  const all=res.flatMap(r=>r.list||[]).sort((a,b)=>a.ago-b.ago),bad=res.filter(r=>r.err),tfNm=t=>t==='N'?mN+'분봉':{D:'일봉',W:'주봉',M:'월봉',Y:'연봉'}[t],now=new Date();
+  const sel=`<label>분봉 <select id="pfSigMin">${MINS.map(x=>`<option value="${x}"${x===mN?' selected':''}>${x}분</option>`).join('')}</select></label>`;
+  box.innerHTML=`<div class="pfsh"><b>📡 ${esc(p.name)} 신호 점검</b><span class="muted">${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} · ${H.length}종목 × ${mN}분·일·주·월·연봉 · 최근 3봉 안 · 차트 기본 화면(100%) 기준</span>${sel}</div>`
+    +(all.length?`<ul>${all.map(x=>{const N=SIG_NM[x.k];return`<li><button type="button" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" title="${esc(N[2])} · 누르면 이 종목 ${tfNm(x.tf)} 차트로"><b>${esc(x.nm)}</b><span class="sgtf">${tfNm(x.tf)}</span><span class="${N[1]}">${N[0]}</span><span>${x.ago?x.ago+'봉 전 발생':'지금 발생'}</span><small class="muted">${esc(String(x.d))} · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} · ${N[2]}</small></button></li>`}).join('')}</ul>`:'<p class="muted">지금(최근 3봉 안) 눌림·하락 이탈·되돌림 신호가 난 종목이 없어요.</p>')
+    +(bad.length?`<p class="muted" style="margin:6px 0 0">점검 못 함: ${bad.map(r=>esc(r.nm)+' ('+r.err+')').join(', ')}</p>`:'')+`<p class="ptfoot">곡선추세 띠는 화면에 보이는 기간으로 다시 그리는 선이라 새 봉이 들어오면 조금 바뀔 수 있어요 · 참고용</p>`}
+$('#pfSigBtn').addEventListener('click',()=>pfSigScan());
+$('#pfSig').addEventListener('change',e=>{if(e.target.id==='pfSigMin'){store.set('sigMin',+e.target.value);pfSigScan()}});
+$('#pfSig').addEventListener('click',async e=>{const b=e.target.closest('[data-sg-sym]');if(!b)return;const t=b.dataset.sgTf;if(t==='N'){minN=store.get('sigMin',240);store.set('minN',minN)}else{tfMul[t]=1;store.set('tfMul',tfMul)}
+  await query(b.dataset.sgSym);await setTf(t);window.scrollTo({top:0,behavior:'smooth'})});
 let delArm=false,pfArm=false;
 $('#pfReset').addEventListener('click',e=>{const p=S.ports[S.active];if(!p.holdings.length&&!p.cashUsd&&!p.cashKrw){toast('이 포트는 이미 비어 있습니다.');return}
   if(!pfArm){pfArm=true;e.target.textContent=`'${p.name}' 비우기 확인`;setTimeout(()=>{pfArm=false;e.target.textContent='초기화'},4000);return}
@@ -2841,15 +2868,17 @@ function patTradeBT(I){const c=I.c,b=I.b,n=c.length,H=5,SG=ptSignals(I,'D'),cost
 let pbKey='',pullCache={};
 /* 하방 띠 신호 (2026-12-01 정리): 차트에 그려진 곡선추세 띠 그대로 · 종가가 하방 띠 1% 이내·아래로 새로 들어온 봉 → 곡선 상승(빨강) = 눌림(네온 그린) · 곡선 하락(파랑) = 하락 이탈(노랑, 대표님 요청 2026-12-01)
    예전엔 하락 중 하방 이탈은 어느 신호에도 안 잡혀 급락 때 선이 안 보였음 · 띠 안에 머무는 동안 곡선 방향이 바뀌면 그 봉에서 새 신호 */
-function lowEv(){if(!geo||!cur||!geo.tr)return null;const I=geo.I,t=geo.tr,c=I.c,up=[],dn=[];let prev=0;
-  for(let i=geo.off;i<I.b.length;i++){const d=t.dn[i],v=t.curve[i];if(d==null||v==null){prev=0;continue}
-    const upT=t.curve[i-1]!=null?v>=t.curve[i-1]:t.curve[i+1]!=null?t.curve[i+1]>=v:false,st=c[i]<=d*1.01?(upT?1:-1):0;if(st&&st!==prev)(st>0?up:dn).push(i);prev=st}
-  return{up,dn,lo:t.dn}}
+/* 띠 신호 계산 (차트 세로선·포트폴리오 신호 점검 공통, 2026-12-02): 눌림 = 곡선 상승 중 하방 1% 이내·아래로 새로 들어옴 · 하락 이탈 = 곡선 하락 중 같은 경우 · 되돌림 = 상방 1% 이내·위로 새로 들어옴 */
+function bandEv(I,t,off){const c=I.c,up=[],dn=[],ret=[];let pl=0,pu=false;
+  for(let i=off;i<I.b.length;i++){const u=t.up[i];if(u==null)pu=false;else{const on=c[i]>=u*(1-RULE.touch);if(on&&!pu)ret.push(i);pu=on}
+    const d=t.dn[i],v=t.curve[i];if(d==null||v==null){pl=0;continue}
+    const upT=t.curve[i-1]!=null?v>=t.curve[i-1]:t.curve[i+1]!=null?t.curve[i+1]>=v:false,st=c[i]<=d*1.01?(upT?1:-1):0;if(st&&st!==pl)(st>0?up:dn).push(i);pl=st}
+  return{up,dn,ret}}
+function lowEv(){if(!geo||!cur||!geo.tr)return null;const E=bandEv(geo.I,geo.tr,geo.off);return{up:E.up,dn:E.dn,lo:geo.tr.dn}}
 function pullEv(){if(HID.has('pull'))return null;const L=lowEv();return L&&{ev:L.up,lo:L.lo}}
 function fallEv(){if(HID.has('fall'))return null;const L=lowEv();return L&&{ev:L.dn,lo:L.lo}}
 /* 되돌림 매도 (2026-11-24 대표님 요청): 눌림의 반대 · 곡선추세 방향과 상관없이 종가가 차트에 그려진 상방 띠 1% 이내로 새로 닿거나 넘은 봉 */
-function retEv(){if(!geo||!cur||HID.has('ret')||!geo.tr)return null;const I=geo.I,t=geo.tr,c=I.c,ev=[];let prev=false;
-  for(let i=geo.off;i<I.b.length;i++){const u=t.up[i];if(u==null){prev=false;continue}const on=c[i]>=u*(1-RULE.touch);if(on&&!prev)ev.push(i);prev=on}return{ev,hi:t.up}}
+function retEv(){if(!geo||!cur||HID.has('ret')||!geo.tr)return null;return{ev:bandEv(geo.I,geo.tr,geo.off).ret,hi:geo.tr.up}}
 function drawPull(){const ov=$('#ov');if(!ov)return;ov.querySelectorAll('.pullv,.retv,.fallv').forEach(e=>e.remove());{const FC=fallEv();if(FC){const NS='http://www.w3.org/2000/svg',I=geo.I,col=css('--neon-yellow');for(const i of FC.ev){if(i<geo.off||i>=I.b.length)continue;const x=geo.X(i),e=document.createElementNS(NS,'line');for(const[a,v]of Object.entries({class:'fallv',x1:x,x2:x,y1:geo.T,y2:geo.T+geo.ph,stroke:col,'stroke-width':1.5,opacity:.85}))e.setAttribute(a,v);const tt=document.createElementNS(NS,'title');tt.textContent=`하락 이탈 ${I.b[i].d} · 곡선추세 하락(파랑) 중 하방 ${fmtPx(FC.lo[i],cur.market)} ${I.c[i]<FC.lo[i]?'이탈':'터치'} · 종가 ${fmtPx(I.c[i],cur.market)} → 바로 사지 말고 일봉 반등 확인 후 분할 매수 (참고)`;e.appendChild(tt);ov.appendChild(e)}}}{const RC=retEv();if(RC){const NS='http://www.w3.org/2000/svg',I=geo.I,col=css('--neon-red');for(const i of RC.ev){if(i<geo.off||i>=I.b.length)continue;const x=geo.X(i),e=document.createElementNS(NS,'line');for(const[a,v]of Object.entries({class:'retv',x1:x,x2:x,y1:geo.T,y2:geo.T+geo.ph,stroke:col,'stroke-width':1.5,opacity:.85}))e.setAttribute(a,v);const tt=document.createElementNS(NS,'title');tt.textContent=`되돌림 매도 ${I.b[i].d} · 상방 ${fmtPx(RC.hi[i],cur.market)} ${I.c[i]>RC.hi[i]?'초과':'터치'} · 종가 ${fmtPx(I.c[i],cur.market)}`;e.appendChild(tt);ov.appendChild(e)}}}const PC=pullEv();if(!PC)return;const I=geo.I;
   const NS='http://www.w3.org/2000/svg';const col=css('--neon-buy'),mk=(tag,at,tip)=>{const e=document.createElementNS(NS,tag);for(const[a,v]of Object.entries(at))e.setAttribute(a,v);if(tip){const t=document.createElementNS(NS,'title');t.textContent=tip;e.appendChild(t)}ov.appendChild(e);return e};
   for(const i of PC.ev){if(i<geo.off||i>=I.b.length)continue;const x=geo.X(i),lo=PC.lo[i],tip=`상승추세 눌림 ${I.b[i].d} · 곡선추세 상승(빨강) 중 하방 ${fmtPx(lo,cur.market)} ${I.c[i]<lo?'이탈':'터치'} · 종가 ${fmtPx(I.c[i],cur.market)}`;
