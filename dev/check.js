@@ -1320,8 +1320,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#pfSigBtn'); await page.waitForFunction(() => /신호 점검</.test(document.querySelector('#pfSig').innerHTML) && !/점검 중/.test(document.querySelector('#pfSig').textContent), null, { timeout: 60000 }).catch(() => {});
     const box = await page.evaluate(() => ({ vis: !document.querySelector('#pfSig').hidden, txt: document.querySelector('#pfSig').textContent, items: [...document.querySelectorAll('#pfSig [data-sg-sym]')].map(b => b.textContent), sel: !!document.querySelector('#pfSigMin') }));
     if (!box.vis || !/신호 점검/.test(box.txt) || !box.sel) return '점검 결과 상자 이상 ' + box.txt.slice(0, 120);
-    if (!box.items.length && !/신호가 난 종목이 없어요|보유 종목이 없어요/.test(box.txt)) return '결과 문구 이상 ' + box.txt.slice(0, 160);
-    if (box.items.some(x => !/(분봉|일봉|주봉|월봉|연봉|\d+(일|주|개월|년)봉)/.test(x) || !/(눌림|하락 이탈|되돌림)/.test(x) || !/(지금 발생|봉 전 발생)/.test(x))) return '항목 문구 이상 ' + box.items[0];
+    if (!box.items.length && !/보유 종목이 없어요/.test(box.txt)) return '결과 문구 이상 ' + box.txt.slice(0, 160);
+    const chips = box.items.filter(x => !/^\S+$/.test(x.trim()) || /(눌림|이탈|되돌림)/.test(x)).filter(x => /(눌림|이탈|되돌림)/.test(x));
+    if (chips.some(x => !/(\d+분|일|주|월|연|개월|년)/.test(x) || !/(지금|봉 전)/.test(x))) return '이름표 문구 이상 ' + chips[0];
+    const tbl = await page.evaluate(() => ({ th: [...document.querySelectorAll('#pfSig .sgtbl th')].map(e => e.textContent), rows: document.querySelectorAll('#pfSig .sgtbl tbody tr').length + document.querySelectorAll('#pfSig .sgcard').length, cards: document.querySelectorAll('#pfSig .sgcard').length, sum: (document.querySelector('#pfSig .sgsum') || {}).textContent || '' }));
+    if ((!tbl.cards && tbl.th.slice(1).join(',') !== '240분,일봉,주봉,월봉,연봉,종합') || !tbl.rows || !/눌림 \d+/.test(tbl.sum) || !/되돌림 \d+/.test(tbl.sum)) return '표 구성 이상 ' + JSON.stringify(tbl);
     return true;
   });
 
