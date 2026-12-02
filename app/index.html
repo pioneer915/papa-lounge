@@ -848,7 +848,7 @@ const KR={'삼성전자':'005930','SK하이닉스':'000660','LG에너지솔루�
 const KRNAME={};for(const[k,v]of Object.entries(KR))if(!KRNAME[v])KRNAME[v]=k;
 // 네이버 종목 검색으로 찾은 국내 종목 이름 (저장 · 다음부터 바로 찾음)
 try{for(const[k,v]of Object.entries(JSON.parse(localStorage.getItem('gni_krLearned')||'{}'))){if(!KR[k])KR[k]=v;if(!KRNAME[v])KRNAME[v]=k}}catch(e){}
-const US={QLD:'ProShares Ultra QQQ',TQQQ:'ProShares UltraPro QQQ',QQQ:'Invesco QQQ Trust',SPY:'SPDR S&P 500 ETF',SOXL:'Direxion Semiconductor Bull 3X',SCHD:'Schwab US Dividend Equity ETF',
+const US={ANT:'Anthropic, PBC',QLD:'ProShares Ultra QQQ',TQQQ:'ProShares UltraPro QQQ',QQQ:'Invesco QQQ Trust',SPY:'SPDR S&P 500 ETF',SOXL:'Direxion Semiconductor Bull 3X',SCHD:'Schwab US Dividend Equity ETF',
 NVDA:'NVIDIA',MSFT:'Microsoft',AAPL:'Apple',GOOGL:'Alphabet',AMZN:'Amazon.com',META:'Meta Platforms',AVGO:'Broadcom',TSLA:'Tesla','BRK-B':'Berkshire Hathaway',JPM:'JPMorgan Chase',WMT:'Walmart',LLY:'Eli Lilly',ORCL:'Oracle',V:'Visa',MA:'Mastercard',NFLX:'Netflix',XOM:'Exxon Mobil',COST:'Costco',JNJ:'Johnson & Johnson',HD:'Home Depot',PLTR:'Palantir',ABBV:'AbbVie',BAC:'Bank of America',PG:'Procter & Gamble',AMD:'Advanced Micro Devices',UNH:'UnitedHealth',KO:'Coca-Cola',GE:'GE Aerospace',CVX:'Chevron',CSCO:'Cisco',
 WFC:'Wells Fargo',IBM:'IBM',CRM:'Salesforce',MS:'Morgan Stanley',PM:'Philip Morris',ABT:'Abbott Laboratories',GS:'Goldman Sachs',LIN:'Linde',MU:'Micron Technology',AXP:'American Express',MCD:"McDonald's",DIS:'Walt Disney',RTX:'RTX',T:'AT&T',MRK:'Merck',CAT:'Caterpillar',INTU:'Intuit',PEP:'PepsiCo',UBER:'Uber Technologies',NOW:'ServiceNow',TMO:'Thermo Fisher Scientific',VZ:'Verizon',BKNG:'Booking Holdings',BX:'Blackstone',C:'Citigroup',SCHW:'Charles Schwab',QCOM:'Qualcomm',ANET:'Arista Networks',BA:'Boeing',ISRG:'Intuitive Surgical',TXN:'Texas Instruments',GEV:'GE Vernova',AMGN:'Amgen',BLK:'BlackRock',SPGI:'S&P Global',ADBE:'Adobe',LRCX:'Lam Research',NEE:'NextEra Energy',AMAT:'Applied Materials',APP:'AppLovin',PGR:'Progressive',SYK:'Stryker',ACN:'Accenture',TJX:'TJX Companies',KLAC:'KLA',ETN:'Eaton',DHR:'Danaher',PFE:'Pfizer',GILD:'Gilead Sciences',HON:'Honeywell',LOW:"Lowe's",BSX:'Boston Scientific',COF:'Capital One',UNP:'Union Pacific',INTC:'Intel',PANW:'Palo Alto Networks',CRWD:'CrowdStrike',DE:'Deere & Company',ADP:'Automatic Data Processing',MDT:'Medtronic',CMCSA:'Comcast',COP:'ConocoPhillips',LMT:'Lockheed Martin',KKR:'KKR & Co.',ADI:'Analog Devices',VRTX:'Vertex Pharmaceuticals',SBUX:'Starbucks',MO:'Altria',CME:'CME Group',ICE:'Intercontinental Exchange'};
 const ETF=new Set(['QLD','TQQQ','QQQ','SPY','SOXL','SCHD']);
@@ -858,7 +858,7 @@ const TOP100=['NVDA','MSFT','AAPL','GOOGL','AMZN','META','AVGO','TSLA','BRK-B','
 const BASE={QLD:118,TQQQ:92,QQQ:610,SPY:680,SOXL:38,SCHD:28,NVDA:195,MSFT:520,AAPL:265,GOOGL:280,AMZN:245,META:690,AVGO:350,TSLA:440,'BRK-B':490,JPM:305,WMT:105,LLY:860,ORCL:250,V:345,MA:570,NFLX:1150,XOM:118,COST:930,JNJ:190,HD:380,PLTR:185,ABBV:225,BAC:52,PG:150,AMD:250,UNH:330,KO:70,GE:300,CVX:155,CSCO:72,
 '005930':98000,'000660':520000,'373220':390000,'207940':1050000,'005380':255000,'035420':250000,'035720':60000,'000270':110000,'068270':175000,'069500':52000,'122630':38000};
 // 미국 종목 한글 이름 → 티커 (자주 찾는 종목)
-const KO_US={'큐엘디':'QLD','티큐':'TQQQ','나스닥100':'QQQ','나스닥':'QQQ','에스앤피500':'SPY','에스피와이':'SPY','속슬':'SOXL','반도체3배':'SOXL','슈드':'SCHD',
+const KO_US={'앤트로픽':'ANT','엔트로픽':'ANT','앤스로픽':'ANT','앤쓰로픽':'ANT','엔스로픽':'ANT','큐엘디':'QLD','티큐':'TQQQ','나스닥100':'QQQ','나스닥':'QQQ','에스앤피500':'SPY','에스피와이':'SPY','속슬':'SOXL','반도체3배':'SOXL','슈드':'SCHD',
 '엔비디아':'NVDA','마이크로소프트':'MSFT','마소':'MSFT','애플':'AAPL','알파벳':'GOOGL','구글':'GOOGL','아마존':'AMZN','메타':'META','페이스북':'META','브로드컴':'AVGO','테슬라':'TSLA',
 '버크셔':'BRK-B','버크셔해서웨이':'BRK-B','제이피모건':'JPM','월마트':'WMT','일라이릴리':'LLY','릴리':'LLY','오라클':'ORCL','비자':'V','마스터카드':'MA','넷플릭스':'NFLX','엑슨모빌':'XOM',
 '코스트코':'COST','존슨앤존슨':'JNJ','홈디포':'HD','팔란티어':'PLTR','애브비':'ABBV','뱅크오브아메리카':'BAC','프록터앤갬블':'PG','피앤지':'PG','에이엠디':'AMD','유나이티드헬스':'UNH',
@@ -875,6 +875,7 @@ function koToEn(q){let o='';for(const ch of q){const c=ch.charCodeAt(0);
     else if(/[ㄱ-ㅣ]/.test(ch))o+=KB_KEY[ch]||'?';else o+=ch}
   return o.toUpperCase()}
 const hasKo=q=>/[ㄱ-ㅣ가-힣]/.test(q);
+try{for(const[k,v]of Object.entries(JSON.parse(localStorage.getItem('gni_usLearned')||'{}')))if(!US[k])US[k]=v}catch(e){} /* 온라인 검색으로 찾은 미국 종목 (최근 상장 포함) */
 function resolve(q){
   q=(q||'').trim(); if(!q) return null;
   if(KR[q]) return {sym:KR[q],market:'KR',name:q,known:true};
@@ -882,8 +883,11 @@ function resolve(q){
   const u=q.toUpperCase().replace('.','-');
   if(US[u]) return {sym:u,market:'US',name:US[u],known:true};
   const ko=q.replace(/\s+/g,'');if(KO_US[ko]){const t=KO_US[ko];return {sym:t,market:'US',name:US[t]||t,known:true,from:q}}
-  const hit=Object.entries(US).find(([,n])=>n.toLowerCase().includes(q.toLowerCase()));
-  if(hit) return {sym:hit[0],market:'US',name:hit[1],known:true};
+  /* 2026-12-02 오류 수정: 'ANT'처럼 목록에 없는 코드가 이름 일부(Pal-ANT-ir)로 팔란티어가 되던 문제 → 코드처럼 생긴 입력(영문 1~5자)은 이름의 '낱말 전체'가 같을 때만, 긴 이름은 낱말 앞부분이 같을 때만 · 바꿔 찾으면 안내 표시 */
+  const ql=q.toLowerCase(),tick=/^[A-Z]{1,5}(-[A-Z]{1,2})?$/.test(u),words=n=>String(n).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const hit=Object.entries(US).find(([,n])=>tick?words(n).includes(ql):ql.length>=3&&(String(n).toLowerCase().startsWith(ql)||words(n).some(w=>w.startsWith(ql))));
+  if(hit) return {sym:hit[0],market:'US',name:hit[1],known:true,from:q};
+  if(tick) return {sym:u,market:'US',name:u,known:false};
   const kh=Object.keys(KR).find(n=>n.toLowerCase().includes(q.toLowerCase()));
   if(kh) return {sym:KR[kh],market:'KR',name:kh,known:true};
   const kk=Object.keys(KO_US).find(n=>n.length>=2&&n.includes(ko));
@@ -1089,7 +1093,7 @@ async function loadBars(info,force){
     const tries=info.market==='KR'
       ?[['네이버 금융',()=>liveNaverChart(info.sym)],['네이버 금융',()=>liveNaver(info.sym)],['Yahoo Finance',()=>liveYahoo(info.sym,'KR')],['Yahoo Finance',()=>liveYahoo(info.sym,'KR','query2','.KQ')]]
       :[['Yahoo Finance',()=>liveYahoo(info.sym,'US')],['Yahoo Finance',()=>liveYahoo(info.sym,'US','query2')],['Stooq',()=>liveStooq(info.sym)],['Nasdaq',nas]];
-    for(const[n,fn]of tries){try{const b=await fn();if(b&&b.length>30&&b.every(x=>isFinite(x.c)&&x.c>0)){bars=b;source=n;break}}catch(e){}}
+    for(const[n,fn]of tries){try{const b=await fn();if(b&&b.length>=2&&b.every(x=>isFinite(x.c)&&x.c>0)){bars=b;source=n;break}}catch(e){}}
     if(!bars&&!PROXY) netBlocked=true; // avoid repeated slow failures this session (browser-only mode)
   }
   const live=!!bars;
@@ -1427,28 +1431,42 @@ function drawGauge(score){
 // 국내 종목 이름 검색 (네이버 증권 자동완성) · 바탕화면 앱에서 동작
 async function naverFind(q){
   let j;try{j=JSON.parse(await fetchRaw(`https://ac.stock.naver.com/ac?q=${encodeURIComponent(q)}&target=stock`,5000))}catch(e){return null}
-  const out=[];for(const it of (j&&j.items)||[]){
+  const out=[],us=[];for(const it of (j&&j.items)||[]){
     if(Array.isArray(it)){for(const r of it){const n=r&&r[0]&&(r[0][0]||r[0]),c=r&&r[1]&&(r[1][0]||r[1]);if(typeof c==='string'&&/^\d[0-9A-Z]{5}$/.test(c))out.push({code:c,name:String(n)})}}
-    else if(it&&/^\d[0-9A-Z]{5}$/.test(it.code||'')&&(!it.nationCode||it.nationCode==='KOR'))out.push({code:it.code,name:String(it.name||it.code)})}
-  return out}
+    else if(it&&/^\d[0-9A-Z]{5}$/.test(it.code||'')&&(!it.nationCode||it.nationCode==='KOR'))out.push({code:it.code,name:String(it.name||it.code)})
+    else if(it&&it.nationCode==='USA'){const c=String(it.code||it.reutersCode||'').replace(/\.[A-Z]$/,'').toUpperCase();if(/^[A-Z]{1,5}([.-][A-Z]{1,2})?$/.test(c))us.push({code:c.replace('.','-'),name:String(it.name||c)})}}
+  out.us=us;return out}
 function learnKR(name,code){KR[name]=code;if(!KRNAME[code])KRNAME[code]=name;const m=store.get('krLearned',{});m[name]=code;store.set('krLearned',m)}
 async function resolveFull(q){
-  const info=resolve(q);if(!info||info.known||!hasKo(q))return info;
-  const t=String(q).trim(),key=t.replace(/\s+/g,'').toLowerCase(),list=await naverFind(t);
-  const ex=list&&list.find(x=>x.name.replace(/\s+/g,'').toLowerCase()===key);
-  if(ex){learnKR(ex.name,ex.code);return{sym:ex.code,market:'KR',name:ex.name,known:true}}
-  if(info.sym&&US[info.sym])return info; // 한/영 자판 실수로 친 미국 티커
-  if(list&&list.length){const f=list[0];learnKR(f.name,f.code);return{sym:f.code,market:'KR',name:f.name,known:true,from:t}}
+  const info=resolve(q);if(!info)return info;const t=String(q).trim();
+  if(info.known&&!(info.from&&!hasKo(t)))return info; /* 사전에서 정확히 찾음 (한글 별칭 포함) */
+  if(hasKo(t)){const key=t.replace(/\s+/g,'').toLowerCase(),list=await naverFind(t);
+    const ex=list&&list.find(x=>x.name.replace(/\s+/g,'').toLowerCase()===key);
+    if(ex){learnKR(ex.name,ex.code);return{sym:ex.code,market:'KR',name:ex.name,known:true}}
+    const us=list&&list.us&&(list.us.find(x=>x.name.replace(/\s+/g,'').toLowerCase()===key)||list.us[0]);if(us){learnUS(us.code,us.name);return{sym:us.code,market:'US',name:us.name,known:true,from:t}} /* 네이버 자동완성의 미국 종목 (2026-12-02) */
+    if(info.sym&&US[info.sym])return info; // 한/영 자판 실수로 친 미국 티커
+    if(list&&list.length){const f=list[0];learnKR(f.name,f.code);return{sym:f.code,market:'KR',name:f.name,known:true,from:t}}
+    if(!info.sym)return info;const y=await yahooFind(info.sym,true);return y?Object.assign(y,{from:t}):info}
+  const y=await yahooFind(t);if(y)return y; /* 최근 상장 종목도 찾게 야후 검색 (2026-12-02) */
   return info}
+function learnUS(sym,name){if(!sym)return;US[sym]=US[sym]||name||sym;const m=store.get('usLearned',{});m[sym]=US[sym];store.set('usLearned',m)}
+/* 야후 종목 검색 (2026-12-02 대표님 요청 · 최근 상장 포함): 같은 코드면 그대로 · 코드처럼 생긴 입력은 정확히 같은 코드나 이름 낱말 전체가 같을 때만 · 긴 이름은 낱말 앞부분 · 못 찾으면 null(→ '없는 종목' 안내) */
+async function yahooFind(s,exactOnly){s=String(s||'').trim();if(!PROXY||!s)return null;let j;
+  try{j=await fetchJSON(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(s)}&quotesCount=8&newsCount=0&listsCount=0`,8000)}catch(e){return null}
+  const qs=((j&&j.quotes)||[]).filter(x=>x&&x.symbol&&/^(EQUITY|ETF)$/.test(x.quoteType||'')&&(/^(NMS|NGM|NCM|NYQ|NYS|ASE|PCX|BTS|NAS|NIM)$/.test(x.exchange||'')||/^\d{6}\.(KS|KQ)$/.test(x.symbol)));
+  const nm=x=>x.longname||x.shortname||x.symbol,toI=(x,from)=>{const kr=/\.(KS|KQ)$/.test(x.symbol),sym=kr?x.symbol.slice(0,6):x.symbol.toUpperCase().replace('.','-');if(kr)learnKR(nm(x),sym);else learnUS(sym,nm(x));return{sym,market:kr?'KR':'US',name:nm(x),known:true,from}};
+  const U=s.toUpperCase().replace('.','-'),ex=qs.find(x=>x.symbol.toUpperCase().replace('.','-')===U);if(ex)return toI(ex);if(exactOnly)return null;
+  const sl=s.toLowerCase(),tick=/^[a-z]{1,5}(-[a-z]{1,2})?$/i.test(s),ws=x=>nm(x).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const top=qs.find(x=>tick?ws(x).includes(sl):nm(x).toLowerCase().startsWith(sl)||ws(x).some(w=>w.startsWith(sl)));return top?toI(top,s):null}
 function qMsg(t,bad){const m=$('#qMsg');if(!t){m.hidden=true;return}m.textContent=t;m.className='qmsg'+(bad?' bad':'');m.hidden=false}
 async function query(q,pre){
   const info=pre||await resolveFull(q);if(!info)return;
-  if(info.none){qMsg(`'${String(q).trim()}' — 종목이 없어 검색이 안 됨`,true);return}
+  if(info.none){qMsg(`'${String(q).trim()}' — 없는 종목이라 조회가 안 됩니다 (이름·코드를 확인해 주세요)`,true);return}
   $('#btnQuery').disabled=true;$('#btnQuery').textContent='조회 중…';
   try{
     const had=!!cache[info.sym];const c=await loadBars(info);
-    if(!c.live&&!info.known){if(!had)delete cache[info.sym];qMsg(`'${info.from||String(q).trim()}'${info.from?` (→ ${info.sym})`:''} — 종목이 없어 검색이 안 됨`,true);return}
-    qMsg(info.from?`'${info.from}' → ${info.sym} (${info.name})로 바꿔 조회했어요`:'');
+    if(!c.live&&!info.known){if(!had)delete cache[info.sym];qMsg(`'${info.from||String(q).trim()}'${info.from?` (→ ${info.sym})`:''} — 없는 종목이라 조회가 안 됩니다 (코드 오타·상장 폐지일 수 있어요)`,true);return}
+    {const fr=info.from?`'${info.from}' → ${info.sym} (${info.name})로 바꿔 조회했어요`:'',nb=c.live&&c.bars.length<60?`신규 상장 종목 · 거래 ${c.bars.length}일치 → 지표·전략 신호는 이력이 쌓이면 나와요`:'';qMsg([fr,nb].filter(Boolean).join(' · '))} /* 최근 상장 종목도 실제 시세로 (2026-12-02) */
     if(!cur||cur.sym!==info.sym){meas=[];panBars={};for(const k in subFix)delete subFix[k]}
     cur=info;curA=analyze(c.bars);store.set('last',info.sym);addRecent(info);if(typeof renderHot==='function')setTimeout(renderHot,0);
     $('#q').value=info.name===info.sym?info.sym:info.name;

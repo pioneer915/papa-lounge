@@ -144,14 +144,21 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     for (const [q, want] of cases) { const r = __t.resolve(q); if (!r || r.sym !== want) return `${q} → ${r && r.sym} (기대 ${want})`; }
     const n = __t.resolve('가나다라마바'); return n.none || !n.known ? true : '없는 한글 이름이 종목으로 처리됨';
   }));
+  await check('종목 검색 · 목록에 없는 코드가 이름 일부로 다른 종목이 되지 않음 (ANT → 팔란티어 오류) · 최근 상장 앤트로픽', () => page.evaluate(() => {
+    const ok = [['ant', 'ANT'], ['ANT', 'ANT'], ['앤트로픽', 'ANT'], ['엔트로픽', 'ANT'], ['tesla', 'TSLA'], ['palantir', 'PLTR'], ['팔란티어', 'PLTR']];
+    for (const [q, want] of ok) { const r = __t.resolve(q); if (!r || r.sym !== want) return `${q} → ${r && r.sym} (기대 ${want})`; }
+    for (const q of ['pal', 'micr', 'zzqq']) { const r = __t.resolve(q); if (r && ['PLTR', 'MSFT'].includes(r.sym)) return `${q} → ${r.sym} (다른 종목으로 바뀜)`; if (r && r.known) return `${q} 를 아는 종목으로 처리`; }
+    return true;
+  }));
+
   await check('종목 검색 · 없는 종목 안내 · 변환 안내', async () => {
     const before = await page.evaluate(() => __t.cur());
     await page.fill('#q', '없는종목입니다'); await page.click('#btnQuery'); await page.waitForTimeout(300);
     const m1 = await page.$eval('#qMsg', e => [e.hidden, e.textContent, getComputedStyle(e).color]);
-    if (m1[0] || !m1[1].includes('종목이 없어 검색이 안 됨') || m1[2] !== 'rgb(255, 51, 85)') return '없는 종목 안내 이상: ' + m1.join(' / ');
+    if (m1[0] || !m1[1].includes('없는 종목이라 조회가 안 됩니다') || m1[2] !== 'rgb(255, 51, 85)') return '없는 종목 안내 이상: ' + m1.join(' / ');
     if (await page.evaluate(() => __t.cur()) !== before) return '없는 종목인데 화면 종목이 바뀜';
     await page.fill('#q', 'ZZZZQ'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
-    const m2 = await page.$eval('#qMsg', e => e.textContent); if (!m2.includes('종목이 없어 검색이 안 됨')) return '없는 영문 티커 안내 이상: ' + m2;
+    const m2 = await page.$eval('#qMsg', e => e.textContent); if (!m2.includes('없는 종목이라 조회가 안 됩니다')) return '없는 영문 티커 안내 이상: ' + m2;
     if (await page.evaluate(() => __t.cur()) !== before) return '없는 영문 티커인데 화면 종목이 바뀜';
     await page.fill('#q', '빙'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled);
     const m3 = await page.$eval('#qMsg', e => [e.hidden, e.textContent]); const now = await page.evaluate(() => __t.cur());
@@ -170,7 +177,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     r = await go('빙'); if (r[0] !== 'QLD') return '빙(QLD 자판 실수)이 빙그레로 감: ' + r.join(' / ');
     r = await go('에코'); if (r[0] !== '086520' || !r[1].includes('에코프로')) return '에코(일부 이름) → ' + r.join(' / ');
     r = await go('포스코홀딩스'); if (r[0] !== '005490') return '예전 응답 형식 → ' + r.join(' / ');
-    r = await go('없는회사이름'); if (!r[1].includes('종목이 없어 검색이 안 됨')) return '검색 결과 없음 안내 → ' + r.join(' / ');
+    r = await go('없는회사이름'); if (!r[1].includes('없는 종목이라 조회가 안 됩니다')) return '검색 결과 없음 안내 → ' + r.join(' / ');
     await page.unroute('https://ac.stock.naver.com/**');
     const k = await page.evaluate(() => __t.resolve('한미반도체')); return k && k.sym === '042700' && k.known ? true : '한 번 찾은 이름이 저장 안 됨';
   });
