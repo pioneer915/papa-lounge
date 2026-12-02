@@ -151,6 +151,18 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   }));
 
+  await check('종목 번호만 넣어도 종목명 표시 (458730 → TIGER 미국배당다우존스)', async () => {
+    await page.evaluate(() => { window.__krNameMock = async c => c === '458730' ? 'TIGER 미국배당다우존스' : c === '0091C0' ? '새 ETF 예시' : null; });
+    await page.fill('#q', '458730'); await page.click('#btnQuery'); await page.waitForFunction(() => !document.querySelector('#btnQuery').disabled, null, { timeout: 15000 }); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ cur: __t.cur(), info: __t.curInfo(), box: document.querySelector('#q').value, title: document.body.textContent.includes('TIGER 미국배당다우존스'), learned: __t.resolve('TIGER 미국배당다우존스') }));
+    const k = await page.evaluate(() => __t.resolve('0091c0'));
+    await page.evaluate(() => { delete window.__krNameMock; });
+    if (r.cur !== '458730' || r.info.name !== 'TIGER 미국배당다우존스' || r.box !== 'TIGER 미국배당다우존스' || !r.title) return '종목명 표시 이상 ' + JSON.stringify(r);
+    if (!r.learned || r.learned.sym !== '458730') return '한 번 찾은 이름 기억 안 됨';
+    if (!k || k.market !== 'KR' || k.sym !== '0091C0') return '새 형식 번호 인식 이상 ' + JSON.stringify(k);
+    return true;
+  });
+
   await check('종목 검색 · 없는 종목 안내 · 변환 안내', async () => {
     const before = await page.evaluate(() => __t.cur());
     await page.fill('#q', '없는종목입니다'); await page.click('#btnQuery'); await page.waitForTimeout(300);

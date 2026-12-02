@@ -879,7 +879,7 @@ try{for(const[k,v]of Object.entries(JSON.parse(localStorage.getItem('gni_usLearn
 function resolve(q){
   q=(q||'').trim(); if(!q) return null;
   if(KR[q]) return {sym:KR[q],market:'KR',name:q,known:true};
-  if(/^\d{6}$/.test(q)) return {sym:q,market:'KR',name:KRNAME[q]||q,known:!!KRNAME[q]};
+  if(/^\d[0-9A-Za-z]{5}$/.test(q)){const k=q.toUpperCase();return {sym:k,market:'KR',name:KRNAME[k]||k,known:!!KRNAME[k]}}
   const u=q.toUpperCase().replace('.','-');
   if(US[u]) return {sym:u,market:'US',name:US[u],known:true};
   const ko=q.replace(/\s+/g,'');if(KO_US[ko]){const t=KO_US[ko];return {sym:t,market:'US',name:US[t]||t,known:true,from:q}}
@@ -1436,9 +1436,13 @@ async function naverFind(q){
     else if(it&&/^\d[0-9A-Z]{5}$/.test(it.code||'')&&(!it.nationCode||it.nationCode==='KOR'))out.push({code:it.code,name:String(it.name||it.code)})
     else if(it&&it.nationCode==='USA'){const c=String(it.code||it.reutersCode||'').replace(/\.[A-Z]$/,'').toUpperCase();if(/^[A-Z]{1,5}([.-][A-Z]{1,2})?$/.test(c))us.push({code:c.replace('.','-'),name:String(it.name||c)})}}
   out.us=us;return out}
+/* 국내 종목 번호 → 종목명: 네이버 종목 기본 정보 · 안 되면 네이버 자동완성 */
+async function krName(code){if(window.__krNameMock)return window.__krNameMock(code);try{const j=await fetchJSON(`https://m.stock.naver.com/api/stock/${code}/basic`,6000);const n=j&&String(j.stockName||'').trim();if(n)return n}catch(e){}
+  try{const L=await naverFind(code);const x=L&&L.find(z=>z.code===code);if(x)return x.name}catch(e){}return null}
 function learnKR(name,code){KR[name]=code;if(!KRNAME[code])KRNAME[code]=name;const m=store.get('krLearned',{});m[name]=code;store.set('krLearned',m)}
 async function resolveFull(q){
   const info=resolve(q);if(!info)return info;const t=String(q).trim();
+  if(info.market==='KR'&&/^\d[0-9A-Z]{5}$/.test(info.sym)&&(!info.known||info.name===info.sym)){const nm=await krName(info.sym);if(nm){learnKR(nm,info.sym);return{sym:info.sym,market:'KR',name:nm,known:true}}return info} /* 종목 번호만 넣어도 종목명 (2026-12-02 대표님 요청) */
   if(info.known&&!(info.from&&!hasKo(t)))return info; /* 사전에서 정확히 찾음 (한글 별칭 포함) */
   if(hasKo(t)){const key=t.replace(/\s+/g,'').toLowerCase(),list=await naverFind(t);
     const ex=list&&list.find(x=>x.name.replace(/\s+/g,'').toLowerCase()===key);
