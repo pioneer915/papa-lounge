@@ -1091,12 +1091,18 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return fav === 'data:image/svg+xml;base64' && okIco && /server\.ps1 icon\.ico\)/.test(inst) && /icon\.ico/.test(mk) && /[^\x00-\x7f]/.test(mk) === false ? true : '아이콘 이상 ' + JSON.stringify({ fav, okIco });
   });
 
-  await check('물타기 계산기 · 숫자판·빠른 버튼 · 최종 평균 · 금액', async () => {
-    const r = await page.evaluate(() => { const P = document.querySelector('#mtPad'), k = v => P.querySelector(`[data-mk="${v}"]`).click(), t = id => document.querySelector(id).textContent;
-      document.querySelector('#simReset').click(); const out = {}; k('6'); out.a = t('#mtQty'); k('+10'); out.b = t('#mtQty'); k('bk'); out.c = t('#mtQty'); document.querySelector('#mtPlus').click(); out.d = t('#mtQty');
-      out.fin = t('#mtFinL'); out.now = t('#mtNowL'); out.amt = t('#mtAmt'); out.old = !!document.querySelector('#simKv,#simMode'); document.querySelector('#mtClr').click(); out.e = t('#mtQty'); return out; });
-    const n0 = +(r.now.match(/\(([\d.,]+)주\)/) || [])[1]?.replace(/,/g, ''), n1 = +(r.fin.match(/\(([\d.,]+)주\)/) || [])[1]?.replace(/,/g, '');
-    return r.a === '6주' && r.b === '16주' && r.c === '1주' && r.d === '2주' && r.e === '0주' && Math.abs(n1 - n0 - 2) < 1e-9 && /\d/.test(r.amt) && !r.old ? true : '물타기 계산기 이상 ' + JSON.stringify(r);
+  await check('물타기 계산기 · 수량·금액 직접 입력 · 최종 평균 · 숫자판 없음', async () => {
+    await page.evaluate(() => document.querySelector('#simReset').click());
+    await page.fill('#mtQty', '6'); const a = await page.evaluate(() => ({ amt: document.querySelector('#mtAmt').value, px: +document.querySelector('#mtPx').value, fin: document.querySelector('#mtFinL').textContent, now: document.querySelector('#mtNowL').textContent }));
+    await page.fill('#mtPx', '100'); await page.fill('#mtAmt', '1050'); const b = await page.evaluate(() => ({ q: document.querySelector('#mtQty').value, k: document.querySelector('#mtAmtK').textContent }));
+    await page.evaluate(() => document.querySelector('#mtAmt').blur()); await page.waitForTimeout(50); const c = await page.evaluate(() => document.querySelector('#mtAmt').value);
+    const old = await page.evaluate(() => !!document.querySelector('#mtPad,#mtPlus,#mtMinus,#donut'));
+    await page.evaluate(() => document.querySelector('#simReset').click());
+    const n0 = +(a.now.match(/\(([\d.,]+)주\)/) || [])[1]?.replace(/,/g, ''), n1 = +(a.fin.match(/\(([\d.,]+)주\)/) || [])[1]?.replace(/,/g, '');
+    if (Math.abs(n1 - n0 - 6) > 1e-9 || Math.abs(+a.amt - 6 * a.px) > 1) return '수량 입력 이상 ' + JSON.stringify(a);
+    if (b.q !== '10' || !/10주/.test(b.k) || !(+c === 1000)) return '금액 입력 이상 ' + JSON.stringify({ b, c });
+    if (old) return '숫자판·＋/−·원형 그림이 남아 있음';
+    return true;
   });
 
   await check('자동매매 열쇠 종류 자동 맞춤(8030 실전/모의) · 쉬운 오류 안내', async () => {
@@ -1302,14 +1308,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const same = [];
     for (const tf of ['D', 'W', 'M']) { await page.evaluate(t => { const b = document.querySelector(`#tfTabs [data-tf="${t}"]`); b.click(); }, tf); await page.waitForTimeout(400);
       const r = await page.evaluate(async t => { const info = __t.curInfo(), chart = __t.chartEv(), one = await __t.sigOne({ sym: info.sym, market: info.market, name: info.name }, 240);
-        return { chart, scan: (one.list || []).filter(x => x.tf === t).map(x => x.k + '|' + x.d).sort(), tfs: [...new Set((one.list || []).map(x => x.tf))] }; }, tf);
+        return { chart, scan: (one.list || []).filter(x => x.tf === t && (x.mul || 1) === 1).map(x => x.k + '|' + x.d).sort(), tfs: [...new Set((one.list || []).map(x => x.tf))] }; }, tf);
       if (JSON.stringify(r.chart) !== JSON.stringify(r.scan)) return `${tf} 차트 ${JSON.stringify(r.chart)} ≠ 점검 ${JSON.stringify(r.scan)}`; same.push(tf); }
+    for (const [tf, mul] of [['D', 3], ['W', 2]]) { await page.evaluate(t => document.querySelector(`#tfTabs [data-tf="${t}"]`).click(), tf); await page.waitForTimeout(300); if (!(await page.isVisible('#minMenu'))) await page.evaluate(t => document.querySelector(`#tfTabs [data-tf="${t}"]`).click(), tf);
+      await page.evaluate(m => document.querySelector(`#minMenu [data-mul="${m}"]`).click(), mul); await page.waitForTimeout(400);
+      const r = await page.evaluate(async ([t, m]) => { const info = __t.curInfo(), chart = __t.chartEv(), one = await __t.sigOne({ sym: info.sym, market: info.market, name: info.name }, 240);
+        return { chart, scan: (one.list || []).filter(x => x.tf === t && x.mul === m).map(x => x.k + '|' + x.d).sort() }; }, [tf, mul]);
+      await page.evaluate(t => document.querySelector(`#tfTabs [data-tf="${t}"]`).click(), tf); await page.waitForTimeout(200); await page.evaluate(() => { const b = document.querySelector('#minMenu [data-mul="1"]'); if (b) b.click(); }); await page.waitForTimeout(300);
+      if (JSON.stringify(r.chart) !== JSON.stringify(r.scan)) return `${mul}${tf} 묶음 차트 ${JSON.stringify(r.chart)} ≠ 점검 ${JSON.stringify(r.scan)}`; }
     await page.evaluate(() => document.querySelector('#tfTabs [data-tf="W"]').click()); await page.waitForTimeout(300); if (await page.isVisible('#minMenu')) await page.evaluate(() => document.querySelector('#tfTabs [data-tf="W"]').click());
     await page.click('#pfSigBtn'); await page.waitForFunction(() => /신호 점검</.test(document.querySelector('#pfSig').innerHTML) && !/점검 중/.test(document.querySelector('#pfSig').textContent), null, { timeout: 60000 }).catch(() => {});
     const box = await page.evaluate(() => ({ vis: !document.querySelector('#pfSig').hidden, txt: document.querySelector('#pfSig').textContent, items: [...document.querySelectorAll('#pfSig [data-sg-sym]')].map(b => b.textContent), sel: !!document.querySelector('#pfSigMin') }));
     if (!box.vis || !/신호 점검/.test(box.txt) || !box.sel) return '점검 결과 상자 이상 ' + box.txt.slice(0, 120);
     if (!box.items.length && !/신호가 난 종목이 없어요|보유 종목이 없어요/.test(box.txt)) return '결과 문구 이상 ' + box.txt.slice(0, 160);
-    if (box.items.some(x => !/(분봉|일봉|주봉|월봉|연봉)/.test(x) || !/(눌림|하락 이탈|되돌림)/.test(x) || !/(지금 발생|봉 전 발생)/.test(x))) return '항목 문구 이상 ' + box.items[0];
+    if (box.items.some(x => !/(분봉|일봉|주봉|월봉|연봉|\d+(일|주|개월|년)봉)/.test(x) || !/(눌림|하락 이탈|되돌림)/.test(x) || !/(지금 발생|봉 전 발생)/.test(x))) return '항목 문구 이상 ' + box.items[0];
     return true;
   });
 

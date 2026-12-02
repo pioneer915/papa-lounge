@@ -112,6 +112,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .fldot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:10.5px;font-weight:700;padding:0 4px;border-radius:3px;background:#03060a;border:1px solid currentColor;line-height:15px} .fldot.q1{color:var(--neon-buy)} .fldot.q2{color:var(--neon-yellow)} .fldot.q3{color:var(--neon-red)} .fldot.q4{color:var(--neon-sell)} #qSym .qf{white-space:nowrap} #pbTable .pbavg{color:var(--neon-buy);font-weight:700} #pbTable td[colspan],#pbTable td:first-child{white-space:normal} #pbTable td:first-child{min-width:120px} .ptkey{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px} .ptkey b.ok{color:var(--neon-buy)} .ptkey b.bad{color:var(--neon-red)}
 .ptd{border-top:1px solid var(--line);padding:6px 0} .ptd>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--neon-buy);list-style-position:inside} .ptd>summary small{font-weight:400;margin-left:6px} .ptd[open]>summary{margin-bottom:6px}
 .ptfoot{font-size:11px;color:var(--muted);margin:8px 0 0}
+.mtin,.mtamt{display:flex;align-items:center;gap:6px;justify-content:flex-end;flex-wrap:wrap} .mtin input::-webkit-inner-spin-button,.mtin input::-webkit-outer-spin-button,.mtamt input::-webkit-inner-spin-button,.mtamt input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0} .mtin input,.mtamt input{-moz-appearance:textfield;appearance:textfield;width:140px;text-align:right;font-family:var(--mono,IBM Plex Mono,monospace);font-size:15px;font-weight:700}
 .pfsigbtn{border:1px solid var(--neon-buy);color:var(--neon-buy)} .pfsig{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px} .pfsig .pfsh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:6px} .pfsig .pfsh b{color:var(--neon-buy)} .pfsig ul{list-style:none;margin:0;padding:0;display:grid;gap:4px} .pfsig li button{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:4px 6px;border-radius:6px;width:100%;box-sizing:border-box} .pfsig li button:hover,.pfsig li button:focus-visible{background:var(--panel2);outline:1px solid var(--line)} .pfsig .sgp{color:var(--neon-buy);font-weight:700} .pfsig .sgf{color:var(--neon-yellow);font-weight:700} .pfsig .sgr{color:var(--neon-red);font-weight:700} .pfsig .sgtf{min-width:62px;color:var(--muted)}
 .ptcy{font-size:12.5px;margin:4px 0} .ptcybar{display:block;width:100%;height:14px;margin:8px 0 2px;border-radius:3px} .ptcyu{fill:var(--up);background:var(--up)} .ptcyd{fill:var(--down);background:var(--down)} .ptcy0{fill:var(--line)} .ptcyn{opacity:.5} .ptcyax{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);flex-wrap:wrap} .ptcyax i{display:inline-block;width:10px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle} .ptcyl{margin:6px 0 0;padding-left:1.1em;font-size:12px;line-height:1.7} .ptnone{margin:0 0 4px;font-size:12.5px}
 #fgMiniBox{cursor:pointer;border-radius:6px} #fgMiniBox:hover b,#fgMiniBox[aria-expanded="true"] b{color:var(--neon-buy)} #fgMiniBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
@@ -589,12 +590,12 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         <div class="mtbox" data-body="sim">
           <div class="mthead"><div class="mtnm"><b id="mtName"></b><small id="mtSub" class="muted"></small></div><div class="mtpx"><small id="mtKrw"></small><b id="mtPrice"></b><small id="mtChg"></small></div></div>
           <div class="mtavg"><div><small id="mtNowL" class="muted"></small><b id="mtNow"></b><span id="mtNowR"></span></div><div class="mtarr"><span>→</span><small id="mtDiff" class="muted"></small></div><div><small id="mtFinL" class="muted"></small><b id="mtFin"></b><span id="mtFinR"></span></div></div>
-          <div class="mtrow mtq"><span>추가매수수량</span><b id="mtQty">0주</b><button type="button" class="mtx" id="mtClr" aria-label="수량 지우기">✕</button><button type="button" class="mtpm" id="mtMinus" aria-label="1주 빼기">−</button><button type="button" class="mtpm" id="mtPlus" aria-label="1주 더하기">＋</button></div>
-          <div class="mtrow"><span>추가매수금액</span><div class="mtamt"><b id="mtAmt"></b><small id="mtAmtK" class="muted"></small></div></div>
+          <label class="mtrow mtq"><span>추가매수수량</span><span class="mtin"><input id="mtQty" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="추가매수수량"><small class="muted">주</small></span></label>
+          <label class="mtrow"><span>추가매수금액 <small class="muted" id="mtCur"></small></span><span class="mtamt"><input id="mtAmt" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="추가매수금액"><small id="mtAmtK" class="muted"></small></span></label>
           <label class="mtrow mtpin"><span>매수 가격 <small class="muted">(처음엔 현재가)</small></span><input id="mtPx" type="number" min="0" step="0.01"></label>
-          <div class="mtpad" id="mtPad"><div class="mtdig"><button type="button" data-mk="1">1</button><button type="button" data-mk="2">2</button><button type="button" data-mk="3">3</button><button type="button" data-mk="4">4</button><button type="button" data-mk="5">5</button><button type="button" data-mk="6">6</button><button type="button" data-mk="7">7</button><button type="button" data-mk="8">8</button><button type="button" data-mk="9">9</button><button type="button" data-mk="00">00</button><button type="button" data-mk="0">0</button><button type="button" data-mk="bk" aria-label="한 자리 지우기">⌫</button></div><div class="mtside"><button type="button" class="mtk" data-mk="+10">+10</button><button type="button" class="mtk" data-mk="+100">+100</button><button type="button" class="mtk" data-mk="+1000">+1000</button><button type="button" class="mtk" data-mk="1/2">1/2</button><button type="button" class="mtk" data-mk="1/5">1/5</button><button type="button" class="mtk" data-mk="1/10">1/10</button></div></div>
+          
         </div>
-        <ol class="pnote" data-body="sim"><li><b>시나리오 계산</b>만 함 · 실제 포트폴리오·현금에는 <b>반영 안 됨</b></li><li><b>1/2 · 1/5 · 1/10</b> = 지금 보유 수량의 절반 · 5분의 1 · 10분의 1</li></ol>
+        <ol class="pnote" data-body="sim"><li><b>시나리오 계산</b>만 함 · 실제 포트폴리오·현금에는 <b>반영 안 됨</b></li><li><b>수량</b>이나 <b>금액</b> 중 하나를 넣으면 다른 하나가 계산돼요 (금액은 1주 단위로 내림)</li></ol>
       </div>
         </div>
       </section>
@@ -626,7 +627,6 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
         </div>
       </div>
       <div style="display:grid;gap:10px;justify-items:center">
-        <svg id="donut" viewBox="0 0 200 200" width="190" height="190" role="img" aria-label="포트폴리오 비중"></svg>
         <div class="weights" id="weights" style="width:100%"></div>
       </div>
     </div>
@@ -2472,15 +2472,12 @@ function renderSim(){if(!cur||!$('#mtQty'))return;const p=S.ports[S.active],m=cu
   $('#mtNowL').textContent=`현재 평균 (${qf(q0)}주)`;$('#mtNow').textContent=q0?fmtPx(a0,m):'—';{const r=q0&&a0?(px0/a0-1)*100:null;$('#mtNowR').innerHTML=r==null?'':`<span class="${cls(r)}">${pc(r)}</span>`}
   $('#mtFinL').textContent=`최종 평균 (${qf(nq)}주)`;$('#mtFin').textContent=nq?fmtPx(fa,m):'—';{const r=nq&&fa?(px0/fa-1)*100:null;$('#mtFinR').innerHTML=r==null?'':`<span class="${cls(r)}">${pc(r)}</span>`}
   $('#mtDiff').textContent=q0&&n?(fa-a0>=0?'+':'−')+fmtPx(Math.abs(fa-a0),m):'';
-  $('#mtQty').textContent=`${fmtN(n,0)}주`;$('#mtAmt').textContent=fmtPx(n*px,m);$('#mtAmtK').textContent=krw(n*px)}
-$('#mtPad').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b||!cur)return;const k=b.dataset.mk;let q=MT.q;
-  const p=S.ports[S.active],q0=p.holdings.filter(h=>h.sym===cur.sym).reduce((a,h)=>a+h.qty,0);
-  if(/^\d+$/.test(k))q=(q+k).replace(/^0+(?=\d)/,'');else if(k==='bk')q=q.slice(0,-1);else if(k[0]==='+')q=String((+q||0)+(+k.slice(1)));
-  else{const f=1/(+k.split('/')[1]);if(!q0){toast('이 포트에 보유 수량이 없어요.');return}q=String(Math.max(1,Math.floor(q0*f)))}
-  if(+q>1e7)q='10000000';MT.q=q==='0'?'':q;renderSim()});
-$('#mtPlus').addEventListener('click',()=>{MT.q=String((+MT.q||0)+1);renderSim()});
-$('#mtMinus').addEventListener('click',()=>{const v=Math.max(0,(+MT.q||0)-1);MT.q=v?String(v):'';renderSim()});
-$('#mtClr').addEventListener('click',()=>{MT.q='';renderSim()});
+  {const qi=$('#mtQty'),ai=$('#mtAmt'),ae=document.activeElement===ai;if(document.activeElement!==qi)qi.value=n?String(n):'';if(!ae)ai.value=n?(m==='KR'?String(Math.round(n*px)):(n*px).toFixed(2)):'';
+    $('#mtCur').textContent=m==='KR'?'(원)':'($)';$('#mtAmtK').textContent=[ae&&n?`→ ${fmtN(n,0)}주 = ${fmtPx(n*px,m)}`:'',krw(n*px)].filter(Boolean).join(' · ')}}
+/* 직접 입력 (2026-12-02 대표님 요청 · 숫자판·＋/− 삭제): 수량을 넣으면 금액, 금액을 넣으면 1주 단위로 내린 수량 */
+$('#mtQty').addEventListener('input',e=>{const v=Math.max(0,Math.floor(+e.target.value||0));MT.q=v?String(Math.min(v,1e7)):'';renderSim()});
+$('#mtAmt').addEventListener('input',e=>{if(!cur)return;const px=+$('#mtPx').value||priceOf(cur.sym),a=Math.max(0,+e.target.value||0),v=px>0?Math.floor(a/px+1e-9):0;MT.q=v?String(Math.min(v,1e7)):'';renderSim()});
+['mtQty','mtAmt'].forEach(id=>$('#'+id).addEventListener('blur',()=>setTimeout(renderSim,0)));
 $('#mtPx').addEventListener('input',renderSim);
 $('#simReset').addEventListener('click',()=>{if(!cur)return;MT.q='';const px0=priceOf(cur.sym);$('#mtPx').value=cur.market==='KR'?Math.round(px0):(+px0).toFixed(2);renderSim();toast('물타기 계산기를 초기화했습니다.')});
 /* 공포·탐욕 (2026-11-14 대표님 결정): 우측 상단 숫자만 보이고, 누르면 게이지·기준·새로고침이 있는 작은 창 */
@@ -2517,7 +2514,7 @@ function renderPortfolio(){
   shown.forEach(([n,v],i)=>{const f=total?v/total:0;const len=Math.max(0,f*Cc-4),col=`var(${n==='현금'?'--c6':cols[i%5]})`,da=`stroke-dasharray="${len} ${Cc-len}" stroke-dashoffset="${-acc*Cc}" transform="rotate(-90 100 100)"`;
     svg+=`<g><title>${esc(n)} ${(f*100).toFixed(1)}%</title><circle cx="100" cy="100" r="${Rr}" fill="none" stroke="${col}" stroke-width="14" stroke-opacity=".88" ${da}/><circle cx="100" cy="100" r="${Rr}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2.5" ${da}/></g>`;acc+=f});
   svg+=`<text x="100" y="96" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(p.name)}</text><text x="100" y="116" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" font-weight="600" fill="var(--ink)">${total>=1e8?(total/1e8).toFixed(2)+'억':Math.round(total/1e4).toLocaleString()+'만'}</text>`;
-  $('#donut').innerHTML=svg;
+  {const dn=$('#donut');if(dn)dn.innerHTML=svg} /* 원형 그림은 2026-12-02 대표님 요청으로 삭제 · 비중 막대만 */
   $('#weights').innerHTML=shown.map(([n,v],i)=>{const f=total?v/total*100:0;return`<div class="w${n!=='현금'&&cols[i%5]==='--c1'?' ng':''}" style="--wc:var(${n==='현금'?'--c6':cols[i%5]})"><span>${esc(n)}</span><div class="bar"><span style="width:${f}%"></span></div><span class="num" style="text-align:right">${f.toFixed(1)}%</span></div>`}).join('');
 }
 /* 포트폴리오 신호 점검 (2026-12-02 대표님 요청): 보유 종목마다 분봉(고른 단위)·일·주·월·연봉 차트 기본 화면(100%)과 같은 곡선추세 띠로 최근 3봉 안의 눌림·하락 이탈·되돌림을 찾아 '삼성전자 · 240분봉 · 눌림 · 지금 발생'처럼 보여 줌 · 누르면 그 종목·그 봉 차트로 */
@@ -2529,21 +2526,24 @@ async function sigScanOne(h,mN){const info={sym:h.sym,market:h.market,name:h.nam
   try{if(PROXY&&!splitCache[info.sym])await loadSplits(info)}catch(e){}
   if(F.M.length)sets.Y=withInd(grpBars(tfLongM(F.M,info.sym,true),'Y',1));
   try{const m=await loadMinute(info,mN);if(m&&m.I)sets.N=m.I}catch(e){}
-  for(const tf of ['N','D','W','M','Y']){const I=sets[tf];if(!I||I.b.length<12)continue;const n=I.b.length,off=n-Math.min(NVIEW[tf],n),t=trendCalc(I,off);if(!t)continue;const E=bandEv(I,t,off);
-    for(const[k,arr]of[['pull',E.up],['fall',E.dn],['ret',E.ret]]){const e=arr[arr.length-1];if(e==null||n-1-e>2)continue;out.push({nm,sym:h.sym,tf,k,ago:n-1-e,d:I.b[e].d,c:I.c[e],band:k==='ret'?t.up[e]:t.dn[e],market:h.market})}}
+  /* 묶음 봉도 점검 (2026-12-02 대표님 요청): 차트 ▾ 메뉴와 같은 묶음 · 연봉·몇 개월봉은 상장 이후 월봉 이어 붙임 */
+  const longM=F.M.length?tfLongM(F.M,info.sym,true):[];
+  for(const t0 of ['D','W','M','Y'])for(const k of TF_MUL[t0]){if(k===1&&t0!=='Y')continue;if(t0==='Y'&&k===1)continue;const base=t0==='D'?F.D:t0==='W'?F.W:longM;if(base.length)sets[t0+k]=withInd(grpBars(base,t0,k))}
+  for(const key of ['N','D','W','M','Y',...Object.keys(sets).filter(x=>x.length>1)]){const I=sets[key];if(!I||I.b.length<12)continue;const tf=key[0],mul=+key.slice(1)||1,n=I.b.length,off=n-Math.min(NVIEW[tf],n),t=trendCalc(I,off);if(!t)continue;const E=bandEv(I,t,off);
+    for(const[k,arr]of[['pull',E.up],['fall',E.dn],['ret',E.ret]]){const e=arr[arr.length-1];if(e==null||n-1-e>2)continue;out.push({nm,sym:h.sym,tf,mul,k,ago:n-1-e,d:I.b[e].d,c:I.c[e],band:k==='ret'?t.up[e]:t.dn[e],market:h.market})}}
   return{nm,list:out}}
 async function pfSigScan(){if(pfSigBusy)return;const p=S.ports[S.active],box=$('#pfSig'),mN=MINS.includes(store.get('sigMin',240))?store.get('sigMin',240):240,H=[...new Map(p.holdings.map(h=>[h.sym,h])).values()];box.hidden=false;
   if(!H.length){box.innerHTML='<p class="muted">이 포트에 보유 종목이 없어요.</p>';return}pfSigBusy=true;$('#pfSigBtn').disabled=true;const res=[];
   try{for(let i=0;i<H.length;i++){box.innerHTML=`<p class="muted">${esc(p.name)} 신호 점검 중… ${i+1}/${H.length} (${esc(H[i].market==='KR'?H[i].name:H[i].sym)})</p>`;try{res.push(await sigScanOne(H[i],mN))}catch(e){res.push({nm:H[i].market==='KR'?H[i].name:H[i].sym,err:'점검 실패'})}}}
   finally{pfSigBusy=false;$('#pfSigBtn').disabled=false}
-  const all=res.flatMap(r=>r.list||[]).sort((a,b)=>a.ago-b.ago),bad=res.filter(r=>r.err),tfNm=t=>t==='N'?mN+'분봉':{D:'일봉',W:'주봉',M:'월봉',Y:'연봉'}[t],now=new Date();
+  const ORD='NDWMY',all=res.flatMap(r=>r.list||[]).sort((a,b)=>a.ago-b.ago||ORD.indexOf(a.tf)-ORD.indexOf(b.tf)||a.mul-b.mul),bad=res.filter(r=>r.err),tfNm=(t,k)=>t==='N'?mN+'분봉':tfName(t,k||1),now=new Date();
   const sel=`<label>분봉 <select id="pfSigMin">${MINS.map(x=>`<option value="${x}"${x===mN?' selected':''}>${x}분</option>`).join('')}</select></label>`;
-  box.innerHTML=`<div class="pfsh"><b>📡 ${esc(p.name)} 신호 점검</b><span class="muted">${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} · ${H.length}종목 × ${mN}분·일·주·월·연봉 · 최근 3봉 안 · 차트 기본 화면(100%) 기준</span>${sel}</div>`
-    +(all.length?`<ul>${all.map(x=>{const N=SIG_NM[x.k];return`<li><button type="button" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" title="${esc(N[2])} · 누르면 이 종목 ${tfNm(x.tf)} 차트로"><b>${esc(x.nm)}</b><span class="sgtf">${tfNm(x.tf)}</span><span class="${N[1]}">${N[0]}</span><span>${x.ago?x.ago+'봉 전 발생':'지금 발생'}</span><small class="muted">${esc(String(x.d))} · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} · ${N[2]}</small></button></li>`}).join('')}</ul>`:'<p class="muted">지금(최근 3봉 안) 눌림·하락 이탈·되돌림 신호가 난 종목이 없어요.</p>')
+  box.innerHTML=`<div class="pfsh"><b>📡 ${esc(p.name)} 신호 점검</b><span class="muted">${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} · ${H.length}종목 × ${mN}분·일·주·월·연봉 + 묶음 봉(3~10일·2~6주·2~6개월·2·3년) · 최근 3봉 안 · 차트 기본 화면(100%) 기준</span>${sel}</div>`
+    +(all.length?`<ul>${all.map(x=>{const N=SIG_NM[x.k];return`<li><button type="button" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" data-sg-mul="${x.mul||1}" title="${esc(N[2])} · 누르면 이 종목 ${tfNm(x.tf,x.mul)} 차트로"><b>${esc(x.nm)}</b><span class="sgtf">${tfNm(x.tf,x.mul)}</span><span class="${N[1]}">${N[0]}</span><span>${x.ago?x.ago+'봉 전 발생':'지금 발생'}</span><small class="muted">${esc(String(x.d))} · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} · ${N[2]}</small></button></li>`}).join('')}</ul>`:'<p class="muted">지금(최근 3봉 안) 눌림·하락 이탈·되돌림 신호가 난 종목이 없어요.</p>')
     +(bad.length?`<p class="muted" style="margin:6px 0 0">점검 못 함: ${bad.map(r=>esc(r.nm)+' ('+r.err+')').join(', ')}</p>`:'')+`<p class="ptfoot">곡선추세 띠는 화면에 보이는 기간으로 다시 그리는 선이라 새 봉이 들어오면 조금 바뀔 수 있어요 · 참고용</p>`}
 $('#pfSigBtn').addEventListener('click',()=>pfSigScan());
 $('#pfSig').addEventListener('change',e=>{if(e.target.id==='pfSigMin'){store.set('sigMin',+e.target.value);pfSigScan()}});
-$('#pfSig').addEventListener('click',async e=>{const b=e.target.closest('[data-sg-sym]');if(!b)return;const t=b.dataset.sgTf;if(t==='N'){minN=store.get('sigMin',240);store.set('minN',minN)}else{tfMul[t]=1;store.set('tfMul',tfMul)}
+$('#pfSig').addEventListener('click',async e=>{const b=e.target.closest('[data-sg-sym]');if(!b)return;const t=b.dataset.sgTf;if(t==='N'){minN=store.get('sigMin',240);store.set('minN',minN)}else{tfMul[t]=+b.dataset.sgMul||1;store.set('tfMul',tfMul);panBars[t]=0}
   await query(b.dataset.sgSym);await setTf(t);window.scrollTo({top:0,behavior:'smooth'})});
 let delArm=false,pfArm=false;
 $('#pfReset').addEventListener('click',e=>{const p=S.ports[S.active];if(!p.holdings.length&&!p.cashUsd&&!p.cashKrw){toast('이 포트는 이미 비어 있습니다.');return}
