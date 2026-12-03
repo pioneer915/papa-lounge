@@ -1342,8 +1342,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.evaluate(() => { const s = document.querySelector('section[data-sec="scan"]'); s.scrollIntoView(); document.querySelector('#scanTabs [data-g="wl"]').click(); });
     const opts = await page.evaluate(() => [...document.querySelectorAll('#wlGroupSel option')].map(o => o.value));
     if (opts.length < 2 || opts[opts.length - 1] !== 'new') return '그룹 고르기 이상 ' + opts.join();
-    page.once('dialog', d => d.accept('점검그룹'));
     await page.selectOption('#wlGroupSel', 'new'); await page.waitForTimeout(200);
+    if (!(await page.isVisible('#wlGName'))) return '새 그룹 이름 입력칸이 안 열림';
+    await page.fill('#wlGName', '점검그룹임시'); await page.press('#wlGName', 'Enter'); await page.waitForTimeout(150);
+    { const r1 = await page.evaluate(() => ({ edit: !!document.querySelector('#wlGName'), on: (document.querySelector('#wlGroups [aria-selected="true"]') || {}).textContent || '' }));
+      if (r1.edit || !/점검그룹임시/.test(r1.on)) return '새 그룹 이름 저장 이상 ' + JSON.stringify(r1); }
+    await page.click('#wlRename'); await page.fill('#wlGName', '점검그룹'); await page.click('#wlGroups [data-gsave]'); await page.waitForTimeout(150);
+    await page.click('#wlRename'); await page.fill('#wlGName', '취소될이름'); await page.press('#wlGName', 'Escape'); await page.waitForTimeout(150);
     const g = await page.evaluate(() => ({ sel: document.querySelector('#wlGroupSel').selectedOptions[0].textContent, tab: (document.querySelector('#wlGroups .on, #wlGroups [aria-selected="true"]') || {}).textContent || '' }));
     if (!/점검그룹/.test(g.sel)) return '새 그룹 만들기 이상 ' + JSON.stringify(g);
     await page.fill('#wlInput', 'TQQQ'); await page.click('#wlForm button[type="submit"]'); await page.waitForFunction(() => /TQQQ/.test(document.querySelector('#wlChips').textContent), null, { timeout: 15000 }).catch(() => {});

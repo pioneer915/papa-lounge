@@ -377,7 +377,7 @@ td.num{font-family:var(--f-mono)}
 .chips .wl button{border:0;background:transparent;padding:0 6px;font-size:13px;line-height:1;color:var(--muted)}
 .chips .wl button:hover{color:var(--down)}
 .chips .wl select{border:0;background:transparent;padding:0 2px;font-size:11px;color:var(--muted);max-width:22px;cursor:pointer}
-#wltop,.wltop{gap:8px;flex-wrap:wrap;align-items:center} .wlsigbar{gap:6px;margin-left:auto;flex-wrap:wrap} .wlsigbar[hidden]{display:none} .wlsub[hidden]{display:none} .wlcar{font-size:11px;opacity:.8} .wlsub{gap:6px 10px;flex-wrap:wrap;align-items:center;padding-left:10px;border-left:2px solid var(--line)} #wlGroups{gap:6px;flex-wrap:wrap} #wlGroups button{padding:4px 10px;font-size:12.5px} .wltools{gap:4px;margin-left:auto;flex-wrap:wrap} .wltools button,.wlsigbar button,.wlform button{white-space:nowrap} .wltools button{padding:3px 8px;font-size:12px} .wlform{gap:6px;flex-wrap:wrap} .wlform input{flex:1 1 220px;min-width:0} .wlform select{flex:0 1 auto;min-width:0;max-width:100%}
+#wltop,.wltop{gap:8px;flex-wrap:wrap;align-items:center} .wlsigbar{gap:6px;margin-left:auto;flex-wrap:wrap} .wlsigbar[hidden]{display:none} .wlsub[hidden]{display:none} .wlgedit{display:inline-flex;gap:4px;align-items:center} .wlgedit input{width:150px;padding:4px 8px;font-size:12.5px} .wlgedit button{padding:4px 10px;font-size:12.5px} .wlcar{font-size:11px;opacity:.8} .wlsub{gap:6px 10px;flex-wrap:wrap;align-items:center;padding-left:10px;border-left:2px solid var(--line)} #wlGroups{gap:6px;flex-wrap:wrap} #wlGroups button{padding:4px 10px;font-size:12.5px} .wltools{gap:4px;margin-left:auto;flex-wrap:wrap} .wltools button,.wlsigbar button,.wlform button{white-space:nowrap} .wltools button{padding:3px 8px;font-size:12px} .wlform{gap:6px;flex-wrap:wrap} .wlform input{flex:1 1 220px;min-width:0} .wlform select{flex:0 1 auto;min-width:0;max-width:100%}
 #wlGroups button .cnt{font-family:var(--f-mono);font-size:11px;opacity:.75;margin-left:4px}
 .grp{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
 .news{display:grid;gap:8px}
@@ -2564,28 +2564,38 @@ async function topList(){
 let groups=store.get('watchGroups',null);
 if(!groups){const old=store.get('watch',null);groups=[{name:'레버리지 ETF',items:old||[{sym:'QLD',market:'US',name:US.QLD},{sym:'TQQQ',market:'US',name:US.TQQQ}]},{name:'국내 반도체',items:old?[]:[{sym:'005930',market:'KR',name:'삼성전자'},{sym:'000660',market:'KR',name:'SK하이닉스'}]}]}
 let gIdx=Math.min(store.get('watchGroup',0),groups.length-1);
-let gDelArm=false;
+let gDelArm=false,wlEdit=-1;
 const saveGroups=()=>{store.set('watchGroups',groups);store.set('watchGroup',gIdx)};
 const G=()=>groups[gIdx];
 const label=w=>w.market==='KR'?w.name:w.sym;
 function renderGroups(){
-  $('#wlGroups').innerHTML=groups.map((g,i)=>`<button type="button" role="tab" aria-selected="${i===gIdx}" data-g="${i}" class="${i===gIdx?'primary':''}">${esc(g.name)}<span class="cnt">${g.items.length}</span></button>`).join('')+`<button type="button" id="wlAddGroup" class="ghost" title="새 그룹 만들기">＋ 그룹</button>`;
+  $('#wlGroups').innerHTML=groups.map((g,i)=>i===wlEdit?`<span class="wlgedit"><input id="wlGName" value="${esc(g.name)}" maxlength="30" aria-label="그룹 이름"><button type="button" class="primary" data-gsave>저장</button><button type="button" class="ghost" data-gcancel>취소</button></span>`:`<button type="button" role="tab" aria-selected="${i===gIdx}" data-g="${i}" class="${i===gIdx?'primary':''}" title="두 번 누르면 이름 변경">${esc(g.name)}<span class="cnt">${g.items.length}</span></button>`).join('')+`<button type="button" id="wlAddGroup" class="ghost" title="새 그룹 만들기">＋ 그룹</button>`;
   $('#wlDelGroup').hidden=groups.length<2;$('#wlDelGroup').textContent='그룹 삭제';gDelArm=false;
   const others=groups.map((g,i)=>[g,i]).filter(([,i])=>i!==gIdx);
   {const sel=$('#wlGroupSel');sel.innerHTML=groups.map((g,i)=>`<option value="${i}"${i===gIdx?' selected':''}>${esc(g.name)} 그룹에</option>`).join('')+'<option value="new">＋ 새 그룹 만들기…</option>'}
   $('#wlChips').innerHTML=G().items.length?G().items.map((w,i)=>`<span class="wl">${esc(label(w))}${others.length?`<select data-wmove="${i}" aria-label="${esc(w.sym)} 다른 그룹으로 이동" title="다른 그룹으로 이동"><option value="">↪</option>${others.map(([g,gi])=>`<option value="${gi}">${esc(g.name)}(으)로 이동</option>`).join('')}</select>`:''}<button type="button" data-wdel="${i}" aria-label="${esc(w.sym)} 삭제">×</button></span>`).join(''):'<span class="muted" style="font-size:12.5px">이 그룹에 종목이 없습니다. 위 입력란에서 추가하세요.</span>';
   $('#wlSigBtn').disabled=!G().items.length;$('#wlSigAll').disabled=!groups.some(g=>g.items.length);
+  $('#wlRename').textContent=wlEdit>=0?'이름 고치는 중':'이름 변경';$('#wlRename').disabled=wlEdit>=0;
+  if(wlEdit>=0){const x=$('#wlGName');if(x){x.focus();x.select()}}
 }
 function addWatch(info){if(!info||G().items.some(w=>w.sym===info.sym))return false;G().items.push({sym:info.sym,market:info.market,name:info.name});return true}
 $('#wlGroups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='wlAddGroup'){wlNewGroup();return}
-  gIdx=+b.dataset.g;saveGroups();renderGroups()});
-$('#wlRename').addEventListener('click',()=>{const n=(prompt('그룹 이름을 바꿔 주세요',G().name)||'').trim();if(!n)return;G().name=n;saveGroups();renderGroups()});
+  if(b.hasAttribute('data-gsave')){wlEditDone(true);return}if(b.hasAttribute('data-gcancel')){wlEditDone(false);return}
+  if(b.id==='wlAddGroup'){wlEditDone(true);wlNewGroup();return}
+  if(wlEdit>=0)wlEditDone(true);gIdx=+b.dataset.g;saveGroups();renderGroups()});
+$('#wlGroups').addEventListener('dblclick',e=>{const b=e.target.closest('[data-g]');if(!b)return;gIdx=+b.dataset.g;wlEditStart()});
+$('#wlGroups').addEventListener('keydown',e=>{if(e.target.id!=='wlGName')return;if(e.key==='Enter'){e.preventDefault();wlEditDone(true)}else if(e.key==='Escape'){e.preventDefault();wlEditDone(false)}});
+/* 그룹 이름 변경 = 이름표가 그 자리에서 입력칸으로 (2026-12-03: PC 앱 창에서 prompt 창이 안 떠서 교체) · Enter·저장 = 저장, Esc·취소 = 그대로 */
+function wlOpenSub(){const sub=$('#wlSub');if(!sub)return;sub.hidden=false;$('#wlTab').setAttribute('aria-expanded','true');$('#wlTab .wlcar').textContent='▾'}
+function wlEditStart(){wlEdit=gIdx;wlOpenSub();renderGroups()}
+function wlEditDone(save){if(wlEdit<0)return;const i=wlEdit,x=$('#wlGName'),n=x?x.value.trim():'';wlEdit=-1;
+  if(save&&n&&groups[i]&&n!==groups[i].name){const old=groups[i].name;groups[i].name=n;saveGroups();toast(`'${old}' → '${n}' 이름을 바꿨습니다.`)}renderGroups()}
+$('#wlRename').addEventListener('click',wlEditStart);
 $('#wlDelGroup').addEventListener('click',e=>{if(!gDelArm){gDelArm=true;e.target.textContent=`'${G().name}' 삭제 확인`;return}groups.splice(gIdx,1);gIdx=0;saveGroups();renderGroups();toast('그룹을 삭제했습니다.')});
 /* 관심종목 탭 누르면 하위 그룹 줄 열고 닫기 (2026-12-03 대표님 요청: 평소엔 '관심종목'만) */
 $('#wlTab').addEventListener('click',()=>{const pane=document.querySelector('.gpane[data-pane="wl"]'),sub=$('#wlSub'),open=pane&&!pane.hidden?sub.hidden:true;sub.hidden=!open;$('#wlTab').setAttribute('aria-expanded',String(open));$('#wlTab .wlcar').textContent=open?'▾':'▸'});
 /* 추가할 그룹 고르기 · 새 그룹 (2026-12-03 대표님 요청) · 번호·이름도 온라인으로 찾아 종목명으로 */
-function wlNewGroup(){const nm=(prompt('새 그룹 이름을 넣어 주세요',`그룹 ${groups.length+1}`)||'').trim();if(!nm)return false;groups.push({name:nm,items:[]});gIdx=groups.length-1;saveGroups();renderGroups();toast(`'${nm}' 그룹을 만들었습니다.`);return true}
+function wlNewGroup(){let k=groups.length+1;while(groups.some(g=>g.name==='그룹 '+k))k++;groups.push({name:'그룹 '+k,items:[]});gIdx=groups.length-1;saveGroups();wlEditStart();toast('새 그룹을 만들었어요. 이름을 넣고 Enter(저장)를 누르세요.');return true}
 $('#wlGroupSel').addEventListener('change',e=>{if(e.target.value==='new'){if(!wlNewGroup())renderGroups();return}gIdx=+e.target.value;saveGroups();renderGroups()});
 $('#wlForm').addEventListener('submit',async e=>{e.preventDefault();const parts=$('#wlInput').value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);if(!parts.length)return;let n=0;const bad=[];
   for(const q of parts){let info=null;try{info=await resolveFull(q)}catch(x){info=resolve(q)}if(!info||info.none||!info.sym){bad.push(q);continue}if(addWatch(info))n++}
