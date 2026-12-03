@@ -1318,15 +1318,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       if (JSON.stringify(r.chart) !== JSON.stringify(r.scan)) return `${mul}${tf} 묶음 차트 ${JSON.stringify(r.chart)} ≠ 점검 ${JSON.stringify(r.scan)}`; }
     await page.evaluate(() => document.querySelector('#tfTabs [data-tf="W"]').click()); await page.waitForTimeout(300); if (await page.isVisible('#minMenu')) await page.evaluate(() => document.querySelector('#tfTabs [data-tf="W"]').click());
     await page.click('#pfSigBtn'); await page.waitForFunction(() => /신호 점검</.test(document.querySelector('#pfSig').innerHTML) && !/점검 중/.test(document.querySelector('#pfSig').textContent), null, { timeout: 60000 }).catch(() => {});
-    const box = await page.evaluate(() => ({ vis: !document.querySelector('#pfSig').hidden, txt: document.querySelector('#pfSig').textContent, items: [...document.querySelectorAll('#pfSig [data-sg-sym]')].map(b => b.textContent), sel: !!document.querySelector('#pfSigMin') }));
+    const box = await page.evaluate(() => ({ vis: !document.querySelector('#pfSig').hidden, txt: document.querySelector('#pfSig').textContent, items: [...document.querySelectorAll('#pfSig [data-sg-sym]')].map(b => b.textContent), sel: !document.querySelector('#pfSigMin') && !document.querySelector('.sigMinSel') }));
     if (!box.vis || !/신호 점검/.test(box.txt) || !box.sel) return '점검 결과 상자 이상 ' + box.txt.slice(0, 120);
+    { const nm = await page.evaluate(async () => { const info = __t.curInfo(), one = await __t.sigOne({ sym: info.sym, market: info.market, name: info.name }); return (one.list || []).filter(x => x.tf === 'N').map(x => x.mul); });
+      if (nm.some(m => ![30, 60, 90, 120, 150, 180, 240].includes(m))) return '분봉 점검 이상 ' + nm.join(); }
     if (!box.items.length && !/보유 종목이 없어요/.test(box.txt)) return '결과 문구 이상 ' + box.txt.slice(0, 160);
     const chips = box.items.filter(x => !/^\S+$/.test(x.trim()) || /(눌림|이탈|되돌림)/.test(x)).filter(x => /(눌림|이탈|되돌림)/.test(x));
     if (chips.some(x => !/(\d+분|일|주|월|연|개월|년)/.test(x) || /지금|봉 전/.test(x))) return '이름표 문구 이상 ' + chips[0];
     { const nb = await page.evaluate(() => [...document.querySelectorAll('#pfSig .sgchip')].map(e => getComputedStyle(e).borderTopWidth)); if (nb.some(w => w !== '0px')) return '이름표 테두리가 남아 있음 ' + nb[0]; }
     const tbl = await page.evaluate(() => ({ th: [...document.querySelectorAll('#pfSig .sgtbl th')].map(e => e.textContent), rows: document.querySelectorAll('#pfSig .sgtbl tbody tr').length + document.querySelectorAll('#pfSig .sgcard').length, cards: document.querySelectorAll('#pfSig .sgcard').length, sum: (document.querySelector('#pfSig .sgsum') || {}).textContent || '' }));
     { const bl = await page.evaluate(() => { const n = document.querySelector('#pfSig .sgchip.now'); return { hint: /진한 테두리/.test(document.querySelector('#pfSig').textContent), anim: n ? getComputedStyle(n).animationName + ' ' + getComputedStyle(n).animationDuration : 'none' }; }); if (bl.hint || (bl.anim !== 'none' && !/gniBlink 3s/.test(bl.anim))) return '지금 발생 깜빡임 이상 ' + JSON.stringify(bl); }
-    if ((!tbl.cards && tbl.th.slice(1).join(',') !== '240분,일봉,주봉,월봉,연봉,종합') || !tbl.rows || !/눌림 \d+/.test(tbl.sum) || !/되돌림 \d+/.test(tbl.sum)) return '표 구성 이상 ' + JSON.stringify(tbl);
+    if ((!tbl.cards && tbl.th.slice(1).join(',') !== '분봉,일봉,주봉,월봉,연봉,종합') || !tbl.rows || !/눌림 \d+/.test(tbl.sum) || !/되돌림 \d+/.test(tbl.sum)) return '표 구성 이상 ' + JSON.stringify(tbl);
     return true;
   });
 
@@ -1354,7 +1356,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.fill('#wlInput', 'TQQQ'); await page.click('#wlForm button[type="submit"]'); await page.waitForFunction(() => /TQQQ/.test(document.querySelector('#wlChips').textContent), null, { timeout: 15000 }).catch(() => {});
     if (!/TQQQ/.test(await page.textContent('#wlChips'))) return '고른 그룹에 추가 안 됨';
     await page.click('#wlSigBtn'); await page.waitForFunction(() => /신호 점검</.test(document.querySelector('#wlSig').innerHTML) && !/점검 중/.test(document.querySelector('#wlSig').textContent), null, { timeout: 60000 }).catch(() => {});
-    const b = await page.evaluate(() => ({ vis: !document.querySelector('#wlSig').hidden, txt: document.querySelector('#wlSig').textContent, sel: !!document.querySelector('#wlSigMin'), rows: document.querySelectorAll('#wlSig .sgtbl tbody tr').length + document.querySelectorAll('#wlSig .sgcard').length }));
+    const b = await page.evaluate(() => ({ vis: !document.querySelector('#wlSig').hidden, txt: document.querySelector('#wlSig').textContent, sel: !document.querySelector('#wlSigMin'), rows: document.querySelectorAll('#wlSig .sgtbl tbody tr').length + document.querySelectorAll('#wlSig .sgcard').length }));
     if (!b.vis || !/점검그룹 신호 점검/.test(b.txt) || !b.sel || b.rows !== 1) return '관심종목 신호 점검 이상 ' + JSON.stringify({ ...b, txt: b.txt.slice(0, 120) });
     await page.evaluate(() => { try { groups = groups.filter(x => x.name !== '점검그룹'); gIdx = 0; saveGroups(); renderGroups(); document.querySelector('#wlSig').hidden = true; } catch (e) {} });
     return true;

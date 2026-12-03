@@ -2500,30 +2500,31 @@ async function sigScanOne(h,mN){const info={sym:h.sym,market:h.market,name:h.nam
   const F=frames(c.bars),sets={D:withInd(F.D),W:withInd(F.W),M:withInd(F.M)};
   try{if(PROXY&&!splitCache[info.sym])await loadSplits(info)}catch(e){}
   if(F.M.length)sets.Y=withInd(grpBars(tfLongM(F.M,info.sym,true),'Y',1));
-  try{const m=await loadMinute(info,mN);if(m&&m.I)sets.N=m.I}catch(e){}
+  /* 분봉도 다른 봉처럼 (2026-12-03 대표님 요청): 분봉 고르기 없이 30~240분 전부 점검 · 해당되면 표의 분봉 칸에만 */
+  for(const n of MINS){try{const m=await loadMinute(info,n);if(m&&m.I)sets['N'+n]=m.I}catch(e){}}
   /* 묶음 봉도 점검 (2026-12-02 대표님 요청): 차트 ▾ 메뉴와 같은 묶음 · 연봉·몇 개월봉은 상장 이후 월봉 이어 붙임 */
   const longM=F.M.length?tfLongM(F.M,info.sym,true):[];
   for(const t0 of ['D','W','M','Y'])for(const k of TF_MUL[t0]){if(k===1&&t0!=='Y')continue;if(t0==='Y'&&k===1)continue;const base=t0==='D'?F.D:t0==='W'?F.W:longM;if(base.length)sets[t0+k]=withInd(grpBars(base,t0,k))}
-  for(const key of ['N','D','W','M','Y',...Object.keys(sets).filter(x=>x.length>1)]){const I=sets[key];if(!I||I.b.length<12)continue;const tf=key[0],mul=+key.slice(1)||1,n=I.b.length,off=n-Math.min(NVIEW[tf],n),t=trendCalc(I,off);if(!t)continue;const E=bandEv(I,t,off);
+  for(const key of ['D','W','M','Y',...Object.keys(sets).filter(x=>x.length>1)]){const I=sets[key];if(!I||I.b.length<12)continue;const tf=key[0],mul=+key.slice(1)||1,n=I.b.length,off=n-Math.min(NVIEW[tf],n),t=trendCalc(I,off);if(!t)continue;const E=bandEv(I,t,off);
     for(const[k,arr]of[['pull',E.up],['fall',E.dn],['ret',E.ret]]){const e=arr[arr.length-1];if(e==null||n-1-e>2)continue;out.push({nm,sym:h.sym,tf,mul,k,ago:n-1-e,d:I.b[e].d,c:I.c[e],band:k==='ret'?t.up[e]:t.dn[e],market:h.market})}}
   return{nm,sym:h.sym,list:out}}
-async function sigRun(o){if(pfSigBusy)return;const box=o.box,mN=MINS.includes(store.get('sigMin',240))?store.get('sigMin',240):240,H=o.H;box.hidden=false;box._again=o.again;
+async function sigRun(o){if(pfSigBusy)return;const box=o.box,mN=0,H=o.H;box.hidden=false;box._again=o.again;
   if(!H.length){box.innerHTML=`<p class="muted">${o.empty||'점검할 종목이 없어요.'}</p>`;return}pfSigBusy=true;o.btn.disabled=true;const res=[];
   try{for(let i=0;i<H.length;i++){box.innerHTML=`<p class="muted">${esc(o.title)} 신호 점검 중… ${i+1}/${H.length} (${esc(H[i].market==='KR'?H[i].name:H[i].sym)})</p>`;try{res.push(await sigScanOne(H[i],mN))}catch(e){res.push({nm:H[i].market==='KR'?H[i].name:H[i].sym,sym:H[i].sym,err:'점검 실패'})}}}
   finally{pfSigBusy=false;o.btn.disabled=false}
   pfSigRender({name:o.title},res,H,mN,box)}
 async function pfSigScan(){const p=S.ports[S.active];return sigRun({box:$('#pfSig'),btn:$('#pfSigBtn'),title:p.name,H:[...new Map(p.holdings.map(h=>[h.sym,h])).values()],empty:'이 포트에 보유 종목이 없어요.',again:()=>pfSigScan()})}
 /* 신호 점검 결과 한눈에 (2026-12-02 대표님 요청): 맨 위 개수 요약 → 종목 × 분·일·주·월·연봉 표(묶음 봉은 같은 칸) · 색 이름표 = 신호(눌림 초록·하락 이탈 노랑·되돌림 빨강), 진한 테두리 = 지금 발생 · 줄 끝 종합(매수 쪽/매도 쪽 우세) · 이름표 누르면 그 차트 */
-function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clientWidth||innerWidth)<600,now=new Date(),COLS=[['N',mN+'분'],['D','일봉'],['W','주봉'],['M','월봉'],['Y','연봉']];
+function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clientWidth||innerWidth)<600,now=new Date(),COLS=[['N','분봉'],['D','일봉'],['W','주봉'],['M','월봉'],['Y','연봉']];
   const x0sell=a=>a.length>0;
-  const short=(t,k)=>t==='N'?mN+'분':k>1?k+{D:'일',W:'주',M:'개월',Y:'년'}[t]:{D:'일',W:'주',M:'월',Y:'연'}[t];
+  const short=(t,k)=>t==='N'?k+'분':k>1?k+{D:'일',W:'주',M:'개월',Y:'년'}[t]:{D:'일',W:'주',M:'월',Y:'연'}[t];
   const rows=res.map(r=>{const L=(r.list||[]).slice().sort((a,b)=>a.ago-b.ago||(a.mul||1)-(b.mul||1)),buy=L.filter(x=>x.k!=='ret'),sell=L.filter(x=>x.k==='ret'),now0=L.filter(x=>!x.ago).length;
     const v=!L.length?['', '신호 없음']:buy.length&&!sell.length?['sgp','매수 쪽']:sell.length&&!buy.length?['sgr','매도 쪽']:buy.length>sell.length?['sgp','매수 쪽 우세']:sell.length>buy.length?['sgr','매도 쪽 우세']:['sgf','엇갈림'];
     if(v[1].startsWith('매수')&&buy.every(x=>x.k==='fall'))v.splice(0,2,'sgf',x0sell(sell)?'하락 이탈 중심 · 반등 확인 대기':'하락 이탈만 · 반등 확인 대기');
     return{r,L,buy,sell,now0,v}}).sort((a,b)=>(b.now0-a.now0)||(b.L.length-a.L.length));
   const cnt=k=>rows.reduce((a,x)=>a+x.L.filter(y=>y.k===k).length,0),hit=rows.filter(x=>x.L.length).length;
-  const chip=x=>{const N=SIG_NM[x.k];return`<button type="button" class="sgchip ${N[1]}${x.ago?'':' now'}" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" data-sg-mul="${x.mul||1}" title="${esc(x.nm)} · ${esc(tfName(x.tf==='N'?'N':x.tf,x.mul||1))} · ${N[0]} · ${x.ago?x.ago+'봉 전':'지금'} (${esc(String(x.d))}) · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} → ${esc(N[2])}">${short(x.tf,x.mul||1)} ${N[0].replace(' 이탈','이탈')}</button>`}; /* 이름표 = 봉·신호 이름만 · 지금 발생은 깜빡임만 · 'N봉 전' 글자 없음 (2026-12-03 대표님 요청, 몇 봉 전인지는 마우스 올리면) */
-  const sel=`<label>분봉 <select id="${box.id}Min" class="sigMinSel">${MINS.map(x=>`<option value="${x}"${x===mN?' selected':''}>${x}분</option>`).join('')}</select></label>`;
+  const chip=x=>{const N=SIG_NM[x.k];return`<button type="button" class="sgchip ${N[1]}${x.ago?'':' now'}" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" data-sg-mul="${x.mul||1}" title="${esc(x.nm)} · ${esc(x.tf==='N'?x.mul+'분봉':tfName(x.tf,x.mul||1))} · ${N[0]} · ${x.ago?x.ago+'봉 전':'지금'} (${esc(String(x.d))}) · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} → ${esc(N[2])}">${short(x.tf,x.mul||1)} ${N[0].replace(' 이탈','이탈')}</button>`}; /* 이름표 = 봉·신호 이름만 · 지금 발생은 깜빡임만 · 'N봉 전' 글자 없음 (2026-12-03 대표님 요청, 몇 봉 전인지는 마우스 올리면) */
+  const sel='';
   box.innerHTML=`<div class="pfsh"><b>📡 ${esc(p.name)} 신호 점검</b><span class="muted">${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} · 최근 3봉 안 · 묶음 봉 포함</span>${sel}</div>
     <div class="sgsum"><span><b>${hit}</b>/${H.length}종목 신호</span><span class="sgp">● 눌림 ${cnt('pull')}</span><span class="sgf">● 하락 이탈 ${cnt('fall')}</span><span class="sgr">● 되돌림 ${cnt('ret')}</span></div>
     ${narrow?`<div class="sgcards">${rows.map(x=>{const r=x.r;if(r.err)return`<div class="sgcard sgerr"><div class="sgch"><b>${esc(r.nm)}</b><span class="muted">점검 못 함 · ${esc(r.err)}</span></div></div>`;
@@ -2531,8 +2532,7 @@ function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clie
       if(r.err)return`<tr class="sgerr"><td><b>${esc(r.nm)}</b></td><td colspan="${COLS.length+1}" class="muted">점검 못 함 · ${esc(r.err)}</td></tr>`;
       return`<tr class="${x.L.length?'':'sgnone'}"><td><button type="button" class="sgnm" data-sg-sym="${esc(r.sym)}" data-sg-tf="D" data-sg-mul="1" title="${esc(r.nm)} 일봉 차트로"><b>${esc(r.nm)}</b></button></td>${COLS.map(([t])=>{const c=x.L.filter(y=>y.tf===t);return`<td>${c.length?c.map(chip).join(' '):'<span class="sgdash">·</span>'}</td>`}).join('')}<td><span class="sgv ${x.v[0]}">${x.v[1]}</span>${x.L.length?`<small class="muted"> 매수 ${x.buy.length} · 매도 ${x.sell.length}</small>`:''}</td></tr>`}).join('')}</tbody></table></div>`}`}
 $('#pfSigBtn').addEventListener('click',()=>pfSigScan());
-for(const bx of ['#pfSig','#wlSig']){$(bx).addEventListener('change',e=>{if(e.target.classList.contains('sigMinSel')){store.set('sigMin',+e.target.value);const B=e.currentTarget;if(B._again)B._again()}});
-$(bx).addEventListener('click',async e=>{const b=e.target.closest('[data-sg-sym]');if(!b)return;const t=b.dataset.sgTf;if(t==='N'){minN=store.get('sigMin',240);store.set('minN',minN)}else{tfMul[t]=+b.dataset.sgMul||1;store.set('tfMul',tfMul);panBars[t]=0}
+for(const bx of ['#pfSig','#wlSig']){$(bx).addEventListener('click',async e=>{const b=e.target.closest('[data-sg-sym]');if(!b)return;const t=b.dataset.sgTf;if(t==='N'){const n=+b.dataset.sgMul;minN=MINS.includes(n)?n:60;store.set('minN',minN)}else{tfMul[t]=+b.dataset.sgMul||1;store.set('tfMul',tfMul);panBars[t]=0}
   await query(b.dataset.sgSym);await setTf(t);window.scrollTo({top:0,behavior:'smooth'})})}
 let delArm=false,pfArm=false;
 $('#pfReset').addEventListener('click',e=>{const p=S.ports[S.active];if(!p.holdings.length&&!p.cashUsd&&!p.cashKrw){toast('이 포트는 이미 비어 있습니다.');return}
