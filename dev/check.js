@@ -971,6 +971,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('깃허브 연결 도우미 · 버튼 4단계 · 이름 복사 · 서버 토큰 응답', async () => {
     const r = await page.evaluate(() => ({ steps: document.querySelectorAll('#ghConn .ghsteps li').length, copy: document.querySelectorAll('#ghConn [data-gh-copy]').length, open: !!document.querySelector('#ghOpen') && !!document.querySelector('#ghTest') }));
     if (r.steps !== 4 || r.copy !== 4 || !r.open) return '도우미 구성 이상 ' + JSON.stringify(r);
+    { const m = await page.evaluate(() => { const d = document.querySelector('#tgMore'); return { ok: !!d && !d.open && !!d.querySelector('#ghConn') && !!d.querySelector('.pnote'), vis: d ? Math.round(d.getBoundingClientRect().height) : -1 }; }); if (!m.ok || !(m.vis > 0 && m.vis < 40)) return '깃허브 연결·안내가 숨김(더 보기) 안에 없음 ' + JSON.stringify(m); }
     const ps = require('fs').readFileSync(require('path').resolve(__dirname, '../app/server.ps1'), 'utf8');
     if (!/'\/api\/telegram\/secret'/.test(ps) || ps.charCodeAt(0) !== 0xFEFF) return '서버 토큰 응답 없음 또는 BOM 깨짐';
     return true;
