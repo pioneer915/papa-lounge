@@ -686,18 +686,14 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
     </div>
     <div class="row"><button type="button" id="tgDetect" class="ghost">Chat ID 자동 찾기</button><select id="tgChats" hidden aria-label="대화 선택"></select></div>
     <div class="form2">
-      <label class="field"><span><input type="checkbox" id="tgOnUS" checked> 미국 장 마감 후 (화~토)</span><input id="tgTimeUS" type="time" value="07:10"></label>
-      <label class="field"><span><input type="checkbox" id="tgOnKR" checked> 국내 장 마감 후 (월~금)</span><input id="tgTimeKR" type="time" value="16:10"></label>
+      <label class="field"><span><input type="checkbox" id="tgOnUS" checked> 알림 ① 화~토 (미국 장 마감 후)</span><input id="tgTimeUS" type="time" value="07:10"></label>
+      <label class="field"><span><input type="checkbox" id="tgOnKR" checked> 알림 ② 월~금 (국내 장 마감 후)</span><input id="tgTimeKR" type="time" value="16:10"></label>
     </div>
-    <div class="row" style="font-size:13px;gap:14px">
-      <label><input type="checkbox" id="tgIncH" checked> 보유 종목</label>
-      <label><input type="checkbox" id="tgIncW" checked> 관심종목 전체 그룹</label>
-      <label><input type="checkbox" id="tgIncT"> 미국 상위 100 매수 후보 (1~3분 더 걸림)</label>
-    </div>
+    <p class="muted" style="font-size:12.5px;margin:0">보내는 내용 = <b>관심종목 신호 점검 결과</b>만 (전체 그룹 · 분·일·주·월·연봉 눌림·하락 이탈·되돌림) · 시간은 위 칸에서 바꾸고 [저장하고 매일 알림 예약]</p>
     <div class="row">
       <button type="button" class="primary" id="tgSave">저장하고 매일 알림 예약</button>
       <button type="button" id="tgTest">테스트 메시지</button>
-      <button type="button" id="tgRun">지금 리포트 보내기</button>
+      <button type="button" id="tgRun">지금 신호 점검 보내기</button>
     </div>
     <div class="ghconn" id="ghConn">
       <b class="ghct">📲 PC가 꺼져 있어도 핫이슈 받기 — 깃허브 연결 (한 번만 · 5분)</b>
@@ -3751,7 +3747,7 @@ function tgRender(c){
   $('#tgChat').value=c.chatId||'';$('#tgToken').placeholder=c.tokenMasked?`저장됨 (${c.tokenMasked}) · 바꿀 때만 입력`:'BotFather가 준 토큰';
   const tm=c.times||[];const us=tm.find(t=>t.market==='US'),kr=tm.find(t=>t.market==='KR');
   if(us){$('#tgTimeUS').value=us.time;$('#tgOnUS').checked=!!us.on}if(kr){$('#tgTimeKR').value=kr.time;$('#tgOnKR').checked=!!kr.on}
-  const inc=c.include||{};$('#tgIncH').checked=inc.holdings!==false;$('#tgIncW').checked=inc.watch!==false;$('#tgIncT').checked=!!inc.top;
+
   const t=c.task||{};$('#tgState').textContent=!c.configured?'설정 전':t.exists?`예약됨 · 다음 발송 ${t.next||'-'}${t.last?' · 최근 '+t.last:''}`:'저장됨 · 예약 없음';
   $('#tgGuide').open=!c.configured;
 }
@@ -3769,7 +3765,7 @@ $('#tgReset').addEventListener('click',e=>{if(!PROXY){toast('텔레그램 설정
   if(!tgArm){tgArm=true;e.target.textContent='한 번 더 누르면 설정 삭제';setTimeout(()=>{tgArm=false;e.target.textContent='초기화'},4000);return}
   tgArm=false;e.target.textContent='초기화';tgBusy(e.target,async()=>{const r=await api('/api/telegram/reset',{});$('#tgToken').value='';$('#tgChat').value='';$('#tgChats').hidden=true;tgRender(r);toast('텔레그램 설정을 지우고 매일 발송 예약을 해제했습니다.')})});
 $('#tgSave').addEventListener('click',e=>tgBusy(e.target,async()=>{
-  const body={token:$('#tgToken').value.trim(),chatId:$('#tgChat').value.trim(),times:[{market:'US',time:$('#tgTimeUS').value||'07:10',on:$('#tgOnUS').checked},{market:'KR',time:$('#tgTimeKR').value||'16:10',on:$('#tgOnKR').checked}],include:{holdings:$('#tgIncH').checked,watch:$('#tgIncW').checked,top:$('#tgIncT').checked}};
+  const body={token:$('#tgToken').value.trim(),chatId:$('#tgChat').value.trim(),times:[{market:'US',time:$('#tgTimeUS').value||'07:10',on:$('#tgOnUS').checked},{market:'KR',time:$('#tgTimeKR').value||'16:10',on:$('#tgOnKR').checked}]};
   if(!body.chatId){toast('Chat ID를 먼저 입력하거나 자동 찾기를 누르세요.');return}
   pushState(true);const r=await api('/api/telegram',body);$('#tgToken').value='';tgRender(r);toast(r.task&&r.task.exists?'저장했습니다. 매일 정해진 시각에 텔레그램으로 보냅니다.':(r.taskError?'저장했지만 예약에 실패했습니다: '+r.taskError:'저장했습니다. 켜진 발송 시각이 없어 예약은 하지 않았습니다.'))}));
 /* ---------- 외국인 매집 스캐너 (2026-11-22 대표님 요청): 코스피 시총 상위 100(ETF 제외) · 개인과 반대로 외국인이 꾸준히 사는 종목 ---------- */
@@ -3833,48 +3829,35 @@ async function reportTodo(ports,AA,tE){const todo=[];tE=tE||(x=>esc(String(x)));
       pt.push(q>0?`🟢 <b>${tE(label(info))}</b> 기준 ${K.lab} · 지금 ${nowW}% → <b>매수 ${q}주</b> (약 ${fmtPx(q*px,info.market)}) · ${mk}`:q<0?`🔴 <b>${tE(label(info))}</b> 기준 ${K.lab} · 지금 ${nowW}% → <b>매도 ${-q}주</b> (약 ${fmtPx(-q*px,info.market)}) · ${mk}`:`⚪ <b>${tE(label(info))}</b> 기준 ${K.lab} · 지금 ${nowW}% → 유지${qf?` (🐷 ${kwFr(qf)}주 ${qf>0?'살':'팔'} 몫 모으는 중)`:''}`)}
     if(pt.length)todo.push(`<b>${tE(p.name)}</b> (총자산 ${fmtKrw(total)})`,...pt)}
   return todo}
+/* 텔레그램 관심종목 신호 점검 문구 (2026-12-03) */
+async function sigTgLines(tE){tE=tE||(x=>esc(String(x)));const out=[],fail=[];
+    const now=new Date(),wd='일월화수목금토'[now.getDay()];
+    out.push(`<b>📡 GNI PAPA 관심종목 신호 점검</b>`,`${ymd(now)} (${wd}) ${now.toTimeString().slice(0,5)} · 최근 3봉 안 · 묶음 봉 포함`);
+    const seen=new Map();for(const g of groups)for(const w of g.items)if(!seen.has(w.sym))seen.set(w.sym,{w,g:g.name});
+    if(!seen.size){out.push('',`<i>관심종목이 없습니다. 앱 '매매 신호 스캐너 → 관심종목'에서 종목을 추가하세요.</i>`)}
+    else{const res=new Map();for(const[sym,{w}]of seen){try{res.set(sym,await sigScanOne(w))}catch(e){res.set(sym,{nm:label(w),err:'점검 실패'})}}
+      const short=x=>x.tf==='N'?x.mul+'분':(x.mul||1)>1?x.mul+{D:'일',W:'주',M:'개월',Y:'년'}[x.tf]:{D:'일',W:'주',M:'월',Y:'연'}[x.tf],ORD='NDWMY';
+      const all=[...res.values()].flatMap(r=>r.list||[]),cnt=k=>all.filter(x=>x.k===k).length,hit=[...res.values()].filter(r=>(r.list||[]).length).length;
+      out.push(`<b>${hit}</b>/${seen.size}종목 신호 · 🟢 눌림 ${cnt('pull')} · 🟡 하락 이탈 ${cnt('fall')} · 🔴 되돌림 ${cnt('ret')}`,`<i>굵은 글씨 = 지금(마지막 봉) 발생</i>`);
+      for(const g of groups){const its=g.items.filter(w=>seen.get(w.sym)&&seen.get(w.sym).g===g.name);if(!its.length)continue;out.push('',`<b>■ ${tE(g.name)}</b>`);const none=[];
+        for(const w of its){const r=res.get(w.sym);if(r.err){fail.push(r.nm||label(w));continue}const L=(r.list||[]).slice().sort((a,b)=>ORD.indexOf(a.tf)-ORD.indexOf(b.tf)||(a.mul||1)-(b.mul||1)||a.ago-b.ago);if(!L.length){none.push(label(w));continue}
+          const buy=L.filter(x=>x.k!=='ret').length,sell=L.length-buy,v=buy&&!sell?(L.every(x=>x.k==='fall')?'🟡 하락 이탈 · 반등 확인 대기':'🟢 매수 쪽'):sell&&!buy?'🔴 매도 쪽':buy>sell?'🟢 매수 쪽 우세':sell>buy?'🔴 매도 쪽 우세':'⚪ 엇갈림';
+          const tag=x=>{const t=short(x)+' '+SIG_NM[x.k][0].replace(' 이탈','이탈');return x.ago?t:`<b>${t}</b>`};
+          out.push(`${v.split(' ')[0]} <b>${tE(label(w))}</b> ${v.slice(v.indexOf(' ')+1)}`,`   ${L.map(tag).join(' · ')}`)}
+        if(none.length)out.push(`⚪ 신호 없음: ${tE(none.join(', '))}`)}}
+    if(fail.length)out.push('',`⚠ 시세 조회 실패: ${tE([...new Set(fail)].join(', '))}`);
+    out.push('',`<i>눌림 = 곡선 상승 중 하방 터치 · 하락 이탈 = 곡선 하락 중 하방 이탈(반등 확인 후) · 되돌림 = 상방 터치 · 참고용이며 투자 조언이 아닙니다.</i>`);
+  return out}
 async function runReport(){
   const out=[],hi=[],fail=[];const tE=s=>esc(String(s));
   const done=async text=>{try{await api('/api/notify',{text})}catch(e){}try{await api('/api/report/done',{})}catch(e){}};
   try{
     let st=null;try{st=await api('/api/state')}catch(e){}
-    let cfg={include:{holdings:true,watch:true,top:false}};try{cfg=await api('/api/telegram')}catch(e){}
-    const inc=cfg.include||{};
     if(st&&st.S){S=st.S;groups=st.groups||groups;targets=st.targets||targets}
-    if(st&&st.ls)for(const k of ['gni_stMode','gni_upSell'])if(st.ls[k]!=null)try{localStorage.setItem(k,st.ls[k])}catch(e){} // 텔레그램 리포트도 화면과 같은 전략 방식
-    await loadFx();await loadFg();const fgv=store.get('fg',null);
-    const now=new Date(),wd='일월화수목금토'[now.getDay()];
-    out.push(`<b>GNI PAPA 일일 시그널</b>`);
-    out.push(`${ymd(now)} (${wd}) ${now.toTimeString().slice(0,5)} · ${marketStatus('US')}`);
-    out.push(`공포·탐욕 ${fgv?Math.round(fgv.score)+' ('+fgLabel(fgv.score)+')':'—'} · USD/KRW ${fmtN(fx.rate,1)}`);
-    const line=async(info,extra)=>{
-      const c=await loadBars(info);if(!c.live){fail.push(label(info));return null}
-      const A=analyze(c.bars);AA[info.sym]=A;const px=priceOf(info.sym),pv=prevOf(info.sym),chg=(px/pv-1)*100;
-      if(!A.ok)return `⚪ <b>${tE(label(info))}</b> ${fmtPx(px,info.market)} · 판정 불가 (${tE(A.reason)})`;
-      const ic=A.strong?'🟢':TONE_ICON[A.tone]||'⚪';
-      const txt=`${ic} <b>${tE(label(info))}</b> ${fmtPx(px,info.market)} (${chg>=0?'+':''}${chg.toFixed(1)}%)${extra?' · '+extra:''} · ${tE(A.verdict)}`;
-      const act=A.bt&&A.bt.ok&&A.bt.today&&A.bt.today.act;
-      if(A.candidate||A.tone==='sell'||(act&&!/허용/.test(act)))hi.push(`${ic} <b>${tE(label(info))}</b> — ${tE(A.verdict)}${act?` · 오늘 규칙: ${tE(act)}`:''}`);
-      return txt};
-    const body=[],AA={};
-    if(!st||!st.S){body.push('',`<i>저장된 포트폴리오·관심종목이 없습니다. 바탕화면 앱을 한 번 열면 자동으로 저장됩니다.</i>`)}
-    else{
-      if(inc.holdings!==false)for(const p of S.ports){if(!p.holdings.length)continue;body.push('',`<b>보유 종목 · ${tE(p.name)}</b>`);
-        for(const h of p.holdings){const l=await line(h,'');if(!l)continue;const px=priceOf(h.sym),pr=(px/h.avg-1)*100;
-          body.push(l.replace(' · ',` · ${fmtN(h.qty,h.qty%1?2:0)}주 · 수익 ${pr>=0?'+':''}${pr.toFixed(1)}%${pr<=-RULE.lossWarn?' ⚠손실 경고':''} · `))}}
-      if(inc.watch!==false)for(const g of groups){if(!g.items.length)continue;body.push('',`<b>관심종목 · ${tE(g.name)}</b>`);for(const w of g.items){const l=await line(w,'');if(l)body.push(l)}}
-    }
-    if(inc.top){const{rows}=await topList();const c2=[];let next=0;
-      const work=async()=>{while(next<rows.length){const k=next++,r=rows[k];const info={sym:r.sym,market:'US',name:r.name||US[r.sym]||r.sym};try{const c=await loadBars(info);if(!c.live)continue;const A=analyze(c.bars);if(A.ok&&A.candidate)c2.push({k,info,A,px:priceOf(info.sym)})}catch(e){}}};
-      await Promise.all([work(),work(),work(),work()]);c2.sort((a,b)=>a.k-b.k);
-      body.push('',`<b>미국 상위 100 매수 후보 (${c2.length}개)</b>`);for(const x of c2.slice(0,15))body.push(`${x.A.strong?'🟢':'🟢'} <b>${tE(x.info.sym)}</b> 시총 ${x.k+1}위 ${fmtPx(x.px,'US')} · ${tE(x.A.verdict)}`);if(c2.length>15)body.push(`… 외 ${c2.length-15}개`);if(!c2.length)body.push('조건을 만족한 종목이 없습니다.')}
-    try{const todo=await reportTodo(S.ports,AA,tE);if(st&&st.S&&todo.length)out.push('',`<b>오늘 할 일 · 목표 수량</b> <i>(${kwBasisName(store.get('kwBasis','st'))} 기준 · 목표 한도 × 기준 비중 · 주문은 직접)</i>`,...todo)}catch(e){}
-    out.push('',`<b>오늘 주목할 신호</b>`);out.push(...(hi.length?[...new Set(hi)]:['새 매수·매도 신호가 없습니다.']));
-    out.push(...body);
-    if(fail.length)out.push('',`⚠ 시세 조회 실패: ${tE([...new Set(fail)].join(', '))}`);
-    out.push('',`<i>참고용 신호이며 투자 조언이 아닙니다. 실제 거래 전 증권사 가격을 확인하세요.</i>`);
+    /* 텔레그램 = 관심종목 신호 점검 결과만 (2026-12-03 대표님 요청: 기존 내용 모두 삭제) · 앱 📡 신호 점검과 같은 계산(sigScanOne) */
+    out.push(...await sigTgLines(tE));
     await done(out.join('\n'));
-  }catch(e){await done(`<b>GNI PAPA 일일 시그널</b>\n리포트를 만들지 못했습니다: ${tE(e.message)}\n바탕화면 앱에서 시세가 나오는지 확인하세요.`)}
+  }catch(e){await done(`<b>📡 GNI PAPA 관심종목 신호 점검</b>\n점검을 만들지 못했습니다: ${tE(e.message)}\n바탕화면 앱에서 시세가 나오는지 확인하세요.`)}
 }
 
 /* ---------- misc wiring ---------- */
