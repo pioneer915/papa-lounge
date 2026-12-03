@@ -548,12 +548,12 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const r = await page.evaluate(() => {
       const vis = k => { const e = document.querySelector(`.gpane[data-pane="${k}"]`); return !!e && !e.hidden; };
       const out = {};
-      for (const [g, ks] of [['bk', ['bt', 'bb', 'fb']], ['scan', ['sc', 'wl']]]) for (const k of ks) { document.querySelector(`#${g}Tabs [data-g="${k}"]`).click(); out[g + k] = ks.map(vis).join(); }
-      document.querySelector('#bkTabs [data-g="bt"]').click(); document.querySelector('#scanTabs [data-g="sc"]').click();
+      for (const [g, ks] of [['bk', ['bt', 'bb', 'fb']], ['scan', ['wl', 'fg']]]) for (const k of ks) { document.querySelector(`#${g}Tabs [data-g="${k}"]`).click(); out[g + k] = ks.map(vis).join(); }
+      document.querySelector('#bkTabs [data-g="bt"]').click(); document.querySelector('#scanTabs [data-g="wl"]').click();
       const pos = document.querySelector('section[data-sec="pos"]');
       return { out, pos: !!pos && !pos.querySelector('#tgtPct') && !!pos.querySelector('#mtQty'), old: ['bt', 'fb', 'bb', 'sc', 'wl', 'tgt', 'sim', 'dg', 'nw', 'memo', 'fg'].filter(k => document.querySelector(`section[data-sec="${k}"]`)) };
     });
-    const want = { bkbt: 'true,false,false', bkbb: 'false,true,false', bkfb: 'false,false,true', scansc: 'true,false', scanwl: 'false,true' };
+    const want = { bkbt: 'true,false,false', bkbb: 'false,true,false', bkfb: 'false,false,true', scanwl: 'true,false', scanfg: 'false,true' };
     for (const k in want) if (r.out[k] !== want[k]) return `탭 전환 이상 ${k}: ${r.out[k]}`;
     if (!r.pos) return '목표 비중·시뮬레이션이 한 패널에 없음';
     if (r.old.length) return '예전 패널이 남아 있음: ' + r.old.join(',');
@@ -982,7 +982,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!r.n || !r.demo || !r.sorted || !r.f || !r.p || !/\/ 100개/.test(r.sum)) return '스캐너 결과 이상 ' + JSON.stringify(r);
     await page.fill('#fgNIn', '180'); await page.click('#fgNGo'); await page.waitForTimeout(80); const s180 = await page.textContent('#fgList .gusum');
     if (!/최근 180거래일/.test(s180)) return '직접 입력 기간 이상 ' + s180;
-    await page.click('#fgPer [data-n="60"]'); const s60 = await page.textContent('#fgList .gusum'); await page.click('#fgPer [data-n="20"]'); await page.click('#scanTabs [data-g="sc"]'); await page.evaluate(() => scrollTo(0, 0));
+    await page.click('#fgPer [data-n="60"]'); const s60 = await page.textContent('#fgList .gusum'); await page.click('#fgPer [data-n="20"]'); await page.click('#scanTabs [data-g="wl"]'); await page.evaluate(() => scrollTo(0, 0));
     return /최근 60거래일/.test(s60) ? true : '기간 바꾸기 이상 ' + s60;
   });
 
@@ -1327,6 +1327,27 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const tbl = await page.evaluate(() => ({ th: [...document.querySelectorAll('#pfSig .sgtbl th')].map(e => e.textContent), rows: document.querySelectorAll('#pfSig .sgtbl tbody tr').length + document.querySelectorAll('#pfSig .sgcard').length, cards: document.querySelectorAll('#pfSig .sgcard').length, sum: (document.querySelector('#pfSig .sgsum') || {}).textContent || '' }));
     { const bl = await page.evaluate(() => { const n = document.querySelector('#pfSig .sgchip.now'); return { hint: /진한 테두리/.test(document.querySelector('#pfSig').textContent), anim: n ? getComputedStyle(n).animationName + ' ' + getComputedStyle(n).animationDuration : 'none' }; }); if (bl.hint || (bl.anim !== 'none' && !/gniBlink 3s/.test(bl.anim))) return '지금 발생 깜빡임 이상 ' + JSON.stringify(bl); }
     if ((!tbl.cards && tbl.th.slice(1).join(',') !== '240분,일봉,주봉,월봉,연봉,종합') || !tbl.rows || !/눌림 \d+/.test(tbl.sum) || !/되돌림 \d+/.test(tbl.sum)) return '표 구성 이상 ' + JSON.stringify(tbl);
+    return true;
+  });
+
+  // 매매 신호 스캐너 재구성 (2026-12-03): 관심종목 · 외국인 매집 탭만 · 추가 칸 그룹 고르기 · 📡 신호 점검
+  await check('스캐너 재구성 · 관심종목 그룹 고르기 · 신호 점검', async () => {
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('#scanTabs [data-g]')].map(b => b.dataset.g).join());
+    if (tabs !== 'wl,fg') return '스캐너 탭 이상 ' + tabs;
+    if (await page.evaluate(() => ['#btnScan', '#scanList', '#btnWlScan', '#btnWlScanAll', '#wlList', '#wlOnlyBuy'].filter(s => document.querySelector(s)).join())) return '예전 스캔 화면이 남아 있음';
+    await page.evaluate(() => { const s = document.querySelector('section[data-sec="scan"]'); s.scrollIntoView(); document.querySelector('#scanTabs [data-g="wl"]').click(); });
+    const opts = await page.evaluate(() => [...document.querySelectorAll('#wlGroupSel option')].map(o => o.value));
+    if (opts.length < 2 || opts[opts.length - 1] !== 'new') return '그룹 고르기 이상 ' + opts.join();
+    page.once('dialog', d => d.accept('점검그룹'));
+    await page.selectOption('#wlGroupSel', 'new'); await page.waitForTimeout(200);
+    const g = await page.evaluate(() => ({ sel: document.querySelector('#wlGroupSel').selectedOptions[0].textContent, tab: (document.querySelector('#wlGroups .on, #wlGroups [aria-selected="true"]') || {}).textContent || '' }));
+    if (!/점검그룹/.test(g.sel)) return '새 그룹 만들기 이상 ' + JSON.stringify(g);
+    await page.fill('#wlInput', 'TQQQ'); await page.click('#wlForm button[type="submit"]'); await page.waitForFunction(() => /TQQQ/.test(document.querySelector('#wlChips').textContent), null, { timeout: 15000 }).catch(() => {});
+    if (!/TQQQ/.test(await page.textContent('#wlChips'))) return '고른 그룹에 추가 안 됨';
+    await page.click('#wlSigBtn'); await page.waitForFunction(() => /신호 점검</.test(document.querySelector('#wlSig').innerHTML) && !/점검 중/.test(document.querySelector('#wlSig').textContent), null, { timeout: 60000 }).catch(() => {});
+    const b = await page.evaluate(() => ({ vis: !document.querySelector('#wlSig').hidden, txt: document.querySelector('#wlSig').textContent, sel: !!document.querySelector('#wlSigMin'), rows: document.querySelectorAll('#wlSig .sgtbl tbody tr').length + document.querySelectorAll('#wlSig .sgcard').length }));
+    if (!b.vis || !/점검그룹 신호 점검/.test(b.txt) || !b.sel || b.rows !== 1) return '관심종목 신호 점검 이상 ' + JSON.stringify({ ...b, txt: b.txt.slice(0, 120) });
+    await page.evaluate(() => { try { groups = groups.filter(x => x.name !== '점검그룹'); gIdx = 0; saveGroups(); renderGroups(); document.querySelector('#wlSig').hidden = true; } catch (e) {} });
     return true;
   });
 

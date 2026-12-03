@@ -635,50 +635,29 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <section class="panel" data-sec="scan">
     <div class="row between"><h2>매매 신호 스캐너</h2><div class="row"><button type="button" class="ghost collapse-btn" data-collapse="scan">간략히</button></div></div>
     <div class="gbody" data-body="scan">
-    <div class="tabs gtabs" id="scanTabs" role="group" aria-label="스캐너 종류"><button type="button" data-g="sc">미국 상위 100</button><button type="button" data-g="wl">관심종목</button><button type="button" data-g="fg" title="코스피 시총 상위 100개 중 개인과 반대로 외국인이 꾸준히 사는 종목">외국인 매집 (코스피 100)</button></div>
-    <div class="gpane" data-pane="sc">
-    <div class="row between">
-      
-      <div class="row"><small class="muted" id="scanStatus"></small><button class="primary" id="btnScan" type="button">상위 100개 스캔</button><button type="button" class="ghost collapse-btn" id="scanReset" title="스캔 결과 지우기">초기화</button></div>
-    </div>
-    <div data-body="sc" style="display:grid;gap:12px">
-    <div class="scan-list" id="scanList"><p class="muted" style="margin:0">버튼을 누르면 시가총액 상위 100개 종목에 같은 다중 시간대 전략을 적용해 매수·추가 진입 후보만 보여줍니다.</p></div>
-    <div class="row between" id="scanPager" hidden>
-      <button id="pgPrev" type="button" aria-label="이전 페이지">◀ 이전</button>
-      <span class="num muted" id="pgInfo"></span>
-      <button id="pgNext" type="button" aria-label="다음 페이지">다음 ▶</button>
-    </div>
-    <div id="scanNA" class="muted" style="font-size:12.5px"></div>
-    </div>
-  </div>
+    <div class="tabs gtabs" id="scanTabs" role="group" aria-label="스캐너 종류"><button type="button" data-g="wl">관심종목</button><button type="button" data-g="fg" title="코스피 시총 상위 100개 중 개인과 반대로 외국인이 꾸준히 사는 종목">외국인 매집 (코스피 100)</button></div>
     <div class="gpane" data-pane="wl">
-    <div class="row between">
-      
-      <div class="row"><small class="muted" id="wlStatus"></small><button id="btnWlScanAll" type="button">전체 그룹 스캔</button><button class="primary" id="btnWlScan" type="button">이 그룹 스캔</button><button type="button" class="ghost collapse-btn" id="wlReset" title="현재 그룹의 종목과 스캔 결과 비우기">초기화</button></div>
-    </div>
-    <div data-body="wl" style="display:grid;gap:12px">
+    <div style="display:grid;gap:12px">
     <div class="row" id="wlGroups" role="tablist" aria-label="관심종목 그룹"></div>
-    <div class="row" style="font-size:12.5px">
-      <input id="wlGroupName" aria-label="그룹 이름" style="flex:0 1 180px">
-      <button type="button" id="wlRename" class="ghost">이름 변경</button>
-      <button type="button" id="wlDelGroup" class="ghost">그룹 삭제</button>
-    </div>
     <form class="row" id="wlForm">
-      <input id="wlInput" placeholder="선택한 그룹에 종목 추가 (예: TQQQ, 삼성전자) · 쉼표로 여러 개" style="flex:1 1 260px" aria-label="관심종목 추가">
+      <input id="wlInput" placeholder="종목 추가 (예: TQQQ, 삼성전자, 005930) · 쉼표로 여러 개" style="flex:1 1 240px" aria-label="관심종목 추가">
+      <select id="wlGroupSel" aria-label="추가할 그룹" title="어느 그룹에 넣을까요"></select>
       <button type="submit">추가</button>
-      <button type="button" id="wlAddCur" class="ghost">현재 조회 종목을 이 그룹에 추가</button>
+      <button type="button" id="wlAddCur" class="ghost">현재 조회 종목 추가</button>
     </form>
     <div class="chips" id="wlChips"></div>
-    <label class="row" style="font-size:12.5px;gap:6px"><input type="checkbox" id="wlOnlyBuy"> 매수·추가 진입 후보만 보기</label>
-    <div class="scan-list" id="wlList"></div>
-    <div class="row between" id="wlPager" hidden>
-      <button id="wlPrev" type="button" aria-label="이전 페이지">◀ 이전</button>
-      <span class="num muted" id="wlPgInfo"></span>
-      <button id="wlNext" type="button" aria-label="다음 페이지">다음 ▶</button>
+    <div class="row" style="font-size:12.5px;gap:6px;flex-wrap:wrap">
+      <button type="button" class="collapse-btn pfsigbtn" id="wlSigBtn" title="이 그룹 종목의 분·일·주·월·연봉(묶음 봉 포함) 눌림·하락 이탈·되돌림 점검">📡 이 그룹 신호 점검</button>
+      <button type="button" class="ghost collapse-btn" id="wlSigAll" title="모든 그룹 종목을 한 번에 점검">📡 전체 그룹 신호 점검</button>
+      <span style="flex:1"></span>
+      <input id="wlGroupName" aria-label="그룹 이름" style="flex:0 1 150px">
+      <button type="button" id="wlRename" class="ghost collapse-btn">이름 변경</button>
+      <button type="button" id="wlDelGroup" class="ghost collapse-btn">그룹 삭제</button>
+      <button type="button" class="ghost collapse-btn" id="wlReset" title="현재 그룹의 종목 비우기">초기화</button>
     </div>
-    <div id="wlNA" class="muted" style="font-size:12.5px"></div>
+    <div class="pfsig" id="wlSig" hidden></div>
     </div>
-  </div>
+    </div>
     <div class="gpane" data-pane="fg">
     <div class="row between" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="gap:6px;flex-wrap:wrap"><div class="tabs" id="fgPer" role="group" aria-label="기간"><button type="button" data-n="20">20일</button><button type="button" data-n="60">60일</button><button type="button" data-n="120">120일(6개월)</button><button type="button" data-n="250">250일(1년)</button><button type="button" data-n="500">500일(2년)</button></div><label class="row" style="gap:4px;font-size:12.5px">직접 <input id="fgNIn" type="number" min="5" max="500" step="1" style="width:5.5em" aria-label="거래일 수"> 거래일 <button type="button" class="ghost" id="fgNGo">적용</button></label></div>
@@ -2400,7 +2379,7 @@ function btFor(A,yrsBack,fresh){
   return A[key]=runStrategy(A.F,ymd(d),fresh)}
 $('#btTabs').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)return;btPeriod=+v;store.set('btPeriod',btPeriod);renderBacktest()});
 /* 패널 묶음 탭 (2026-11-14 정리): 백테스트 3종 · 스캐너 2종 — 고른 탭 기억 */
-const GTAB={bk:['bt','bb','fb','pt','pb'],scan:['sc','wl','fg']};
+const GTAB={bk:['bt','bb','fb','pt','pb'],scan:['wl','fg']};
 function gtabShow(g,k){const P=document.querySelector(`section[data-sec="${g}"]`);if(!P)return;if(!GTAB[g].includes(k))k=GTAB[g][0];store.set('gtab_'+g,k);
   P.querySelectorAll('.gtabs [data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===k)));P.querySelectorAll('.gpane[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k);
   if(k==='bt'&&cur&&curA)renderBacktest();if(k==='pt')renderPatBT();if(k==='pb')renderPullBT();if(k==='bb'||k==='fb'||k==='pt')renderSB(k);gtabBlink()}
@@ -2532,13 +2511,14 @@ async function sigScanOne(h,mN){const info={sym:h.sym,market:h.market,name:h.nam
   for(const key of ['N','D','W','M','Y',...Object.keys(sets).filter(x=>x.length>1)]){const I=sets[key];if(!I||I.b.length<12)continue;const tf=key[0],mul=+key.slice(1)||1,n=I.b.length,off=n-Math.min(NVIEW[tf],n),t=trendCalc(I,off);if(!t)continue;const E=bandEv(I,t,off);
     for(const[k,arr]of[['pull',E.up],['fall',E.dn],['ret',E.ret]]){const e=arr[arr.length-1];if(e==null||n-1-e>2)continue;out.push({nm,sym:h.sym,tf,mul,k,ago:n-1-e,d:I.b[e].d,c:I.c[e],band:k==='ret'?t.up[e]:t.dn[e],market:h.market})}}
   return{nm,sym:h.sym,list:out}}
-async function pfSigScan(){if(pfSigBusy)return;const p=S.ports[S.active],box=$('#pfSig'),mN=MINS.includes(store.get('sigMin',240))?store.get('sigMin',240):240,H=[...new Map(p.holdings.map(h=>[h.sym,h])).values()];box.hidden=false;
-  if(!H.length){box.innerHTML='<p class="muted">이 포트에 보유 종목이 없어요.</p>';return}pfSigBusy=true;$('#pfSigBtn').disabled=true;const res=[];
-  try{for(let i=0;i<H.length;i++){box.innerHTML=`<p class="muted">${esc(p.name)} 신호 점검 중… ${i+1}/${H.length} (${esc(H[i].market==='KR'?H[i].name:H[i].sym)})</p>`;try{res.push(await sigScanOne(H[i],mN))}catch(e){res.push({nm:H[i].market==='KR'?H[i].name:H[i].sym,err:'점검 실패'})}}}
-  finally{pfSigBusy=false;$('#pfSigBtn').disabled=false}
-  pfSigRender(p,res,H,mN)}
+async function sigRun(o){if(pfSigBusy)return;const box=o.box,mN=MINS.includes(store.get('sigMin',240))?store.get('sigMin',240):240,H=o.H;box.hidden=false;box._again=o.again;
+  if(!H.length){box.innerHTML=`<p class="muted">${o.empty||'점검할 종목이 없어요.'}</p>`;return}pfSigBusy=true;o.btn.disabled=true;const res=[];
+  try{for(let i=0;i<H.length;i++){box.innerHTML=`<p class="muted">${esc(o.title)} 신호 점검 중… ${i+1}/${H.length} (${esc(H[i].market==='KR'?H[i].name:H[i].sym)})</p>`;try{res.push(await sigScanOne(H[i],mN))}catch(e){res.push({nm:H[i].market==='KR'?H[i].name:H[i].sym,sym:H[i].sym,err:'점검 실패'})}}}
+  finally{pfSigBusy=false;o.btn.disabled=false}
+  pfSigRender({name:o.title},res,H,mN,box)}
+async function pfSigScan(){const p=S.ports[S.active];return sigRun({box:$('#pfSig'),btn:$('#pfSigBtn'),title:p.name,H:[...new Map(p.holdings.map(h=>[h.sym,h])).values()],empty:'이 포트에 보유 종목이 없어요.',again:()=>pfSigScan()})}
 /* 신호 점검 결과 한눈에 (2026-12-02 대표님 요청): 맨 위 개수 요약 → 종목 × 분·일·주·월·연봉 표(묶음 봉은 같은 칸) · 색 이름표 = 신호(눌림 초록·하락 이탈 노랑·되돌림 빨강), 진한 테두리 = 지금 발생 · 줄 끝 종합(매수 쪽/매도 쪽 우세) · 이름표 누르면 그 차트 */
-function pfSigRender(p,res,H,mN){const box=$('#pfSig'),narrow=(box.clientWidth||innerWidth)<600,now=new Date(),COLS=[['N',mN+'분'],['D','일봉'],['W','주봉'],['M','월봉'],['Y','연봉']];
+function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clientWidth||innerWidth)<600,now=new Date(),COLS=[['N',mN+'분'],['D','일봉'],['W','주봉'],['M','월봉'],['Y','연봉']];
   const x0sell=a=>a.length>0;
   const short=(t,k)=>t==='N'?mN+'분':k>1?k+{D:'일',W:'주',M:'개월',Y:'년'}[t]:{D:'일',W:'주',M:'월',Y:'연'}[t];
   const rows=res.map(r=>{const L=(r.list||[]).slice().sort((a,b)=>a.ago-b.ago||(a.mul||1)-(b.mul||1)),buy=L.filter(x=>x.k!=='ret'),sell=L.filter(x=>x.k==='ret'),now0=L.filter(x=>!x.ago).length;
@@ -2547,7 +2527,7 @@ function pfSigRender(p,res,H,mN){const box=$('#pfSig'),narrow=(box.clientWidth||
     return{r,L,buy,sell,now0,v}}).sort((a,b)=>(b.now0-a.now0)||(b.L.length-a.L.length));
   const cnt=k=>rows.reduce((a,x)=>a+x.L.filter(y=>y.k===k).length,0),hit=rows.filter(x=>x.L.length).length;
   const chip=x=>{const N=SIG_NM[x.k];return`<button type="button" class="sgchip ${N[1]}${x.ago?'':' now'}" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" data-sg-mul="${x.mul||1}" title="${esc(x.nm)} · ${esc(tfName(x.tf==='N'?'N':x.tf,x.mul||1))} · ${N[0]} · ${x.ago?x.ago+'봉 전':'지금'} (${esc(String(x.d))}) · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} → ${esc(N[2])}">${short(x.tf,x.mul||1)} ${N[0].replace(' 이탈','이탈')}</button>`}; /* 이름표 = 봉·신호 이름만 · 지금 발생은 깜빡임만 · 'N봉 전' 글자 없음 (2026-12-03 대표님 요청, 몇 봉 전인지는 마우스 올리면) */
-  const sel=`<label>분봉 <select id="pfSigMin">${MINS.map(x=>`<option value="${x}"${x===mN?' selected':''}>${x}분</option>`).join('')}</select></label>`;
+  const sel=`<label>분봉 <select id="${box.id}Min" class="sigMinSel">${MINS.map(x=>`<option value="${x}"${x===mN?' selected':''}>${x}분</option>`).join('')}</select></label>`;
   box.innerHTML=`<div class="pfsh"><b>📡 ${esc(p.name)} 신호 점검</b><span class="muted">${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} · 최근 3봉 안 · 묶음 봉 포함</span>${sel}</div>
     <div class="sgsum"><span><b>${hit}</b>/${H.length}종목 신호</span><span class="sgp">● 눌림 ${cnt('pull')}</span><span class="sgf">● 하락 이탈 ${cnt('fall')}</span><span class="sgr">● 되돌림 ${cnt('ret')}</span></div>
     ${narrow?`<div class="sgcards">${rows.map(x=>{const r=x.r;if(r.err)return`<div class="sgcard sgerr"><div class="sgch"><b>${esc(r.nm)}</b><span class="muted">점검 못 함 · ${esc(r.err)}</span></div></div>`;
@@ -2555,9 +2535,9 @@ function pfSigRender(p,res,H,mN){const box=$('#pfSig'),narrow=(box.clientWidth||
       if(r.err)return`<tr class="sgerr"><td><b>${esc(r.nm)}</b></td><td colspan="${COLS.length+1}" class="muted">점검 못 함 · ${esc(r.err)}</td></tr>`;
       return`<tr class="${x.L.length?'':'sgnone'}"><td><button type="button" class="sgnm" data-sg-sym="${esc(r.sym)}" data-sg-tf="D" data-sg-mul="1" title="${esc(r.nm)} 일봉 차트로"><b>${esc(r.nm)}</b></button></td>${COLS.map(([t])=>{const c=x.L.filter(y=>y.tf===t);return`<td>${c.length?c.map(chip).join(' '):'<span class="sgdash">·</span>'}</td>`}).join('')}<td><span class="sgv ${x.v[0]}">${x.v[1]}</span>${x.L.length?`<small class="muted"> 매수 ${x.buy.length} · 매도 ${x.sell.length}</small>`:''}</td></tr>`}).join('')}</tbody></table></div>`}`}
 $('#pfSigBtn').addEventListener('click',()=>pfSigScan());
-$('#pfSig').addEventListener('change',e=>{if(e.target.id==='pfSigMin'){store.set('sigMin',+e.target.value);pfSigScan()}});
-$('#pfSig').addEventListener('click',async e=>{const b=e.target.closest('[data-sg-sym]');if(!b)return;const t=b.dataset.sgTf;if(t==='N'){minN=store.get('sigMin',240);store.set('minN',minN)}else{tfMul[t]=+b.dataset.sgMul||1;store.set('tfMul',tfMul);panBars[t]=0}
-  await query(b.dataset.sgSym);await setTf(t);window.scrollTo({top:0,behavior:'smooth'})});
+for(const bx of ['#pfSig','#wlSig']){$(bx).addEventListener('change',e=>{if(e.target.classList.contains('sigMinSel')){store.set('sigMin',+e.target.value);const B=e.currentTarget;if(B._again)B._again()}});
+$(bx).addEventListener('click',async e=>{const b=e.target.closest('[data-sg-sym]');if(!b)return;const t=b.dataset.sgTf;if(t==='N'){minN=store.get('sigMin',240);store.set('minN',minN)}else{tfMul[t]=+b.dataset.sgMul||1;store.set('tfMul',tfMul);panBars[t]=0}
+  await query(b.dataset.sgSym);await setTf(t);window.scrollTo({top:0,behavior:'smooth'})})}
 let delArm=false,pfArm=false;
 $('#pfReset').addEventListener('click',e=>{const p=S.ports[S.active];if(!p.holdings.length&&!p.cashUsd&&!p.cashKrw){toast('이 포트는 이미 비어 있습니다.');return}
   if(!pfArm){pfArm=true;e.target.textContent=`'${p.name}' 비우기 확인`;setTimeout(()=>{pfArm=false;e.target.textContent='초기화'},4000);return}
@@ -2581,34 +2561,14 @@ async function topList(){
     if(rows.length===100)return{rows,src:'Nasdaq 시가총액'}}catch(e){}}
   return{rows:TOP100.map(s=>({sym:s,name:US[s]})),src:'내장 상위 100 목록 (2026년 기준 근사)'};
 }
-$('#btnScan').addEventListener('click',async()=>{if(COL.sc){COL.sc=false;store.set('collapse',COL);applyCollapse('sc')}
-  const btn=$('#btnScan');btn.disabled=true;scan={hits:[],na:[],page:0};
-  $('#scanStatus').textContent='상위 100 목록 확인 중…';
-  const{rows,src}=await topList();let done=0,next=0,scanSample=false;
-  const work=async()=>{while(next<rows.length){const k=next++,r=rows[k];const info={sym:r.sym,market:'US',name:r.name||US[r.sym]||r.sym};
-    try{const c=await loadBars(info);if(!c.live)scanSample=true;if(!usable(c)){scan.na.push([info,'시세 조회 실패']);done++;continue}const A=analyze(c.bars);if(!A.ok)scan.na.push([info,A.reason]);else if(A.candidate)scan.hits.push({info,A,live:c.live,rank:k+1})}
-    catch(e){scan.na.push([info,'시세 요청 실패'])}
-    done++;$('#scanStatus').textContent=`${done}/${rows.length} 분석 중…`}};
-  await Promise.all([work(),work(),work(),work()]); // 4개씩 동시에 조회
-  scan.hits.sort((a,b)=>a.rank-b.rank);
-  $('#scanStatus').textContent=`${src} · 후보 ${scan.hits.length}개${scanSample?' · 예시 데이터 포함':''} · ${now()}`;btn.disabled=false;renderScan();
-});
-function renderScan(){
-  const P=5,pages=Math.max(1,Math.ceil(scan.hits.length/P));scan.page=Math.min(scan.page,pages-1);
-  const list=scan.hits.slice(scan.page*P,scan.page*P+P);
-  $('#scanList').innerHTML=list.length?list.map((h,k)=>`<div class="scan-item"><span class="rank">${scan.page*P+k+1}</span><div style="min-width:0"><div class="row"><span class="nm">${esc(h.info.sym)}</span><span class="muted" style="font-size:12px">${esc(h.info.name)}</span><span class="pill buy"><span class="dot"></span>${esc(h.A.verdict)}</span></div><div class="sub num">시총 ${h.rank}위 · 바닥 사이클 ${h.A.stage}차 · 주봉 RSI ${fmtN(h.A.wR,1)} · 일봉 RSI ${fmtN(h.A.dR,1)} · 종가 ${fmtPx(h.A.D.b.at(-1).c,'US')}</div></div><button type="button" data-go="${esc(h.info.sym)}">종목 조회</button></div>`).join(''):'<p class="muted" style="margin:0">현재 매수·추가 진입 조건을 만족한 종목이 없습니다.</p>';
-  $('#scanPager').hidden=pages<2;$('#pgInfo').textContent=`${scan.page+1} / ${pages}`;$('#pgPrev').disabled=scan.page===0;$('#pgNext').disabled=scan.page>=pages-1;
-  $('#scanNA').innerHTML=scan.na.length?'<b>판정 불가</b> · '+scan.na.map(([i,r])=>`${esc(i.sym)} (${esc(r)})`).join(', '):'';
-}
-$('#pgPrev').addEventListener('click',()=>{scan.page--;renderScan()});$('#pgNext').addEventListener('click',()=>{scan.page++;renderScan()});
-$('#scanList').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){query(b.dataset.go);window.scrollTo({top:0,behavior:'smooth'})}});
+/* 미국 상위 100 스캐너 화면은 2026-12-03 대표님 요청으로 삭제 (매매 신호 스캐너 = 관심종목 · 외국인 매집) */
 
 /* ---------- watchlist scanner (groups) ---------- */
 // 저장 형식: [{name, items:[{sym,market,name}]}]. 예전 단일 목록('watch')은 첫 그룹으로 옮김
 let groups=store.get('watchGroups',null);
 if(!groups){const old=store.get('watch',null);groups=[{name:'레버리지 ETF',items:old||[{sym:'QLD',market:'US',name:US.QLD},{sym:'TQQQ',market:'US',name:US.TQQQ}]},{name:'국내 반도체',items:old?[]:[{sym:'005930',market:'KR',name:'삼성전자'},{sym:'000660',market:'KR',name:'SK하이닉스'}]}]}
 let gIdx=Math.min(store.get('watchGroup',0),groups.length-1);
-let wl={res:[],na:[],page:0,done:false,scope:''},gDelArm=false;
+let gDelArm=false;
 const saveGroups=()=>{store.set('watchGroups',groups);store.set('watchGroup',gIdx)};
 const G=()=>groups[gIdx];
 const label=w=>w.market==='KR'?w.name:w.sym;
@@ -2617,52 +2577,38 @@ function renderGroups(){
   $('#wlGroupName').value=G().name;
   $('#wlDelGroup').hidden=groups.length<2;$('#wlDelGroup').textContent='그룹 삭제';gDelArm=false;
   const others=groups.map((g,i)=>[g,i]).filter(([,i])=>i!==gIdx);
+  {const sel=$('#wlGroupSel');sel.innerHTML=groups.map((g,i)=>`<option value="${i}"${i===gIdx?' selected':''}>${esc(g.name)} 그룹에</option>`).join('')+'<option value="new">＋ 새 그룹 만들기…</option>'}
   $('#wlChips').innerHTML=G().items.length?G().items.map((w,i)=>`<span class="wl">${esc(label(w))}${others.length?`<select data-wmove="${i}" aria-label="${esc(w.sym)} 다른 그룹으로 이동" title="다른 그룹으로 이동"><option value="">↪</option>${others.map(([g,gi])=>`<option value="${gi}">${esc(g.name)}(으)로 이동</option>`).join('')}</select>`:''}<button type="button" data-wdel="${i}" aria-label="${esc(w.sym)} 삭제">×</button></span>`).join(''):'<span class="muted" style="font-size:12.5px">이 그룹에 종목이 없습니다. 위 입력란에서 추가하세요.</span>';
-  $('#btnWlScan').disabled=!G().items.length;$('#btnWlScanAll').disabled=!groups.some(g=>g.items.length);
+  $('#wlSigBtn').disabled=!G().items.length;$('#wlSigAll').disabled=!groups.some(g=>g.items.length);
 }
 function addWatch(info){if(!info||G().items.some(w=>w.sym===info.sym))return false;G().items.push({sym:info.sym,market:info.market,name:info.name});return true}
 $('#wlGroups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='wlAddGroup'){groups.push({name:'그룹 '+(groups.length+1),items:[]});gIdx=groups.length-1;saveGroups();renderGroups();$('#wlGroupName').focus();$('#wlGroupName').select();return}
-  gIdx=+b.dataset.g;saveGroups();renderGroups();if(wl.done&&wl.scope!=='all'){wl={res:[],na:[],page:0,done:false,scope:''};$('#wlStatus').textContent='';renderWl()}});
+  gIdx=+b.dataset.g;saveGroups();renderGroups()});
 const rename=()=>{const n=$('#wlGroupName').value.trim();if(!n)return;G().name=n;saveGroups();renderGroups()};
 $('#wlRename').addEventListener('click',rename);$('#wlGroupName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rename()}});
 $('#wlDelGroup').addEventListener('click',e=>{if(!gDelArm){gDelArm=true;e.target.textContent=`'${G().name}' 삭제 확인`;return}groups.splice(gIdx,1);gIdx=0;saveGroups();renderGroups();toast('그룹을 삭제했습니다.')});
-$('#wlForm').addEventListener('submit',e=>{e.preventDefault();const parts=$('#wlInput').value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);let n=0;for(const q of parts)if(addWatch(resolve(q)))n++;saveGroups();$('#wlInput').value='';renderGroups();toast(n?`'${G().name}'에 ${n}개를 추가했습니다.`:'이미 이 그룹에 있거나 인식하지 못한 종목입니다.')});
+/* 추가할 그룹 고르기 · 새 그룹 (2026-12-03 대표님 요청) · 번호·이름도 온라인으로 찾아 종목명으로 */
+function wlNewGroup(){const nm=(prompt('새 그룹 이름을 넣어 주세요',`그룹 ${groups.length+1}`)||'').trim();if(!nm)return false;groups.push({name:nm,items:[]});gIdx=groups.length-1;saveGroups();renderGroups();toast(`'${nm}' 그룹을 만들었습니다.`);return true}
+$('#wlGroupSel').addEventListener('change',e=>{if(e.target.value==='new'){if(!wlNewGroup())renderGroups();return}gIdx=+e.target.value;saveGroups();renderGroups()});
+$('#wlForm').addEventListener('submit',async e=>{e.preventDefault();const parts=$('#wlInput').value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);if(!parts.length)return;let n=0;const bad=[];
+  for(const q of parts){let info=null;try{info=await resolveFull(q)}catch(x){info=resolve(q)}if(!info||info.none||!info.sym){bad.push(q);continue}if(addWatch(info))n++}
+  saveGroups();$('#wlInput').value='';renderGroups();toast((n?`'${G().name}'에 ${n}개를 추가했습니다.`:'이미 이 그룹에 있는 종목입니다.')+(bad.length?` · 못 찾음: ${bad.join(', ')}`:''))});
 $('#wlAddCur').addEventListener('click',()=>{if(!cur)return;toast(addWatch(cur)?`${cur.name}을(를) '${G().name}'에 추가했습니다.`:'이미 이 그룹에 있습니다.');saveGroups();renderGroups()});
 $('#wlChips').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(!b)return;G().items.splice(+b.dataset.wdel,1);saveGroups();renderGroups()});
 $('#wlChips').addEventListener('change',e=>{const s=e.target.closest('[data-wmove]');if(!s||s.value==='')return;const to=groups[+s.value],[it]=G().items.splice(+s.dataset.wmove,1);if(!to.items.some(w=>w.sym===it.sym))to.items.push(it);saveGroups();renderGroups();toast(`${label(it)}을(를) '${to.name}'(으)로 옮겼습니다.`)});
-async function runWatchScan(all){
-  const list=[];if(all){for(const g of groups)for(const w of g.items){const ex=list.find(x=>x.w.sym===w.sym);if(ex)ex.g.push(g.name);else list.push({w,g:[g.name]})}}else for(const w of G().items)list.push({w,g:[G().name]});
-  $('#btnWlScan').disabled=$('#btnWlScanAll').disabled=true;wl={res:[],na:[],page:0,done:false,scope:all?'all':G().name};let done=0,anySample=false;
-  for(const{w,g}of list){
-    try{const c=await loadBars(w);if(!c.live)anySample=true;if(!usable(c)){wl.na.push([w,'시세 조회 실패']);done++;$('#wlStatus').textContent=`${done}/${list.length} 분석 중…`;continue}const A=analyze(c.bars);if(!A.ok)wl.na.push([w,A.reason]);else wl.res.push({info:w,A,groups:g})}
-    catch(e){wl.na.push([w,'시세 요청 실패'])}
-    done++;$('#wlStatus').textContent=`${done}/${list.length} 분석 중…`}
-  const order={buy:0,ok:1,warn:2,na:3,sell:4};wl.res.sort((a,b)=>(b.A.candidate-a.A.candidate)||(order[a.A.tone]-order[b.A.tone]));
-  wl.done=true;$('#wlStatus').textContent=`${all?'전체 그룹':`'${G().name}'`} ${list.length}개 중 후보 ${wl.res.filter(r=>r.A.candidate).length}개${anySample?' · 일부 예시 데이터':''} · ${now()}`;renderGroups();renderWl();
-}
-$('#btnWlScan').addEventListener('click',()=>runWatchScan(false));
-['#btnWlScan','#btnWlScanAll'].forEach(id=>$(id).addEventListener('click',()=>{if(COL.wl){COL.wl=false;store.set('collapse',COL);applyCollapse('wl')}},true));
-$('#scanReset').addEventListener('click',()=>{scan={hits:[],na:[],page:0};$('#scanStatus').textContent='';$('#scanList').innerHTML='<p class="muted" style="margin:0">버튼을 누르면 시가총액 상위 100개 종목에 같은 다중 시간대 전략을 적용해 매수·추가 진입 후보만 보여줍니다.</p>';$('#scanPager').hidden=true;$('#scanNA').innerHTML='';toast('상위 100 스캔 결과를 지웠습니다.')});
+/* 관심종목 신호 점검 (2026-12-03 대표님 요청): 포트폴리오 📡 신호 점검과 같은 계산·같은 표 · 이 그룹 / 전체 그룹 */
+function wlSigList(all){const m=new Map();for(const g of all?groups:[G()])for(const w of g.items)if(!m.has(w.sym))m.set(w.sym,{sym:w.sym,market:w.market,name:w.name});return[...m.values()]}
+$('#wlSigBtn').addEventListener('click',()=>sigRun({box:$('#wlSig'),btn:$('#wlSigBtn'),title:G().name,H:wlSigList(false),again:()=>$('#wlSigBtn').click()}));
+$('#wlSigAll').addEventListener('click',()=>sigRun({box:$('#wlSig'),btn:$('#wlSigAll'),title:'관심종목 전체',H:wlSigList(true),again:()=>$('#wlSigAll').click()}));
+
 let wlArm=false;
 $('#wlReset').addEventListener('click',e=>{const g=G();
-  if(!g.items.length&&!wl.done){toast('이 그룹은 이미 비어 있습니다.');return}
+  if(!g.items.length){toast('이 그룹은 이미 비어 있습니다.');return}
   if(g.items.length&&!wlArm){wlArm=true;e.target.textContent=`'${g.name}' 비우기 확인`;setTimeout(()=>{wlArm=false;e.target.textContent='초기화'},4000);return}
-  wlArm=false;e.target.textContent='초기화';const n=g.items.length;g.items=[];saveGroups();wl={res:[],na:[],page:0,done:false,scope:''};$('#wlStatus').textContent='';renderGroups();renderWl();
-  toast(n?`'${g.name}' 그룹의 종목 ${n}개와 스캔 결과를 비웠습니다. 다른 그룹은 그대로입니다.`:'스캔 결과를 지웠습니다.')});
-$('#btnWlScanAll').addEventListener('click',()=>runWatchScan(true));
-function renderWl(){
-  const P=5,rows=$('#wlOnlyBuy').checked?wl.res.filter(r=>r.A.candidate):wl.res;const pages=Math.max(1,Math.ceil(rows.length/P));wl.page=Math.min(wl.page,pages-1);
-  const list=rows.slice(wl.page*P,wl.page*P+P);
-  $('#wlList').innerHTML=!wl.done?'<p class="muted" style="margin:0">그룹을 고른 뒤 <b>이 그룹 스캔</b>을 누르면 그 그룹 종목에만, <b>전체 그룹 스캔</b>을 누르면 모든 그룹 종목에 같은 다중 시간대 전략을 적용해 현재 신호를 보여줍니다.</p>':
-    list.length?list.map((h,k)=>`<div class="scan-item"><span class="rank">${wl.page*P+k+1}</span><div style="min-width:0"><div class="row"><span class="nm">${esc(label(h.info))}</span><span class="muted" style="font-size:12px">${esc(h.info.market==='KR'?h.info.sym:h.info.name)}</span>${wl.scope==='all'?h.groups.map(g=>`<span class="grp">${esc(g)}</span>`).join(''):''}<span class="pill ${h.A.tone}"><span class="dot"></span>${esc(h.A.verdict)}</span></div><div class="sub num">바닥 사이클 ${h.A.stage}차 · 주봉 RSI ${fmtN(h.A.wR,1)} · 일봉 RSI ${fmtN(h.A.dR,1)} · 종가 ${fmtPx(h.A.D.b.at(-1).c,h.info.market)}</div></div><button type="button" data-go="${esc(h.info.sym)}">종목 조회</button></div>`).join(''):'<p class="muted" style="margin:0">조건에 맞는 관심종목이 없습니다.</p>';
-  $('#wlPager').hidden=pages<2;$('#wlPgInfo').textContent=`${wl.page+1} / ${pages}`;$('#wlPrev').disabled=wl.page===0;$('#wlNext').disabled=wl.page>=pages-1;
-  $('#wlNA').innerHTML=wl.na.length?'<b>판정 불가</b> · '+wl.na.map(([i,r])=>`${esc(label(i))} (${esc(r)})`).join(', '):'';
-}
-$('#wlOnlyBuy').addEventListener('change',()=>{wl.page=0;renderWl()});
-$('#wlPrev').addEventListener('click',()=>{wl.page--;renderWl()});$('#wlNext').addEventListener('click',()=>{wl.page++;renderWl()});
-$('#wlList').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){query(b.dataset.go);window.scrollTo({top:0,behavior:'smooth'})}});
-renderGroups();renderWl();
+  wlArm=false;e.target.textContent='초기화';const n=g.items.length;g.items=[];saveGroups();renderGroups();$('#wlSig').hidden=true;
+  toast(`'${g.name}' 그룹의 종목 ${n}개를 비웠습니다. 다른 그룹은 그대로입니다.`)});
+renderGroups();
 
 /* ---------- connection diagnostics (화면에서는 숨김 · 기능 유지, 대표님 결정 2026-11-14): 시세 실패 시 자동 진단 → 결과는 알림으로 · 출처가 살아 있으면 다시 조회 ---------- */
 var diagAuto=false;
