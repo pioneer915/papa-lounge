@@ -1153,7 +1153,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
         if (id === 'kt00001') return { return_code: 0, entr: entr };
         if (id === 'ust31490') return { return_code: 0, krw_ord_rqst_yn: yn };
         if (id === 'ust21070' || id === 'ust21050') return { return_code: 0, result_list: [] }; return { return_code: 0 }; }; }, [yn, entr]);
-      await page.click('#kwTest'); await page.waitForFunction(() => /내 계좌|연결 실패/.test(document.querySelector('#kwAcct').textContent + document.querySelector('#kwMsg').textContent), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
+      await page.click('#kwTest'); await page.waitForFunction(() => /해외 계좌|연결 실패/.test(document.querySelector('#kwAcct').textContent + document.querySelector('#kwMsg').textContent), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
       return page.$eval('#kwAcct', e => e.textContent); };
     await page.click('#kwFab'); await page.waitForTimeout(150);
     const a = await run('Y', '000000010000000'), b = await run('N', '000000010000000'), c = await run('Y', '0');
@@ -1228,6 +1228,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     const chip = await page.evaluate(() => ({ txt: document.querySelector('#kwList').textContent, list: JSON.parse(localStorage.getItem('gni_kwAuto') || '[]') }));
     await page.click('#kwTest'); await page.waitForFunction(() => /국내 계좌/.test(document.querySelector('#kwAcct').textContent), null, { timeout: 15000 }).catch(() => {});
     const acct = await page.evaluate(() => ({ acct: document.querySelector('#kwAcct').textContent, us: window.__kwCalls.some(c => c[1] && /^ust/.test(c[1].id || '')) }));
+    { const lg = await page.evaluate(() => ({ leg: (document.querySelector('#kwAcct .kwleg') || {}).textContent || '', kr: [...document.querySelectorAll('#kwAcct .kwh')].filter(h => /국내 계좌/.test(h.textContent)).map(h => [...h.querySelectorAll('.kwbg')].map(b => b.textContent).join(',')) }));
+      if (!/모의.*실전.*국내.*해외/.test(lg.leg) || !lg.kr.length || !/^(모의|실전),국내,/.test(lg.kr[0])) return '계좌 구분 범례·이름표 이상 ' + JSON.stringify(lg); }
     const ord = await page.evaluate(async () => { const { KW, kwOrder, kwTick, kwAutoRun } = __t.kw(); __t.liveSym('005930', true);
       const ticks = [kwTick(71590.2, true), kwTick(70645.1, false), kwTick(1999.4, true), kwTick(612340, true), kwTick(4012, false)];
       KW.todo = [{ sym: '005930', mk: 'KR', name: '삼성전자', n: 3, px: 71234, lab: '70%', nowW: 0 }, { sym: '005930', mk: 'KR', name: '삼성전자', n: 100, px: 71234, lab: '70%', nowW: 0 }];
