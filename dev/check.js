@@ -1334,6 +1334,8 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   await check('스캐너 재구성 · 관심종목 그룹 고르기 · 신호 점검', async () => {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('#scanTabs [data-g]')].map(b => b.dataset.g).join());
     if (tabs !== 'wl,fg') return '스캐너 탭 이상 ' + tabs;
+    { const bar = await page.evaluate(() => { document.querySelector('#scanTabs [data-g="fg"]').click(); const h = document.querySelector('#wlSigBar').hidden; document.querySelector('#scanTabs [data-g="wl"]').click(); const B = document.querySelector('#wlSigBar'), T = document.querySelector('#scanTabs'); return { fgHidden: h, wlShown: !B.hidden, sameRow: Math.abs(B.getBoundingClientRect().top - T.getBoundingClientRect().top) < 40, nameBox: !!document.querySelector('#wlGroupName') }; });
+      if (!bar.fgHidden || !bar.wlShown || !bar.sameRow || bar.nameBox) return '신호 점검 버튼 위치 이상 ' + JSON.stringify(bar); }
     if (await page.evaluate(() => ['#btnScan', '#scanList', '#btnWlScan', '#btnWlScanAll', '#wlList', '#wlOnlyBuy'].filter(s => document.querySelector(s)).join())) return '예전 스캔 화면이 남아 있음';
     await page.evaluate(() => { const s = document.querySelector('section[data-sec="scan"]'); s.scrollIntoView(); document.querySelector('#scanTabs [data-g="wl"]').click(); });
     const opts = await page.evaluate(() => [...document.querySelectorAll('#wlGroupSel option')].map(o => o.value));

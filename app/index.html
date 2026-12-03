@@ -377,6 +377,7 @@ td.num{font-family:var(--f-mono)}
 .chips .wl button{border:0;background:transparent;padding:0 6px;font-size:13px;line-height:1;color:var(--muted)}
 .chips .wl button:hover{color:var(--down)}
 .chips .wl select{border:0;background:transparent;padding:0 2px;font-size:11px;color:var(--muted);max-width:22px;cursor:pointer}
+#wltop,.wltop{gap:8px;flex-wrap:wrap;align-items:center} .wlsigbar{gap:6px;margin-left:auto;flex-wrap:wrap} .wlsigbar[hidden]{display:none} .wlsub{gap:6px 10px;flex-wrap:wrap;align-items:center;padding-left:10px;border-left:2px solid var(--line)} #wlGroups{gap:6px;flex-wrap:wrap} #wlGroups button{padding:4px 10px;font-size:12.5px} .wltools{gap:4px;margin-left:auto;flex-wrap:wrap} .wltools button,.wlsigbar button,.wlform button{white-space:nowrap} .wltools button{padding:3px 8px;font-size:12px} .wlform{gap:6px;flex-wrap:wrap} .wlform input{flex:1 1 220px;min-width:0} .wlform select{flex:0 1 auto;min-width:0;max-width:100%}
 #wlGroups button .cnt{font-family:var(--f-mono);font-size:11px;opacity:.75;margin-left:4px}
 .grp{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
 .news{display:grid;gap:8px}
@@ -635,26 +636,21 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <section class="panel" data-sec="scan">
     <div class="row between"><h2>매매 신호 스캐너</h2><div class="row"><button type="button" class="ghost collapse-btn" data-collapse="scan">간략히</button></div></div>
     <div class="gbody" data-body="scan">
-    <div class="tabs gtabs" id="scanTabs" role="group" aria-label="스캐너 종류"><button type="button" data-g="wl">관심종목</button><button type="button" data-g="fg" title="코스피 시총 상위 100개 중 개인과 반대로 외국인이 꾸준히 사는 종목">외국인 매집 (코스피 100)</button></div>
+    <div class="row between wltop">
+      <div class="tabs gtabs" id="scanTabs" role="group" aria-label="스캐너 종류"><button type="button" data-g="wl">관심종목</button><button type="button" data-g="fg" title="코스피 시총 상위 100개 중 개인과 반대로 외국인이 꾸준히 사는 종목">외국인 매집 (코스피 100)</button></div>
+      <div class="row wlsigbar" id="wlSigBar"><button type="button" class="collapse-btn pfsigbtn" id="wlSigBtn" title="지금 고른 그룹 종목의 분·일·주·월·연봉(묶음 봉 포함) 눌림·하락 이탈·되돌림 점검">📡 그룹 신호 점검</button><button type="button" class="ghost collapse-btn" id="wlSigAll" title="모든 그룹 종목을 한 번에 점검">📡 전체 신호 점검</button></div>
+    </div>
     <div class="gpane" data-pane="wl">
-    <div style="display:grid;gap:12px">
-    <div class="row" id="wlGroups" role="tablist" aria-label="관심종목 그룹"></div>
-    <form class="row" id="wlForm">
-      <input id="wlInput" placeholder="종목 추가 (예: TQQQ, 삼성전자, 005930) · 쉼표로 여러 개" style="flex:1 1 240px" aria-label="관심종목 추가">
+    <div style="display:grid;gap:10px">
+    <div class="row between wlsub"><div class="row" id="wlGroups" role="tablist" aria-label="관심종목 그룹"></div>
+      <div class="row wltools"><button type="button" id="wlRename" class="ghost collapse-btn">이름 변경</button><button type="button" id="wlDelGroup" class="ghost collapse-btn">그룹 삭제</button><button type="button" class="ghost collapse-btn" id="wlReset" title="지금 그룹의 종목 비우기">초기화</button></div></div>
+    <form class="row wlform" id="wlForm">
+      <input id="wlInput" placeholder="종목 추가 (예: TQQQ, 삼성전자, 005930) · 쉼표로 여러 개" aria-label="관심종목 추가">
       <select id="wlGroupSel" aria-label="추가할 그룹" title="어느 그룹에 넣을까요"></select>
       <button type="submit">추가</button>
-      <button type="button" id="wlAddCur" class="ghost">현재 조회 종목 추가</button>
+      <button type="button" id="wlAddCur" class="ghost">현재 종목</button>
     </form>
     <div class="chips" id="wlChips"></div>
-    <div class="row" style="font-size:12.5px;gap:6px;flex-wrap:wrap">
-      <button type="button" class="collapse-btn pfsigbtn" id="wlSigBtn" title="이 그룹 종목의 분·일·주·월·연봉(묶음 봉 포함) 눌림·하락 이탈·되돌림 점검">📡 이 그룹 신호 점검</button>
-      <button type="button" class="ghost collapse-btn" id="wlSigAll" title="모든 그룹 종목을 한 번에 점검">📡 전체 그룹 신호 점검</button>
-      <span style="flex:1"></span>
-      <input id="wlGroupName" aria-label="그룹 이름" style="flex:0 1 150px">
-      <button type="button" id="wlRename" class="ghost collapse-btn">이름 변경</button>
-      <button type="button" id="wlDelGroup" class="ghost collapse-btn">그룹 삭제</button>
-      <button type="button" class="ghost collapse-btn" id="wlReset" title="현재 그룹의 종목 비우기">초기화</button>
-    </div>
     <div class="pfsig" id="wlSig" hidden></div>
     </div>
     </div>
@@ -2381,7 +2377,7 @@ $('#btTabs').addEventListener('click',e=>{const v=e.target.dataset.p;if(v==null)
 /* 패널 묶음 탭 (2026-11-14 정리): 백테스트 3종 · 스캐너 2종 — 고른 탭 기억 */
 const GTAB={bk:['bt','bb','fb','pt','pb'],scan:['wl','fg']};
 function gtabShow(g,k){const P=document.querySelector(`section[data-sec="${g}"]`);if(!P)return;if(!GTAB[g].includes(k))k=GTAB[g][0];store.set('gtab_'+g,k);
-  P.querySelectorAll('.gtabs [data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===k)));P.querySelectorAll('.gpane[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k);
+  P.querySelectorAll('.gtabs [data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===k)));P.querySelectorAll('.gpane[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k);if(g==='scan'){const sb=document.getElementById('wlSigBar');if(sb)sb.hidden=k!=='wl'}
   if(k==='bt'&&cur&&curA)renderBacktest();if(k==='pt')renderPatBT();if(k==='pb')renderPullBT();if(k==='bb'||k==='fb'||k==='pt')renderSB(k);gtabBlink()}
 function gtabBlink(){document.querySelectorAll('.gtabs [data-g]').forEach(b=>{const x=document.querySelector(`.gpane[data-pane="${b.dataset.g}"]`);b.classList.toggle('tblink',!!(x&&x.hidden&&x.querySelector('.blink')))})}
 document.addEventListener('click',e=>{const b=e.target.closest('.gtabs [data-g]');if(!b)return;gtabShow(b.closest('section[data-sec]').dataset.sec,b.dataset.g)});
@@ -2573,8 +2569,7 @@ const saveGroups=()=>{store.set('watchGroups',groups);store.set('watchGroup',gId
 const G=()=>groups[gIdx];
 const label=w=>w.market==='KR'?w.name:w.sym;
 function renderGroups(){
-  $('#wlGroups').innerHTML=groups.map((g,i)=>`<button type="button" role="tab" aria-selected="${i===gIdx}" data-g="${i}" class="${i===gIdx?'primary':''}">${esc(g.name)}<span class="cnt">${g.items.length}</span></button>`).join('')+`<button type="button" id="wlAddGroup" class="ghost">+ 그룹 추가</button>`;
-  $('#wlGroupName').value=G().name;
+  $('#wlGroups').innerHTML=groups.map((g,i)=>`<button type="button" role="tab" aria-selected="${i===gIdx}" data-g="${i}" class="${i===gIdx?'primary':''}">${esc(g.name)}<span class="cnt">${g.items.length}</span></button>`).join('')+`<button type="button" id="wlAddGroup" class="ghost" title="새 그룹 만들기">＋ 그룹</button>`;
   $('#wlDelGroup').hidden=groups.length<2;$('#wlDelGroup').textContent='그룹 삭제';gDelArm=false;
   const others=groups.map((g,i)=>[g,i]).filter(([,i])=>i!==gIdx);
   {const sel=$('#wlGroupSel');sel.innerHTML=groups.map((g,i)=>`<option value="${i}"${i===gIdx?' selected':''}>${esc(g.name)} 그룹에</option>`).join('')+'<option value="new">＋ 새 그룹 만들기…</option>'}
@@ -2583,10 +2578,9 @@ function renderGroups(){
 }
 function addWatch(info){if(!info||G().items.some(w=>w.sym===info.sym))return false;G().items.push({sym:info.sym,market:info.market,name:info.name});return true}
 $('#wlGroups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='wlAddGroup'){groups.push({name:'그룹 '+(groups.length+1),items:[]});gIdx=groups.length-1;saveGroups();renderGroups();$('#wlGroupName').focus();$('#wlGroupName').select();return}
+  if(b.id==='wlAddGroup'){wlNewGroup();return}
   gIdx=+b.dataset.g;saveGroups();renderGroups()});
-const rename=()=>{const n=$('#wlGroupName').value.trim();if(!n)return;G().name=n;saveGroups();renderGroups()};
-$('#wlRename').addEventListener('click',rename);$('#wlGroupName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rename()}});
+$('#wlRename').addEventListener('click',()=>{const n=(prompt('그룹 이름을 바꿔 주세요',G().name)||'').trim();if(!n)return;G().name=n;saveGroups();renderGroups()});
 $('#wlDelGroup').addEventListener('click',e=>{if(!gDelArm){gDelArm=true;e.target.textContent=`'${G().name}' 삭제 확인`;return}groups.splice(gIdx,1);gIdx=0;saveGroups();renderGroups();toast('그룹을 삭제했습니다.')});
 /* 추가할 그룹 고르기 · 새 그룹 (2026-12-03 대표님 요청) · 번호·이름도 온라인으로 찾아 종목명으로 */
 function wlNewGroup(){const nm=(prompt('새 그룹 이름을 넣어 주세요',`그룹 ${groups.length+1}`)||'').trim();if(!nm)return false;groups.push({name:nm,items:[]});gIdx=groups.length-1;saveGroups();renderGroups();toast(`'${nm}' 그룹을 만들었습니다.`);return true}
