@@ -1218,6 +1218,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.evaluate(() => { window.__kwCalls = []; localStorage.setItem('gni_kwMode', JSON.stringify('demo')); localStorage.setItem('gni_kwAuto', '[]'); window.__kwMock = async (path, body) => { window.__kwCalls.push([path, body]);
       if (/status|settings|schedule/.test(path)) return { broker: 'kiwoom', geoBlock: true, geo: { cc: 'KR' }, demo: true, real: false, maxUsd: 2000, maxKrw: 3000000 };
       if (/notify|last/.test(path)) return { ok: true }; const id = body.id;
+      if (id === 'ka00001') return { return_code: 0, acctNo: '8012345611' };
       if (id === 'kt00001') return { return_code: 0, entr: '000000010000000', ord_alow_amt: '000000010000000' };
       if (id === 'kt00018') return { return_code: 0, acnt_evlt_remn_indv_tot: [{ stk_cd: 'A005930', stk_nm: '삼성전자', rmnd_qty: '000000000000010', trde_able_qty: '000000000000010', cur_prc: '000000071000', evlt_amt: '000000000710000', prft_rt: '1.50' }] };
       if (id === 'ka10075') return { return_code: 0, oso: [] };
@@ -1229,7 +1230,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#kwTest'); await page.waitForFunction(() => /국내 계좌/.test(document.querySelector('#kwAcct').textContent), null, { timeout: 15000 }).catch(() => {});
     const acct = await page.evaluate(() => ({ acct: document.querySelector('#kwAcct').textContent, us: window.__kwCalls.some(c => c[1] && /^ust/.test(c[1].id || '')) }));
     { const lg = await page.evaluate(() => ({ leg: (document.querySelector('#kwAcct .kwleg') || {}).textContent || '', kr: [...document.querySelectorAll('#kwAcct .kwh')].filter(h => /국내 계좌/.test(h.textContent)).map(h => [...h.querySelectorAll('.kwbg')].map(b => b.textContent).join(',')) }));
-      if (!/모의.*실전.*국내.*해외/.test(lg.leg) || !lg.kr.length || !/^(모의|실전),국내,/.test(lg.kr[0])) return '계좌 구분 범례·이름표 이상 ' + JSON.stringify(lg); }
+      if (!/모의.*실전.*국내.*해외/.test(lg.leg) || !lg.kr.length || !/^(모의|실전),국내,.*,계좌 8012-3456-11$/.test(lg.kr[0])) return '계좌 구분 범례·이름표 이상 ' + JSON.stringify(lg); }
     const ord = await page.evaluate(async () => { const { KW, kwOrder, kwTick, kwAutoRun } = __t.kw(); __t.liveSym('005930', true);
       const ticks = [kwTick(71590.2, true), kwTick(70645.1, false), kwTick(1999.4, true), kwTick(612340, true), kwTick(4012, false)];
       KW.todo = [{ sym: '005930', mk: 'KR', name: '삼성전자', n: 3, px: 71234, lab: '70%', nowW: 0 }, { sym: '005930', mk: 'KR', name: '삼성전자', n: 100, px: 71234, lab: '70%', nowW: 0 }];
