@@ -1350,10 +1350,11 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       if (!o.open || o.cols !== '연봉,월봉,주봉,일봉,분봉' || !o.st || !o.lad) return '자세히 이상 ' + JSON.stringify(o); await page.click('#pfSig .sgladbtn'); r.closed2 = await page.evaluate(() => document.querySelector('#pfSig .sgitem .sgdet').hidden); if (!r.closed2) return '자세히 닫힘 이상'; }
     if (process.env.GNI_SHOT) await page.locator('#pfSig').screenshot({ path: process.env.GNI_SHOT });
     if (!r.empty && (!r.has || !r.n || !r.under || !r.closed || r.old || !r.ok || !/sgBlink 3s/.test(r.anim) || !/단계 확인(매수|매도) 쪽월 \S/.test(r.first) || /[✅⏳⛔🪜🟢🔴]/.test(r.first) || !/\/\S/.test(r.first))) return '화면 이상 ' + JSON.stringify(r);
+    if (!r.empty) { const amb = await page.evaluate(() => [...document.querySelectorAll('#pfSig .sgitem')].filter(x => x.querySelector('.sgladbtn') && /우세/.test(x.querySelector('.sgih').textContent)).length); if (amb) return '종목명 옆 우세 판정이 단계 확인과 함께 남아 있음 ' + amb; }
     if (!r.empty) { await page.emulateMedia({ reducedMotion: 'reduce' }); const rm = await page.evaluate(() => getComputedStyle(document.querySelector('#pfSig .sgladbtn .sgst.cur')).animationName); await page.emulateMedia({ reducedMotion: 'no-preference' });
       if (rm !== 'sgBlink') return '윈도 애니메이션 끔 상태에서 깜빡임 안 됨 ' + rm; }
     const tg = await page.evaluate(async () => (await __t.sigTg()).join('\n'));
-    if (/[✅⏳⛔🪜]/.test(tg) || (/종목 신호 ·/.test(tg) && /■ /.test(tg) && !/\n   단계\((매수|매도) 쪽\): 월 /.test(tg) && !/⚪ 신호 없음/.test(tg))) return '텔레그램에 단계 확인 없음 ' + tg.slice(0, 300);
+    if (/[✅⏳⛔🪜]/.test(tg) || /<b>[^<]+<\/b> (매수|매도) 쪽 우세\n   단계/.test(tg) || (/종목 신호 ·/.test(tg) && /■ /.test(tg) && !/\n   단계\((매수|매도) 쪽\): 월 /.test(tg) && !/⚪ 신호 없음/.test(tg))) return '텔레그램에 단계 확인 없음 ' + tg.slice(0, 300);
     return true;
   });
 
