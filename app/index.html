@@ -3863,7 +3863,7 @@ async function reportTodo(ports,AA,tE){const todo=[];tE=tE||(x=>esc(String(x)));
 /* 텔레그램 관심종목 신호 점검 문구 (2026-12-03) */
 async function sigTgLines(tE){tE=tE||(x=>esc(String(x)));const out=[],fail=[];
     const now=new Date(),wd='일월화수목금토'[now.getDay()];
-    out.push(`<b>📡 GNI PAPA 관심종목 신호 점검</b>`,`${ymd(now)} (${wd}) ${now.toTimeString().slice(0,5)} · 최근 3봉 안 · 묶음 봉 포함`);
+    out.push(`<b>📡 GNI PAPA 관심종목 신호 점검</b>`); /* 날짜·시각·'최근 3봉 안 · 묶음 봉 포함' 줄 삭제 (2026-12-04 대표님 요청) */
     const seen=new Map();for(const g of groups)for(const w of g.items)if(!seen.has(w.sym))seen.set(w.sym,{w,g:g.name});
     if(!seen.size){out.push('',`<i>관심종목이 없습니다. 앱 '관심종목(매매타이밍)'에서 종목을 추가하세요.</i>`)}
     else{const res=new Map();for(const[sym,{w}]of seen){try{res.set(sym,await sigScanOne(w))}catch(e){res.set(sym,{nm:label(w),err:'점검 실패'})}}
