@@ -1341,7 +1341,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
       const a = __t.lad({ st: { M: up, W: P('pull'), D: up, N240: up, N30: P('pull') } }), b = __t.lad({ st: { M: up, W: { ...up, pos: .9, ev: { k: 'ret', ago: 1 } }, D: up, N240: up, N30: up } }),
         c = __t.lad({ st: { M: up, W: P('pull'), D: { up: false, pos: .2, rb: false, ev: null } } }), d = __t.lad({ st: {} });
       return [a.all && a.side + '|' + a.verdict, b.side + '|' + b.steps[1].s + '|' + b.cur, c.side + '|' + c.cur + '|' + c.verdict, d.cur + '|' + d.verdict]; });
-    if (u[0] !== 'buy|30분봉 매수 가능' || !/^sell\|ok\|2$/.test(u[1]) || u[2] !== 'buy|2|관망 · 일봉 하락' || u[3] !== '0|관망 · 월봉 자료 없음') return '규칙 이상 ' + JSON.stringify(u);
+    if (u[0] !== 'buy|30분봉 매수 가능 → 지금 분할 매수' || !/^sell\|ok\|2$/.test(u[1]) || u[2] !== 'buy|2|관망 → 일봉 하락 멈출 때까지 기다리기' || u[3] !== '0|관망 → 월봉 자료 없음') return '규칙 이상 ' + JSON.stringify(u);
     await page.click('#pfSigBtn'); await page.waitForFunction(() => /신호 점검</.test(document.querySelector('#pfSig').innerHTML) && !/점검 중/.test(document.querySelector('#pfSig').textContent), null, { timeout: 60000 }).catch(() => {});
     const r = await page.evaluate(() => { const it = [...document.querySelectorAll('#pfSig .sgitem:not(.sgerr)')], rows = it.map(x => x.querySelector('.sgladbtn')).filter(Boolean); const c = document.querySelector('#pfSig .sgladbtn .sgst.cur');
       const under = it.every(x => { const n = x.querySelector('.sgih'), l = x.querySelector('.sgladbtn'); return l && n.nextElementSibling === l; }), d0 = it[0] && it[0].querySelector('.sgdet');
@@ -1349,7 +1349,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (!r.empty) { await page.click('#pfSig .sgladbtn'); const o = await page.evaluate(() => { const d = document.querySelector('#pfSig .sgitem .sgdet'); return { open: !d.hidden, cols: [...d.querySelectorAll('.sgdc > .sgfl')].map(e => e.textContent).join(), st: /곡선 (상승|하락) · 띠/.test(d.textContent), lad: !!d.querySelector('.sgdlad') }; });
       if (!o.open || o.cols !== '분봉,일봉,주봉,월봉,연봉' || !o.st || !o.lad) return '자세히 이상 ' + JSON.stringify(o); await page.click('#pfSig .sgladbtn'); r.closed2 = await page.evaluate(() => document.querySelector('#pfSig .sgitem .sgdet').hidden); if (!r.closed2) return '자세히 닫힘 이상'; }
     if (process.env.GNI_SHOT) await page.locator('#pfSig').screenshot({ path: process.env.GNI_SHOT });
-    if (!r.empty && (!r.has || !r.n || !r.under || !r.closed || r.old || !r.ok || !/gniBlink 3s/.test(r.anim) || !/단계 확인/.test(r.first) || !/월 (✅|⏳|⛔)/.test(r.first))) return '화면 이상 ' + JSON.stringify(r);
+    if (!r.empty && (!r.has || !r.n || !r.under || !r.closed || r.old || !r.ok || !/sgBlink 3s/.test(r.anim) || !/단계 확인(매수|매도) 쪽/.test(r.first) || !/월 (✅|⏳|⛔)/.test(r.first))) return '화면 이상 ' + JSON.stringify(r);
+    if (!r.empty) { await page.emulateMedia({ reducedMotion: 'reduce' }); const rm = await page.evaluate(() => getComputedStyle(document.querySelector('#pfSig .sgladbtn .sgst.cur')).animationName); await page.emulateMedia({ reducedMotion: 'no-preference' });
+      if (rm !== 'sgBlink') return '윈도 애니메이션 끔 상태에서 깜빡임 안 됨 ' + rm; }
     const tg = await page.evaluate(async () => (await __t.sigTg()).join('\n'));
     if (/종목 신호 ·/.test(tg) && (!/🪜 단계 확인/.test(tg) || (/■ /.test(tg) && !/\n   🪜 월/.test(tg) && !/⚪ 신호 없음/.test(tg)))) return '텔레그램에 단계 확인 없음 ' + tg.slice(0, 300);
     return true;
