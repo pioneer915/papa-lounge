@@ -1358,6 +1358,12 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('화면 가득 (양옆 여백 6px 이하 · 넓은 창에서도)', async () => {
+    const r = await page.evaluate(() => { const vw = document.documentElement.clientWidth, b = document.querySelector('.grid-main').getBoundingClientRect(), bm = getComputedStyle(document.body).marginLeft; return { l: Math.round(b.left), r: Math.round(vw - b.right), bm }; });
+    if (r.bm !== '0px' || r.l > 6 || r.r > 6) return '양옆 여백 ' + JSON.stringify(r);
+    return true;
+  });
+
   await check('번짐 효과 없음 (글자·숫자·그래프: 그림자·글로우·흐림·그라데이션 번짐·겹침 합성)', async () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'index.html'), 'utf8');
     const bad = [/text-shadow/, /box-shadow/, /drop-shadow/, /blur\(/, /shadowBlur=[1-9]/, /feGaussianBlur/, /mix-blend-mode/, /createLinearGradient|createRadialGradient/].filter(r => r.test(src)).map(String);

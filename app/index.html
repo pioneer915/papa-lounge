@@ -21,7 +21,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important} /* 바탕화면 앱에서도 숨김이 확실히 적용되도록 */
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5}
-.wrap{max-width:none;margin:0 auto;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:12px}
+html,body{margin:0} /* 화면 가득 (2026-12-04 대표님 요청: 브라우저 기본 여백 8px + 16px 때문에 양옆이 비었음) */
+.wrap{max-width:none;margin:0;padding-block:12px 40px;padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px));display:grid;gap:12px}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .up{color:var(--up)} .down{color:var(--down)} .muted{color:var(--muted)}
 h1,h2,h3{margin:0;text-wrap:balance}
