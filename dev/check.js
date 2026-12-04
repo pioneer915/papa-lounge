@@ -1357,6 +1357,15 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('번짐 효과 없음 (글자·숫자·그래프: 그림자·글로우·흐림·그라데이션 번짐·겹침 합성)', async () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'index.html'), 'utf8');
+    const bad = [/text-shadow/, /box-shadow/, /drop-shadow/, /blur\(/, /shadowBlur=[1-9]/, /feGaussianBlur/, /mix-blend-mode/, /createLinearGradient|createRadialGradient/].filter(r => r.test(src)).map(String);
+    if (bad.length) return '남은 번짐 ' + bad.join(' ');
+    const css = await page.evaluate(() => [...document.querySelectorAll('body *')].slice(0, 4000).filter(e => { const c = getComputedStyle(e); return c.textShadow !== 'none' || c.boxShadow !== 'none' || (c.filter && c.filter !== 'none'); }).length);
+    if (css) return `화면에 번짐 효과 ${css}곳`;
+    return true;
+  });
+
   await check('텔레그램 = 관심종목 신호 점검 결과만 · 시간 설정 칸 · 예전 포함 항목 삭제', async () => {
     const r = await page.evaluate(async () => { const L = await __t.sigTg(); return { txt: L.join('\n'), inc: !!document.querySelector('#tgIncH,#tgIncW,#tgIncT'), times: !!document.querySelector('#tgTimeUS') && !!document.querySelector('#tgTimeKR') }; });
     if (r.inc || !r.times) return '설정 칸 이상 ' + JSON.stringify({ inc: r.inc, times: r.times });
