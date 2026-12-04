@@ -2540,7 +2540,7 @@ async function sigRun(o){if(pfSigBusy)return;const box=o.box,mN=0,H=o.H;box.hidd
   pfSigRender({name:o.title},res,H,mN,box)}
 async function pfSigScan(){const p=S.ports[S.active];return sigRun({box:$('#pfSig'),btn:$('#pfSigBtn'),title:p.name,H:[...new Map(p.holdings.map(h=>[h.sym,h])).values()],empty:'이 포트에 보유 종목이 없어요.',again:()=>pfSigScan()})}
 /* 신호 점검 결과 한눈에 (2026-12-02 대표님 요청): 맨 위 개수 요약 → 종목 × 분·일·주·월·연봉 표(묶음 봉은 같은 칸) · 색 이름표 = 신호(눌림 초록·하락 이탈 노랑·되돌림 빨강), 진한 테두리 = 지금 발생 · 줄 끝 종합(매수 쪽/매도 쪽 우세) · 이름표 누르면 그 차트 */
-function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clientWidth||innerWidth)<600,now=new Date(),COLS=[['N','분봉'],['D','일봉'],['W','주봉'],['M','월봉'],['Y','연봉']];
+function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clientWidth||innerWidth)<600,now=new Date(),COLS=[['Y','연봉'],['M','월봉'],['W','주봉'],['D','일봉'],['N','분봉']]; /* 자세히 = 연→월→주→일→분봉 (2026-12-04 대표님 요청) */
   const x0sell=a=>a.length>0;
   const short=(t,k)=>t==='N'?k+'분':k>1?k+{D:'일',W:'주',M:'개월',Y:'년'}[t]:{D:'일',W:'주',M:'월',Y:'연'}[t];
   const rows=res.map(r=>{const L=(r.list||[]).slice().sort((a,b)=>a.ago-b.ago||(a.mul||1)-(b.mul||1)),buy=L.filter(x=>x.k!=='ret'),sell=L.filter(x=>x.k==='ret'),now0=L.filter(x=>!x.ago).length;
@@ -2550,7 +2550,7 @@ function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clie
   const cnt=k=>rows.reduce((a,x)=>a+x.L.filter(y=>y.k===k).length,0),hit=rows.filter(x=>x.L.length).length;
   const chip=x=>{const N=SIG_NM[x.k];return`<button type="button" class="sgchip ${N[1]}${x.ago?'':' now'}" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" data-sg-mul="${x.mul||1}" title="${esc(x.nm)} · ${esc(x.tf==='N'?x.mul+'분봉':tfName(x.tf,x.mul||1))} · ${N[0]} · ${x.ago?x.ago+'봉 전':'지금'} (${esc(String(x.d))}) · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} → ${esc(N[2])}">${short(x.tf,x.mul||1)} ${N[0].replace(' 이탈','이탈')}</button>`}; /* 이름표 = 봉·신호 이름만 · 지금 발생은 깜빡임만 · 'N봉 전' 글자 없음 (2026-12-03 대표님 요청, 몇 봉 전인지는 마우스 올리면) */
   /* 종목명 바로 아래 🪜 단계 확인 한 줄 → 누르면 분·일·주·월·연봉 자세히 (2026-12-04 대표님 요청) */
-  const LADK={N:['N30','N240'],D:['D'],W:['W'],M:['M'],Y:['Y']};
+  const LADK={N:['N240','N30'],D:['D'],W:['W'],M:['M'],Y:['Y']};
   const stTxt=(k,o)=>{const q=Math.max(0,Math.min(1,o.pos));return`${k[0]==='N'?k.slice(1)+'분 ':''}곡선 ${o.up?'상승':'하락'} · 띠 ${o.pos<0?'아래 이탈':o.pos>1?'위 초과':q<=.5?'아래쪽':'위쪽'} ${Math.round(q*100)}%${o.ev?' · '+SIG_NM[o.ev.k][0]+(o.ev.ago?' '+o.ev.ago+'봉 전':' 지금'):''}`};
   const item=x=>{const r=x.r;if(r.err)return`<div class="sgitem sgerr"><div class="sgih"><b>${esc(r.nm)}</b><span class="muted">점검 못 함 · ${esc(r.err)}</span></div></div>`;const L=x.lad;
     const lad=L?`<button type="button" class="sgladbtn ${L.side}" data-sg-tog aria-expanded="false" title="누르면 분·일·주·월·연봉 자세히"><span class="sgcar">▸</span><b class="sglt">단계 확인</b><small class="sgside ${L.side}">${L.side==='buy'?'매수 쪽':'매도 쪽'}</small><span class="sgls">${L.steps.slice(0,L.cur+1).map((q,i)=>`<span class="sgst${i===L.cur?' cur':''}" title="${q.nm}봉 ${q.role}"><span class="sgsn">${q.nm}</span> <span class="${ladCol(q.lb)}">${esc(q.lb)}</span></span>`).join('<i>→</i>')}</span><i class="sgsl">/</i><span class="sgv sgcm ${L.cls}${L.all?' cur':''}">${esc(L.verdict)}</span></button>`:'';
