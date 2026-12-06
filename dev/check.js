@@ -1509,7 +1509,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
-  await check('💧 유동성 창 · 지수(최고=100)·날씨 · 비교 선 3개 · 사건 좌표·괴리 해설 켬/끔 · 누르면 원인 한 줄', async () => {
+  await check('💧 유동성 창 · 지수(최고=100)·날씨 · 비교 선 3개 · 사건 좌표·괴리 해설 켬/끔 · 누르면 원인 한 줄 · 민감도 순위', async () => {
     await page.evaluate(() => localStorage.removeItem('gni_lqOpt'));
     await page.click('#lqFab'); await page.waitForFunction(() => document.querySelectorAll('#lqSv path').length >= 4, null, { timeout: 10000 }).catch(() => {});
     const q = () => page.evaluate(() => ({ open: !document.querySelector('#lqPanel').hidden, paths: document.querySelectorAll('#lqSv path').length, ev: document.querySelectorAll('#lqSv [data-lq-e]').length, gp: [...document.querySelectorAll('#lqSv [data-lq-e]')].filter(g => /[A-Z]/.test(g.textContent)).length, now: document.querySelector('#lqBody .lqnow')?.textContent || '', w: document.querySelector('#lqBody .lqw')?.textContent || '', demo: /예시 데이터/.test(document.querySelector('#lqBody').textContent), fab: document.querySelector('#lqFab').textContent }));
@@ -1524,8 +1524,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#lqBody [data-lq-tg="ev"]'); await page.click('#lqBody [data-lq-tg="gp"]');
     await page.click('#lqBody [data-lq-c="2"]'); await page.click('#lqBody [data-lq-m="yoy"]'); const d = await q();
     if (d.paths !== 3 || d.ev !== 25 || !/%/.test(await page.evaluate(() => [...document.querySelectorAll('#lqSv text')].map(t => t.textContent).join(' ')))) return '1년 변화·QLD 끄기 이상 ' + JSON.stringify(d);
+    await page.click('#lqBody [data-lq-sens]'); await page.waitForFunction(() => document.querySelectorAll('#lqSens .lqst tbody tr').length >= 16, null, { timeout: 15000 }).catch(() => {});
+    const se = await page.evaluate(() => { const tr = [...document.querySelectorAll('#lqSens .lqst tbody tr')]; const r = tr.map(t => parseFloat(t.children[2].textContent)); return { n: tr.length, sorted: r.every((v, i) => !i || isNaN(v) || isNaN(r[i - 1]) || v <= r[i - 1] + 1e-9), inr: r.every(v => isNaN(v) || (v >= -1 && v <= 1)), short: /IBIT[\s\S]*짧음/.test(tr.find(t => /IBIT/.test(t.textContent))?.textContent || ''), demo: /예시 데이터/.test(document.querySelector('#lqSensSt').textContent), up: tr.filter(t => /%/.test(t.children[3].textContent)).length }; });
+    if (se.n !== 16 || !se.sorted || !se.inr || !se.short || !se.demo || se.up < 10) return '유동성 민감도 순위 이상 ' + JSON.stringify(se);
     const opt = await page.evaluate(() => JSON.parse(localStorage.getItem('gni_lqOpt')));
-    await page.evaluate(() => localStorage.removeItem('gni_lqOpt')); await page.click('#lqClose');
+    await page.evaluate(() => localStorage.removeItem('gni_lqOpt')); await page.click('#lqSens [data-sg-sym]'); await page.waitForTimeout(300);
+    if (await page.evaluate(() => !document.querySelector('#lqPanel').hidden)) { await page.click('#lqClose'); return '순위 종목 눌러도 창이 안 닫힘'; }
+    await page.evaluate(() => scrollTo(0, 0));
     if (opt.m !== 'yoy' || opt.c[2] !== 0) return '설정 저장 이상 ' + JSON.stringify(opt);
     return true;
   });
