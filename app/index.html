@@ -2891,8 +2891,8 @@ let pbKey='',pullCache={};
 /* 하방 띠 신호 (2026-12-01 정리): 차트에 그려진 곡선추세 띠 그대로 · 종가가 하방 띠 1% 이내·아래로 새로 들어온 봉 → 곡선 상승(빨강) = 눌림(네온 그린) · 곡선 하락(파랑) = 하락 이탈(노랑, 대표님 요청 2026-12-01)
    예전엔 하락 중 하방 이탈은 어느 신호에도 안 잡혀 급락 때 선이 안 보였음 · 띠 안에 머무는 동안 곡선 방향이 바뀌면 그 봉에서 새 신호 */
 /* 띠 신호 계산 (차트 세로선·포트폴리오 신호 점검 공통, 2026-12-02): 눌림 = 곡선 상승 중 하방 1% 이내·아래로 새로 들어옴 · 하락 이탈 = 곡선 하락 중 같은 경우 · 되돌림 = 상방 1% 이내·위로 새로 들어옴 */
-/* 근접 (2026-12-05 대표님 결정): 터치(1%)는 그대로 두고, 띠 끝에서 띠 넓이의 15% 안(최대 3%)인데 아직 안 닿은 봉 = '눌림 근접'(곡선 상승 중 하방 쪽)·'되돌림 근접'(상방 쪽) · 준비 신호(통과 아님) */
-const nearF=(u,d)=>Math.min(.03,.15*(u/d-1));
+/* 근접 (2026-12-05 대표님 결정): 터치(1%)는 그대로 두고, 띠 끝에서 띠 넓이의 15% 안(최대 5% — 2026-12-06 대표님 요청으로 3%→5%)인데 아직 안 닿은 봉 = '눌림 근접'(곡선 상승 중 하방 쪽)·'되돌림 근접'(상방 쪽) · 준비 신호(통과 아님) */
+const nearF=(u,d)=>Math.min(.05,.15*(u/d-1));
 function bandEv(I,t,off){const c=I.c,up=[],dn=[],ret=[],upN=[],retN=[];let pl=0,pu=false,pn=false,rn=false;
   for(let i=off;i<I.b.length;i++){const u=t.up[i];if(u==null)pu=rn=false;else{const on=c[i]>=u*(1-RULE.touch);if(on&&!pu)ret.push(i);pu=on;const d0=t.dn[i],nr=!on&&d0!=null&&c[i]>=u*(1-nearF(u,d0));if(nr&&!rn)retN.push(i);rn=nr}
     const d=t.dn[i],v=t.curve[i];if(d==null||v==null){pl=0;pn=false;continue}
@@ -2955,7 +2955,7 @@ function renderPbSimple(){const el=$('#pbSimple');if(!el)return;const A=curA;if(
   sv+=`<text x="${W-Rr+4}" y="${(ye+gap+4).toFixed(1)}" fill="var(--neon-buy)" font-size="12" font-weight="700">${p1(r.st.ret)}</text><text x="${W-Rr+4}" y="${(yh-gap+4).toFixed(1)}" fill="#f2f2f2" font-size="12" font-weight="700">${p1(r.hd.ret)}</text>`;
   sv+=`<text x="${L}" y="${H-6}" fill="var(--muted)" font-size="11">${r.from}</text><text x="${W-Rr}" y="${H-6}" fill="var(--muted)" font-size="11" text-anchor="end">${r.to}</text>`;
   const now=Math.round(r.w*100);
-  el.innerHTML=`<div class="pbhead">${LB[tf]} · ${y?y+'년':'전체'} · 닿음 기준 ${th==='near'?'근접(띠 넓이 15%, 1~3%)':th+'%'}${DC?` · 쌍봉 경고 때 절반(${DC.n}번)`:''} → ${win}</div>
+  el.innerHTML=`<div class="pbhead">${LB[tf]} · ${y?y+'년':'전체'} · 닿음 기준 ${th==='near'?'근접(띠 넓이 15%, 1~5%)':th+'%'}${DC?` · 쌍봉 경고 때 절반(${DC.n}번)`:''} → ${win}</div>
     <div class="pbcards">${card('눌림 매매',r.st,`<div class="pbsub">추가 매수 ${r.nb}번 · 매도 ${r.ns}번(전량 ${r.nx}번) · 평균 비중 ${Math.round(r.avgW*100)}%</div><div class="pbsub">지금 비중 <b class="${now?'gcl':''}">${now}%</b></div>`,'pbst')}${card('단순 보유',r.hd,'<div class="pbsub">처음에 사서 계속 100% 보유</div>','pbhd')}</div>
     <svg class="pbsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="눌림 매매 vs 단순 보유 자산 변화">${sv}</svg>
     <div class="pblg"><span><i style="background:var(--neon-buy)"></i>눌림 매매</span><span><i style="background:#f2f2f2"></i>단순 보유</span><span><i style="background:var(--neon-buy);opacity:.35"></i>보유 비중(진할수록 많이)</span>${lg?'<span class="muted">로그 눈금</span>':''}</div>
