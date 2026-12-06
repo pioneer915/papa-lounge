@@ -1395,6 +1395,20 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('주봉 눌림 스캔(미국): 나스닥 300·다우 30·S&P 100 중복 제외 · 눌림/근접 5% · 차트 이동 · 관심종목 추가', async () => {
+    await page.evaluate(() => { const s = document.querySelector('section[data-sec="scan"]'); s.scrollIntoView(); document.querySelector('#scanTabs [data-g="us"]').click(); });
+    if (!(await page.isVisible('#usBtn'))) return '스캔 버튼이 안 보임';
+    await page.click('#usBtn'); await page.waitForFunction(() => !document.querySelector('#usBtn').disabled && /종목 ·/.test(document.querySelector('#usStatus').textContent), null, { timeout: 120000 });
+    const r = await page.evaluate(() => { const S = JSON.parse(localStorage.getItem('gni_usScan') || 'null') || {}; const rows = [...document.querySelectorAll('#usScan .ustbl tbody tr')];
+      return { st: document.querySelector('#usStatus').textContent, total: S.total, ks: [...new Set((S.hits || []).map(x => x.k))].join(), near: (S.hits || []).filter(x => x.k === 'near').every(x => x.gap > .01 && x.gap <= .05), pull: (S.hits || []).filter(x => x.k === 'pull').every(x => x.ago <= 2), rows: rows.length, hits: (S.hits || []).length, dup: new Set((S.hits || []).map(x => x.sym)).size === (S.hits || []).length, tags: [...document.querySelectorAll('#usScan .ustag')].length }; });
+    if (!r.total || r.total < 150 || r.rows !== r.hits || !r.near || !r.pull || !r.dup || (r.hits && !r.tags) || !/예시 데이터/.test(r.st)) return '스캔 결과 이상 ' + JSON.stringify(r);
+    if (r.rows) { const sym = await page.evaluate(() => document.querySelector('#usScan .ustbl [data-us-add]').dataset.usAdd); await page.click('#usScan .ustbl [data-us-add]');
+      const inWl = await page.evaluate(s => (JSON.parse(localStorage.getItem('gni_watchGroups') || '[]') || []).some(g => (g.items || []).some(w => w.sym === s)) || /이미|추가했어요/.test(document.body.textContent), sym); if (!inWl) return '관심종목 추가 안 됨 ' + sym;
+      await page.click('#usScan .ustbl [data-sg-sym]'); await page.waitForTimeout(600); const tf = await page.evaluate(() => __t.tfNow()); if (tf !== 'W') return '주봉 차트로 이동 안 됨 ' + tf; }
+    await page.evaluate(() => { document.querySelector('#scanTabs [data-g="wl"]').click(); scrollTo(0, 0); });
+    return true;
+  });
+
   await check('화면 가득 (양옆 여백 6px 이하 · 넓은 창에서도)', async () => {
     const r = await page.evaluate(() => { const vw = document.documentElement.clientWidth, b = document.querySelector('.grid-main').getBoundingClientRect(), bm = getComputedStyle(document.body).marginLeft; return { l: Math.round(b.left), r: Math.round(vw - b.right), bm }; });
     if (r.bm !== '0px' || r.l > 6 || r.r > 6) return '양옆 여백 ' + JSON.stringify(r);
@@ -1420,7 +1434,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
   // 매매 신호 스캐너 재구성 (2026-12-03): 관심종목 · 외국인 매집 탭만 · 추가 칸 그룹 고르기 · 📡 신호 점검
   await check('스캐너 재구성 · 관심종목 그룹 고르기 · 신호 점검', async () => {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('#scanTabs [data-g]')].map(b => b.dataset.g).join());
-    if (tabs !== 'wl,fg') return '스캐너 탭 이상 ' + tabs;
+    if (tabs !== 'wl,fg,us') return '스캐너 탭 이상 ' + tabs;
     { const tg = await page.evaluate(() => { const T = document.querySelector('#wlTab'), S = document.querySelector('#wlSub'); document.querySelector('#scanTabs [data-g="fg"]').click(); const a = S.hidden; T.click(); const b = S.hidden; T.click(); const c = S.hidden; T.click(); return [a, b, c, S.hidden, T.textContent.trim()]; });
       if (!(tg[1] === false && tg[2] === true && tg[3] === false && /▾/.test(tg[4]))) return '관심종목 누르면 그룹 열고 닫기 이상 ' + JSON.stringify(tg); }
     { const bar = await page.evaluate(() => { document.querySelector('#scanTabs [data-g="fg"]').click(); const h = document.querySelector('#wlSigBar').hidden; document.querySelector('#scanTabs [data-g="wl"]').click(); const B = document.querySelector('#wlSigBar'), T = document.querySelector('#scanTabs'); return { fgHidden: h, wlShown: !B.hidden, sameRow: Math.abs(B.getBoundingClientRect().top - T.getBoundingClientRect().top) < 40, nameBox: !!document.querySelector('#wlGroupName') }; });
