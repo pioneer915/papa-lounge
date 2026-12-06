@@ -1509,6 +1509,27 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
+  await check('💧 유동성 창 · 지수(최고=100)·날씨 · 비교 선 3개 · 사건 좌표·괴리 해설 켬/끔 · 누르면 원인 한 줄', async () => {
+    await page.evaluate(() => localStorage.removeItem('gni_lqOpt'));
+    await page.click('#lqFab'); await page.waitForFunction(() => document.querySelectorAll('#lqSv path').length >= 4, null, { timeout: 10000 }).catch(() => {});
+    const q = () => page.evaluate(() => ({ open: !document.querySelector('#lqPanel').hidden, paths: document.querySelectorAll('#lqSv path').length, ev: document.querySelectorAll('#lqSv [data-lq-e]').length, gp: [...document.querySelectorAll('#lqSv [data-lq-e]')].filter(g => /[A-Z]/.test(g.textContent)).length, now: document.querySelector('#lqBody .lqnow')?.textContent || '', w: document.querySelector('#lqBody .lqw')?.textContent || '', demo: /예시 데이터/.test(document.querySelector('#lqBody').textContent), fab: document.querySelector('#lqFab').textContent }));
+    const a = await q();
+    if (!a.open || a.paths !== 4 || a.ev !== 25 || a.gp !== 8 || !/\d+ \/ 100/.test(a.now) || !/순풍|잔잔|역풍/.test(a.w) || !a.demo || !/유동성 \d+/.test(a.fab)) return '유동성 창 이상 ' + JSON.stringify(a);
+    await page.click('#lqBody [data-lq-tg="ev"]'); const b = await q(); if (b.ev !== 8 || b.gp !== 8) return '사건 좌표 끄기 이상 ' + JSON.stringify(b);
+    await page.click('#lqSv [data-lq-e]'); await page.waitForTimeout(80);
+    const pop = await page.evaluate(() => { const p = document.querySelector('#lqPop'); return { show: !p.hidden, g: p.classList.contains('g'), txt: p.textContent, info: document.querySelector('#lqInfo').textContent }; });
+    if (!pop.show || !pop.g || pop.txt.length < 15 || !/—/.test(pop.info)) return '괴리 해설 누르기 이상 ' + JSON.stringify(pop);
+    await page.click('#lqBody [data-lq-tg="gp"]'); const c = await q(); if (c.ev !== 0) return '괴리 해설 끄기 이상 ' + JSON.stringify(c);
+    if (await page.evaluate(() => !document.querySelector('#lqPop').hidden)) return '끈 뒤에도 설명 창이 남음';
+    await page.click('#lqBody [data-lq-tg="ev"]'); await page.click('#lqBody [data-lq-tg="gp"]');
+    await page.click('#lqBody [data-lq-c="2"]'); await page.click('#lqBody [data-lq-m="yoy"]'); const d = await q();
+    if (d.paths !== 3 || d.ev !== 25 || !/%/.test(await page.evaluate(() => [...document.querySelectorAll('#lqSv text')].map(t => t.textContent).join(' ')))) return '1년 변화·QLD 끄기 이상 ' + JSON.stringify(d);
+    const opt = await page.evaluate(() => JSON.parse(localStorage.getItem('gni_lqOpt')));
+    await page.evaluate(() => localStorage.removeItem('gni_lqOpt')); await page.click('#lqClose');
+    if (opt.m !== 'yoy' || opt.c[2] !== 0) return '설정 저장 이상 ' + JSON.stringify(opt);
+    return true;
+  });
+
   await check('투자 대가 창 · 공통+11명 탭 · 예시 표 · 편입·편출 · 펠로시 거래', async () => {
     await page.click('#guFab'); await page.waitForTimeout(80);
     const r1 = await page.evaluate(() => ({ open: !document.querySelector('#guPanel').hidden, tabs: document.querySelectorAll('#guTabs [data-gu]').length, rows: document.querySelectorAll('#guBody .gutable tbody tr').length, demo: /예시 데이터/.test(document.querySelector('#guBody').textContent), inq: /편입/.test(document.querySelector('#guBody thead')?.textContent || ''), out: /편출/.test(document.querySelector('#guBody').textContent), btn: document.querySelectorAll('#guBody [data-gu-q]').length }));
