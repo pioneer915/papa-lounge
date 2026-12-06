@@ -1358,14 +1358,14 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
-  await check('근접(띠 넓이 15%·최대 5%) = 준비만 · 1% 터치 그대로 · 차트 옅은 점선 · 백테스트 기준 1%·근접·3%', async () => {
+  await check('근접(띠 넓이 15%·최대 5%) = 준비만 · 1% 터치 그대로 · 차트 옅은 점선 · 백테스트 기준 1%·근접·5%', async () => {
     const r = await page.evaluate(() => { const N = 6, up = Array(N).fill(110), dn = Array(N).fill(90), cv = [1, 2, 3, 4, 5, 6];
       /* 띠 90~110 → 근접 = 3%(15%×22% → 최대 3%) : 92 = 눌림 근접, 90.5 = 터치(눌림), 107 = 되돌림 근접, 109.5 = 터치(되돌림) */
       const E = __t.bandEv([100, 92, 100, 90.5, 107, 109.5], up, dn, cv), W5 = __t.bandEv([100, 83.5, 100, 76.5], [120, 120, 120, 120], [80, 80, 80, 80], [1, 2, 3, 4]); /* 띠 80~120 → 근접 최대 5%: 83.5(4.4%) = 근접, 76.5 = 아님 */
       const o = (nr, x) => ({ up: true, pos: .3, rb: true, ev: null, nr, ...x }), S = __t.ladStep;
       return { E: [E.up.join(), E.upN.join(), E.ret.join(), E.retN.join()].join('|'), W5: W5.upN.join(),
         b4: S(4, o('dn'), true).join(), b0: S(0, o('dn'), true).join(), b1u: S(1, o('up', { pos: .8 }), true).join(), s1: S(1, o('up', { pos: .8 }), false).join(), s2: S(2, o('up'), false).join(), s4: S(4, o('up'), false).join(),
-        v: __t.lad({ st: { M: o(null), W: o('dn'), D: o(null), N240: o(null), N30: o('dn') } }), th: ['1', 'near', '3'].map(k => __t.pbSig(k).join('/')) }; });
+        v: __t.lad({ st: { M: o(null), W: o('dn'), D: o(null), N240: o(null), N30: o('dn') } }), th: ['1', 'near', '5'].map(k => __t.pbSig(k).join('/')) }; });
     if (r.E !== '3|1|5|4' || r.W5 !== '1') return '근접 계산 이상 ' + r.E + ' / 5% ' + r.W5;
     if (r.b4 !== 'wait,눌림 근접' || r.b0 !== 'ok,눌림 근접' || r.b1u !== 'wait,되돌림 근접' || r.s1 !== 'ok,되돌림 근접' || r.s2 !== 'wait,되돌림 근접 · 보유' || r.s4 !== 'wait,되돌림 근접') return '단계 규칙 이상 ' + JSON.stringify(r);
     if (r.v.all || r.v.cur !== 4 || !/눌림 근처까지 왔지만 아직 닿지 않았으니/.test(r.v.verdict)) return '근접이 통과로 잡힘 ' + JSON.stringify(r.v);
