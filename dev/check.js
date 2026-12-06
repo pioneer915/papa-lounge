@@ -1395,7 +1395,7 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     return true;
   });
 
-  await check('주봉 눌림 스캔(미국): 나스닥 300·다우 30·S&P 100 중복 제외 · 눌림/근접 5% · 차트 이동 · 관심종목 추가', async () => {
+  await check('주봉눌림스캔(미국): 나스닥 300·다우 30·S&P 100 중복 제외 · 일·주·월봉 탭 · 눌림/근접 5% · 차트 이동 · 관심종목 추가', async () => {
     await page.evaluate(() => { const s = document.querySelector('section[data-sec="scan"]'); s.scrollIntoView(); document.querySelector('#scanTabs [data-g="us"]').click(); });
     if (!(await page.isVisible('#usBtn'))) return '스캔 버튼이 안 보임';
     await page.click('#usBtn'); await page.waitForFunction(() => !document.querySelector('#usBtn').disabled && /종목 ·/.test(document.querySelector('#usStatus').textContent), null, { timeout: 120000 });
@@ -1405,6 +1405,17 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     if (r.rows) { const sym = await page.evaluate(() => document.querySelector('#usScan .ustbl [data-us-add]').dataset.usAdd); await page.click('#usScan .ustbl [data-us-add]');
       const inWl = await page.evaluate(s => (JSON.parse(localStorage.getItem('gni_watchGroups') || '[]') || []).some(g => (g.items || []).some(w => w.sym === s)) || /이미|추가했어요/.test(document.body.textContent), sym); if (!inWl) return '관심종목 추가 안 됨 ' + sym;
       await page.click('#usScan .ustbl [data-sg-sym]'); await page.waitForTimeout(600); const tf = await page.evaluate(() => __t.tfNow()); if (tf !== 'W') return '주봉 차트로 이동 안 됨 ' + tf; }
+    for (const T of ['D', 'M']) {
+      await page.evaluate(t => { const s = document.querySelector('section[data-sec="scan"]'); s.scrollIntoView(); document.querySelector('#scanTabs [data-g="us"]').click(); document.querySelector(`#usTf [data-tf="${t}"]`).click(); }, T);
+      const nm = T === 'D' ? '일봉' : '월봉'; const pre = await page.evaluate(() => ({ b: document.querySelector('#usBtn').textContent, rows: document.querySelectorAll('#usScan .ustbl tbody tr').length }));
+      if (!pre.b.includes(nm) || pre.rows) return nm + ' 탭 전환 이상 ' + JSON.stringify(pre);
+      await page.click('#usBtn'); await page.waitForFunction(() => !document.querySelector('#usBtn').disabled && /종목 ·/.test(document.querySelector('#usStatus').textContent), null, { timeout: 120000 });
+      const q = await page.evaluate(t => { const S = JSON.parse(localStorage.getItem('gni_usScan_' + t) || 'null') || {}; return { tf: S.tf, total: S.total, hits: (S.hits || []).length, rows: document.querySelectorAll('#usScan .ustbl tbody tr').length, ok: (S.hits || []).every(x => x.k === 'near' ? x.gap > .01 && x.gap <= .05 : x.ago <= 2), wk: JSON.parse(localStorage.getItem('gni_usScan') || 'null').tf, sg: [...document.querySelectorAll('#usScan [data-sg-sym]')].every(b => b.dataset.sgTf === t), sec: document.querySelector('#usScan .ussec b').textContent }; }, T);
+      if (q.tf !== T || q.total < 150 || q.rows !== q.hits || !q.ok || !q.sg || !q.sec.includes(nm) || q.wk !== 'W') return nm + ' 스캔 결과 이상 ' + JSON.stringify(q);
+      if (q.rows) { await page.click('#usScan .ustbl [data-sg-sym]'); await page.waitForTimeout(600); const t2 = await page.evaluate(() => __t.tfNow()); if (t2 !== T) return nm + ' 차트로 이동 안 됨 ' + t2; }
+    }
+    await page.evaluate(() => { const s = document.querySelector('section[data-sec="scan"]'); s.scrollIntoView(); document.querySelector('#scanTabs [data-g="us"]').click(); document.querySelector('#usTf [data-tf="W"]').click(); });
+    if (!(await page.evaluate(() => document.querySelector('#usBtn').textContent.includes('주봉') && document.querySelectorAll('#usScan .ustbl tbody tr').length === (JSON.parse(localStorage.getItem('gni_usScan')).hits || []).length))) return '주봉 탭 결과 복귀 안 됨';
     await page.evaluate(() => { document.querySelector('#scanTabs [data-g="wl"]').click(); scrollTo(0, 0); });
     return true;
   });
