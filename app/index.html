@@ -139,7 +139,6 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .ckeys .cop{color:var(--neon-yellow)} .ckeys .cfn{color:var(--muted)} .ckeys .ceq{background:var(--neon-buy);color:#03140a;border-color:var(--neon-buy);font-weight:700}
 .chist{display:grid;gap:2px;font-family:var(--f-mono);font-size:12px;max-height:120px;overflow:auto}
 .chist div{display:flex;justify-content:space-between;gap:8px;cursor:pointer;padding:2px 4px;border-radius:4px;color:var(--muted)} .chist div:hover{background:var(--brass-soft)} .chist b{color:var(--ink);font-weight:600}
-#tcSum{color:var(--neon-buy);font-weight:700}
 h2{font-size:13.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--neon-buy)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;display:grid;gap:10px;align-content:start}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -509,14 +508,6 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
           <div class="mtfrow" data-body="mtf"><div class="mtfbox" data-mtf="D"><div class="mtfhead"><b role="button" tabindex="0" title="메인 차트를 일봉으로">일봉</b><span class="mtfinfo"></span></div><div class="mtfcw"><canvas class="mtfcv"></canvas><div class="mtfv" hidden><span></span></div><svg class="mtfsvg" aria-hidden="true"></svg></div></div><div class="mtfbox" data-mtf="W"><div class="mtfhead"><b role="button" tabindex="0" title="메인 차트를 주봉으로">주봉</b><span class="mtfinfo"></span></div><div class="mtfcw"><canvas class="mtfcv"></canvas><div class="mtfv" hidden><span></span></div><svg class="mtfsvg" aria-hidden="true"></svg></div></div><div class="mtfbox" data-mtf="M"><div class="mtfhead"><b role="button" tabindex="0" title="메인 차트를 월봉으로">월봉</b><span class="mtfinfo"></span></div><div class="mtfcw"><canvas class="mtfcv"></canvas><div class="mtfv" hidden><span></span></div><svg class="mtfsvg" aria-hidden="true"></svg></div></div></div></div>
       </section>
       <div id="leftArea" class="areabox"></div>
-
-      <section class="panel" data-sec="tc">
-        <div class="row between"><h2>추세전환 터치·이탈 통계</h2><div class="row"><small id="tcSum"></small><button type="button" class="ghost collapse-btn" data-collapse="tc">간략히</button></div></div>
-        <div data-body="tc" style="display:grid;gap:8px">
-          <div class="tablewrap"><table id="tcTable" class="tctable"></table></div>
-          <div class="muted" id="tcNote"></div>
-        </div>
-      </section>
 
       <section class="panel" data-sec="st">
         <div class="row between"><h2>다중 시간대 전략 신호</h2><div class="row"><small class="muted" id="stratBasis"></small><button type="button" class="ghost collapse-btn" data-collapse="st">간략히</button></div></div>
@@ -2282,33 +2273,6 @@ function pillLabel(A){const v=A.verdict;
   if(/→ 손절/.test(v))return '손절';if(/→ 절반 축소/.test(v))return '축소';if(/→ (절반|30%) 익절/.test(v))return '익절';if(/→ (분할 매도|기본 비중까지 매도)/.test(v))return '매도';
   if(A.strong&&A.tone==='buy')return '강력매수';if(A.tone==='buy')return '매수';if(A.tone==='ok')return '보유';
   if(A.tone==='warn'||/대기|보류/.test(v))return '대기';if(A.tone==='sell')return '위험';return '관망'}
-// 추세전환 상방·하방 터치·이탈을 연도별·봉 단위별로 세기 (각 봉마다 그 시점까지의 데이터로 띠 계산, 연속 구간은 한 번)
-function touchCounts(A){if(A._tc)return A._tc;
-  // 차트에 그려진 추세전환 띠(trendCalc · 표시 구간 일 250·주 156·월 120봉)와 선차트(종가)를 그대로 비교 — 초록 구간과 같은 기준
-  // 횟수가 0인 해도 빠지지 않게: 봉 단위별 표시 구간(cov)의 모든 해를 표에 넣고, 구간 밖은 '—'
-  const res={},cov={};
-  for(const tf2 of ['D','W','M']){const I=A[tf2],b=I.b,c=I.c,cnt={},off=b.length-Math.min(NVIEW[tf2],b.length),tr=trendCalc(I,off);let upEp=null,dnEp=null;
-    if(tr&&b.length)cov[tf2]={from:+b[off].d.slice(0,4),to:+b[b.length-1].d.slice(0,4),partial:b[off].d.slice(5,7)!=='01'};
-    const close=(ep,key)=>{if(!ep)return;const y=ep.y;cnt[y]=cnt[y]||{ut:[0,0],ub:[0,0],dt:[0,0],db:[0,0]};const k=key+(ep.brk?'b':'t');cnt[y][k][0]++;cnt[y][k][1]+=ep.n};
-    if(tr)for(let j=off;j<b.length;j++){const u=tr.up[j],d=tr.dn[j];if(u==null)continue;
-      const y=b[j].d.slice(0,4),uS=c[j]>u?2:c[j]>=u*.99?1:0,dS=c[j]<d?2:c[j]<=d*1.01?1:0;
-      if(uS){if(!upEp)upEp={y,n:0,brk:false};upEp.n++;if(uS===2)upEp.brk=true}else{close(upEp,'u');upEp=null}
-      if(dS){if(!dnEp)dnEp={y,n:0,brk:false};dnEp.n++;if(dS===2)dnEp.brk=true}else{close(dnEp,'d');dnEp=null}}
-    close(upEp,'u');close(dnEp,'d');res[tf2]=cnt}
-  const cs=Object.values(cov),years=[];if(cs.length){const lo=Math.min(...cs.map(v=>v.from)),hi=Math.max(...cs.map(v=>v.to));for(let y=hi;y>=lo;y--)years.push(String(y))}
-  return A._tc={res,cov,years}}
-function renderTouchCounts(){const A=curA;if(!A||!A.ok){$('#tcTable').innerHTML='';$('#tcSum').textContent='';return}
-  const{res,years,cov}=touchCounts(A),cell=(v,cl)=>v&&v[0]?`<span class="${cl}">${v[0]}</span> <small>(${v[1]}봉)</small>`:'<span class="z">0</span>',L={D:'일봉',W:'주봉',M:'월봉'};
-  const inC=(t,y)=>cov[t]&&+y>=cov[t].from&&+y<=cov[t].to,na='<span class="z" title="이 봉 단위의 표시 구간 밖">—</span>',part=(t,y)=>cov[t]&&cov[t].partial&&+y===cov[t].from;
-  const head=`<thead><tr><th rowspan="2">연도</th>${['D','W','M'].map(t=>`<th colspan="4" class="tcg">${L[t]}</th>`).join('')}</tr><tr>${['D','W','M'].map(()=>'<th class="tcg">상방 터치</th><th>상방 이탈</th><th>하방 터치</th><th>하방 이탈</th>').join('')}</tr></thead>`;
-  const body=years.map(y=>`<tr><td class="num">${y}</td>${['D','W','M'].map(t=>{if(!inC(t,y))return `<td class="tcg">${na}</td><td>${na}</td><td>${na}</td><td>${na}</td>`;const r=(res[t]||{})[y]||{},pt=part(t,y)?' title="이 해는 표시 구간에 일부 기간만 포함"':'';return `<td class="tcg"${pt}>${cell(r.ut,'u')}</td><td${pt}>${cell(r.ub,'u')}</td><td${pt}>${cell(r.dt,'d')}</td><td${pt}>${cell(r.db,'d')}</td>`}).join('')}</tr>`).join('');
-  $('#tcTable').innerHTML=head+`<tbody>${body||'<tr><td colspan="13" class="muted">이력이 부족합니다.</td></tr>'}</tbody>`;
-  const y0=years[0],sum=k=>['D','W','M'].reduce((a,t)=>a+(((res[t]||{})[y0]||{})[k]||[0])[0],0);
-  $('#tcSum').textContent=y0?`${y0}년 상방 ${sum('ut')+sum('ub')}회 · 하방 ${sum('dt')+sum('db')}회`:'';
-  $('#tcNote').innerHTML=`<ol class="pnote">
-<li><b>n (k봉)</b> = n번 발생, 모두 합쳐 k개 봉 동안 (붙어 있는 봉은 1번으로 셈)</li>
-<li><b>0</b> = 세어 봤지만 없음 · <b>—</b> = 그 해는 선이 없어 세지 않음 (일봉 최근 1년 · 주봉 3년 · 월봉 10년만 계산)</li>
-</ol>${cache[cur.sym]&&!cache[cur.sym].live?'<small class="muted">지금은 예시 데이터</small>':''}`}
 // 신호 체크리스트: 그룹별(매수 신호 · 진입 필터 · 매도·축소 · 손절) 한 줄씩, 충족한 줄만 색으로 강조 · 근거는 '자세히'로 접기
 const CK_OPEN=new Set(),CK_COL=store.get('ckCol',{});
 const CK_G=[['buy','매수 신호','충족하면 매수 비중 ↑'],['filter','진입 필터','모두 통과해야 신규 매수'],['sell','매도·축소 신호','충족하면 비중 ↓'],['risk','손절','충족하면 전량 정리·재진입 대기']];
@@ -2408,7 +2372,7 @@ function renderStrategy(){
   $('#stageTxt').textContent=`권장 비중 ${A.rec}%${todayBuy?' · 오늘 매수':''}${A.stage?` · 이번 바닥 사이클 ${A.stage}차까지 진입`:''}`;
   renderChecklist(A);
   $('#stratBasis').textContent=`확정 봉 기준 · 월 ${A.M.b.at(-1).d.slice(0,7)} · 주 ${A.W.b.at(-1).d} · 일 ${A.D.b.at(-1).d}`;
-  renderBacktest();renderTouchCounts();renderFcBacktest();renderBandBT();
+  renderBacktest();renderFcBacktest();renderBandBT();
 }
 let btPeriod=store.get('btPeriod',0);
 function btFor(A,yrsBack,fresh){
@@ -2772,16 +2736,16 @@ $('#btnDiag').addEventListener('click',async()=>{
 // 영역 순서: left(차트 아래) → side(오른쪽 사이드) → main(아래쪽)
 const AREAS=['left','side','main'];
 const AREA_EL={left:()=>$('#leftArea'),side:()=>document.querySelector('aside.side'),main:()=>$('#mainArea')};
-const AREA_DEF={left:['tc','st','bk'],side:['pos','scan'],main:['pf','tg']};
+const AREA_DEF={left:['st','bk'],side:['pos','scan'],main:['pf','tg']};
 let layout=(()=>{const all=Object.values(AREA_DEF).flat();let L=store.get('secLayout',null);
   if(!L){L={left:store.get('secOrderLeft',AREA_DEF.left),side:store.get('secOrderSide',AREA_DEF.side),main:store.get('secOrder',AREA_DEF.main)}} // 이전 순서 이어받기
   const LV=store.get('secLayoutV',1);
   if(LV<3){const G={bk:['bt','fb','bb'],scan:['sc','wl'],pos:['tgt','sim']},used=new Set();for(const a2 of AREAS)L[a2]=(L[a2]||[]).flatMap(k=>{const g=Object.keys(G).find(x=>G[x].includes(k));if(!g)return[k];if(used.has(g))return[];used.add(g);return[g]});} /* 2026-11-14 정리: 묶은 패널은 첫 패널 자리에 (한 번만) · 연결 진단은 2026-11-14 삭제 */
   const seen=new Set();for(const a2 of AREAS){L[a2]=(L[a2]||[]).filter(k=>all.includes(k)&&!seen.has(k)&&seen.add(k))}
-  for(const a2 of AREAS)for(const k of AREA_DEF[a2])if(!seen.has(k)){const st2=L[a2].indexOf('st');if(k==='tc'&&st2>=0)L[a2].splice(st2,0,k);else if(k==='tc'){const a3=AREAS.find(x=>L[x].includes('st'));if(a3){L[a3].splice(L[a3].indexOf('st'),0,k)}else L[a2].push(k)}else L[a2].push(k);seen.add(k)}
+  for(const a2 of AREAS)for(const k of AREA_DEF[a2])if(!seen.has(k)){L[a2].push(k);seen.add(k)}
   if(LV<2){for(const k of ['scan','nw']){for(const a2 of AREAS){const i=L[a2].indexOf(k);if(i>=0)L[a2].splice(i,1)}L.side.push(k)}store.set('secLayoutV',3);store.set('secLayout',L)}
   if(LV===2){store.set('secLayoutV',3);store.set('secLayout',L)} // 2026-11-12: 좁아도 되는 패널을 오른쪽 칸으로 (한 번만)
-  return L})(); // 새 '터치·이탈 통계'는 전략 신호 바로 위에
+  return L})(); /* 추세전환 터치·이탈 통계 패널은 2026-12-07 삭제 */
 // 기둥 배치: 폭에 따라 1~4열, 순서대로 가장 짧은 기둥에 넣음 (좌우 끝 맞춤)
 let boardN=0,boardW=0,boardBusy=0;
 function boardCols(){const w=$('#board').clientWidth||innerWidth;return w>=2300?4:w>=1650?3:w>=980?2:1}
@@ -2825,7 +2789,7 @@ function applyCollapse(k){const c=!!COL[k];document.querySelectorAll(`[data-colt
   if(k==='bt'){$('#btSummary').hidden=!c;$('#btTabs').hidden=c;if(!c&&cur)renderBacktest()}}
 document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-coltitle],.cklab');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
 document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,label')&&!e.target.closest('[data-collapse]'))return;const b=e.target.closest('[data-collapse],[data-coltitle]');if(!b)return;const k=b.dataset.collapse||b.dataset.coltitle;if(b.dataset.coltitle==='mtf')setTimeout(()=>renderMtf(true),0);COL[k]=!COL[k];store.set('collapse',COL);applyCollapse(k)});
-['bt','tg','sim','pf','sc','wl','tgt','tc','calc','fb','bb','mk','ar','bk','scan','pos','fl','mtf','st'].forEach(applyCollapse);
+['bt','tg','sim','pf','sc','wl','tgt','calc','fb','bb','mk','ar','bk','scan','pos','fl','mtf','st'].forEach(applyCollapse);
 // 간이 계산기 (eval 없이 직접 계산 · 곱셈·나눗셈 먼저)
 (()=>{let exp=[],num='',done=false,hist=store.get('calcHist',[]),unit='KRW';
   const OPS={'+':'+','-':'−','*':'×','/':'÷'},fmt=v=>{if(!isFinite(v))return '오류';const r=Number(v.toPrecision(12));return Math.abs(r)>=1e15||(r!==0&&Math.abs(r)<1e-9)?r.toExponential(6):r.toLocaleString('ko-KR',{maximumFractionDigits:10})};
