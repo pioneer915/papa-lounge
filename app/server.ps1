@@ -405,6 +405,8 @@ $relay = {
     $req.Headers.Add('Accept-Language', 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7')
     $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate
     $req.Timeout = 12000; $req.ReadWriteTimeout = 12000
+    # FRED graph CSV can take 20s+ to build; give it more time (2026-12-07)
+    if ($uri.Host -eq 'fred.stlouisfed.org') { $req.Timeout = 60000; $req.ReadWriteTimeout = 60000 }
     switch -Wildcard ($uri.Host) {
       '*naver.com'                { $req.Referer = 'https://finance.naver.com/' }
       'api.nasdaq.com'            { $req.Referer = 'https://www.nasdaq.com/'; $req.Headers.Add('Origin', 'https://www.nasdaq.com') }
