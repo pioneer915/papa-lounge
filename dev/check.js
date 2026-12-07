@@ -1527,6 +1527,9 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.click('#lqBody [data-lq-sens]'); await page.waitForFunction(() => document.querySelectorAll('#lqSens .lqst tbody tr').length >= 16, null, { timeout: 15000 }).catch(() => {});
     const se = await page.evaluate(() => { const tr = [...document.querySelectorAll('#lqSens .lqst tbody tr')]; const r = tr.map(t => parseFloat(t.children[2].textContent)); return { n: tr.length, sorted: r.every((v, i) => !i || isNaN(v) || isNaN(r[i - 1]) || v <= r[i - 1] + 1e-9), inr: r.every(v => isNaN(v) || (v >= -1 && v <= 1)), short: /IBIT[\s\S]*짧음/.test(tr.find(t => /IBIT/.test(t.textContent))?.textContent || ''), demo: /예시 데이터/.test(document.querySelector('#lqSensSt').textContent), up: tr.filter(t => /%/.test(t.children[3].textContent)).length }; });
     if (se.n !== 16 || !se.sorted || !se.inr || !se.short || !se.demo || se.up < 10) return '유동성 민감도 순위 이상 ' + JSON.stringify(se);
+    await page.click('#lqSens [data-lq-sh]'); const hd = await page.evaluate(() => ({ rows: document.querySelectorAll('#lqSens .lqst tbody tr').length, car: document.querySelector('#lqSens h3').textContent, saved: localStorage.getItem('gni_lqSensHide') }));
+    await page.click('#lqSens [data-lq-sh]'); const sh = await page.evaluate(() => document.querySelectorAll('#lqSens .lqst tbody tr').length);
+    if (hd.rows || !/▸/.test(hd.car) || hd.saved !== '1' || sh !== 16) return '민감도 순위 숨기기 이상 ' + JSON.stringify({ hd, sh });
     const opt = await page.evaluate(() => JSON.parse(localStorage.getItem('gni_lqOpt')));
     await page.evaluate(() => localStorage.removeItem('gni_lqOpt')); await page.click('#lqSens [data-sg-sym]'); await page.waitForTimeout(300);
     if (await page.evaluate(() => !document.querySelector('#lqPanel').hidden)) { await page.click('#lqClose'); return '순위 종목 눌러도 창이 안 닫힘'; }
