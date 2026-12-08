@@ -7,7 +7,7 @@ param([int]$Port = 48765, [switch]$Report, [switch]$Auto, [string]$Mkt = 'US')
 # v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
 if ($Auto) { $Report = $true; $Port = 48776; if ($Mkt -eq 'KR') { $Port = 48777 } } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '18'
+$VERSION = '19'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -441,8 +441,9 @@ $relay = {
     $req.Headers.Add('Accept-Language', 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7')
     $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate
     $req.Timeout = 12000; $req.ReadWriteTimeout = 12000
-    # FRED graph CSV can take 20s+ to build; give it more time (2026-12-07)
-    if ($uri.Host -eq 'fred.stlouisfed.org') { $req.Timeout = 60000; $req.ReadWriteTimeout = 60000 }
+    # FRED graph CSV (2026-12-08): plain app name instead of a browser name, 30s, then Windows curl.exe as a second try
+    $isFred = ($uri.Host -eq 'fred.stlouisfed.org'); $fredUA = 'GNI-PAPA-Lounge/1.0 (personal app)'
+    if ($isFred) { $req.UserAgent = $fredUA; $req.Accept = 'text/csv, text/plain, */*'; $req.Timeout = 30000; $req.ReadWriteTimeout = 30000 }
     switch -Wildcard ($uri.Host) {
       '*naver.com'                { $req.Referer = 'https://finance.naver.com/' }
       'api.nasdaq.com'            { $req.Referer = 'https://www.nasdaq.com/'; $req.Headers.Add('Origin', 'https://www.nasdaq.com') }
@@ -458,6 +459,34 @@ $relay = {
       $req.Method = 'POST'; $req.ContentType = 'application/json'
       $bb = [Text.Encoding]::UTF8.GetBytes($bd); $req.ContentLength = $bb.Length
       $rs = $req.GetRequestStream(); $rs.Write($bb, 0, $bb.Length); $rs.Close()
+    }
+    if ($isFred) {
+      function Fred-IsCsv([byte[]]$b) { if (-not $b -or $b.Length -lt 20) { return $false }; $h = [Text.Encoding]::ASCII.GetString($b, 0, [Math]::Min(60, $b.Length)); return ($h -match '(observation_date|DATE),') }
+      $why = ''; $body = $null
+      try {
+        $r1 = $req.GetResponse()
+        try { $m1 = New-Object System.IO.MemoryStream; $r1.GetResponseStream().CopyTo($m1); $b1 = $m1.ToArray() } finally { $r1.Close() }
+        if (Fred-IsCsv $b1) { $body = $b1 } else { $why = 'not csv' }
+      } catch {
+        $ex = $_.Exception
+        while ($ex -and -not ($ex -is [Net.WebException])) { $ex = $ex.InnerException }
+        if ($ex -and $ex.Response) { $why = 'HTTP ' + [int]$ex.Response.StatusCode; try { $ex.Response.Close() } catch {} }
+        elseif ($ex) { $why = [string]$ex.Status } else { $why = $_.Exception.Message }
+      }
+      if (-not $body) {
+        Log "fred direct failed: $why"
+        $cx = Join-Path $env:SystemRoot 'System32\curl.exe'
+        if (Test-Path $cx) {
+          $tmp = [IO.Path]::GetTempFileName()
+          try {
+            & $cx -s -L --max-time 60 -A $fredUA -o $tmp $uri.AbsoluteUri 2>$null | Out-Null
+            $ec = $LASTEXITCODE; $b2 = [IO.File]::ReadAllBytes($tmp)
+            if (Fred-IsCsv $b2) { $body = $b2 } else { $why = "$why / curl $ec" }
+          } catch { $why = "$why / curl error" } finally { Remove-Item $tmp -ErrorAction SilentlyContinue }
+        } else { $why = "$why / no curl" }
+      }
+      if ($body) { Send $ctx 200 $body 'text/csv; charset=utf-8'; return }
+      Log "fred failed: $why"; SendText $ctx 502 ("FRED " + $why); return
     }
     $resp = $null
     try { $resp = $req.GetResponse() }
