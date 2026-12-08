@@ -36,7 +36,8 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .cwin .ckeys{gap:calc(6px * var(--cs,1))} .cwin .cwin-head button{font-size:calc(12px * var(--cs,1))} .cwin .ckeys button{padding:calc(9px * var(--cs,1)) 0;font-size:calc(15px * var(--cs,1))} .cwin .ckeys .cfx{font-size:calc(13.5px * var(--cs,1))}
 .cresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 45%,var(--neon-buy) 45% 52%,transparent 52% 64%,var(--neon-buy) 64% 71%,transparent 71% 83%,var(--neon-buy) 83% 90%,transparent 90%);opacity:.75} .cresize:hover{opacity:1}
 .calc-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--neon-buy);border:1.5px solid var(--neon-buy);background:var(--panel)}
-.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab.hot-fab{bottom:calc(256px + env(safe-area-inset-bottom,0px))} .calc-fab.lq-fab{bottom:calc(352px + env(safe-area-inset-bottom,0px))} .lqb.w0{color:var(--neon-buy)} .lqb.w1{color:var(--neon-yellow)} .lqb.w2{color:var(--neon-red)}
+.calc-fab.pat-fab{bottom:calc(64px + env(safe-area-inset-bottom,0px))} .calc-fab.gu-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))} .calc-fab.rk-fab{bottom:calc(208px + env(safe-area-inset-bottom,0px))} .calc-fab.hot-fab{bottom:calc(256px + env(safe-area-inset-bottom,0px))} .calc-fab.lq-fab{bottom:calc(352px + env(safe-area-inset-bottom,0px))} .calc-fab.kp-fab{bottom:calc(400px + env(safe-area-inset-bottom,0px))}
+.kptop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center} .kptop select{max-width:240px} .kpinfo{font-size:12px;margin:6px 0} .kpt{font-size:14px;margin:8px 0 6px} .kpmx{display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr));gap:4px;font-size:13px} .kphd{text-align:center;color:var(--muted);font-size:12px} .kprl{align-self:center;color:var(--muted)} .kpcell{border:1px solid currentColor;border-radius:6px;padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums} .kpcell b{display:block;font-size:15px} .kpcell small{font-size:11px;color:var(--muted)} .kpcell.kpx{color:var(--muted);border-color:var(--line)} .kph{color:var(--neon-buy)} .kpm{color:var(--neon-yellow)} .kpl{color:var(--neon-red)} .kplg{font-size:12px;margin:8px 0} .kpfig{margin-top:10px} .kpfig h3{font-size:13px;margin:0 0 4px} .kpfig svg{width:100%;max-width:520px;height:auto;display:block} .sgkp{font-size:10.5px;margin-left:4px;font-weight:600} .lqb.w0{color:var(--neon-buy)} .lqb.w1{color:var(--neon-yellow)} .lqb.w2{color:var(--neon-red)}
 .lqtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 6px} .lqnow{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums} .lqw{font-weight:800;padding:1px 8px;border-radius:6px;border:1px solid currentColor} .lqw.w0{color:var(--neon-buy)} .lqw.w1{color:var(--neon-yellow)} .lqw.w2{color:var(--neon-red)} .lqtop small{color:var(--muted)}
 .lqctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0} .lqctl .tabs{margin:0} .lqtg{font-size:12.5px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--muted);cursor:pointer} .lqtg[aria-pressed=true]{color:var(--ink);border-color:var(--neon-yellow)} .lqtg.g[aria-pressed=true]{border-color:var(--neon-red)} .lqchk{font-size:12.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer} .lqchk i{display:inline-block;width:14px;height:3px;border-radius:2px}
 #lqInfo{font-size:12.5px;color:var(--muted);min-height:20px} #lqInfo b{color:var(--ink)} .lqfig{position:relative;height:clamp(280px,46vh,470px);border:1px solid var(--line);border-radius:8px} .lqfig>svg{position:absolute;inset:0;width:100%;height:100%} .lqfig text{font-size:11.5px;fill:var(--muted)}
@@ -791,6 +792,12 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <div class="cresize" id="rkRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
 </section>
 <button type="button" class="calc-fab lq-fab" id="lqFab" title="미국 유동성 (배경 날씨 · 참고용) 창 열기/닫기" aria-label="유동성">💧 유동성</button>
+<button type="button" class="calc-fab kp-fab" id="kpFab" title="신호 유지율 (그때 뜬 신호가 나중에도 남는 비율 · 참고용) 창 열기/닫기" aria-label="신호 유지율">🔁 유지율</button>
+<section class="panel pwin" id="kpPanel" tabindex="-1" role="dialog" aria-label="신호 유지율" hidden>
+  <div class="row between cwin-head" id="kpHead" title="여기를 끌어서 옮기세요"><h2>⠿ 🔁 신호 유지율 <small class="muted">참고용</small></h2><button type="button" class="ghost collapse-btn" id="kpClose" title="닫기" aria-label="신호 유지율 창 닫기">✕</button></div>
+  <div class="pbody" id="kpBody"></div>
+  <div class="cresize" id="kpRz" title="끌어서 크기 조절 · 두 번 누르면 원래 크기" aria-hidden="true"></div>
+</section>
 <section class="panel pwin" id="lqPanel" tabindex="-1" role="dialog" aria-label="유동성" hidden>
   <div class="row between cwin-head" id="lqHead" title="여기를 끌어서 옮기세요"><h2>⠿ 미국 유동성 <small class="muted">배경 날씨 · 참고용</small></h2><button type="button" class="ghost collapse-btn" id="lqClose" title="닫기" aria-label="유동성 창 닫기">✕</button></div>
   <div class="pbody" id="lqBody"></div>
@@ -2670,13 +2677,13 @@ function pfSigRender(p,res,H,mN,box){box=box||$('#pfSig');const narrow=(box.clie
     if(v[1].startsWith('매수')&&buy.every(x=>x.k==='fall'))v.splice(0,2,'sgf',x0sell(sell)?'하락 이탈 중심 · 반등 확인 대기':'하락 이탈만 · 반등 확인 대기');
     return{r,L,buy,sell,now0,v,lad:!r.err&&r.st?sigLadder(r):null}}).sort((a,b)=>((b.lad&&b.lad.all)-(a.lad&&a.lad.all))||((b.lad?b.lad.depth:-1)-(a.lad?a.lad.depth:-1))||(b.now0-a.now0)||(b.L.length-a.L.length));
   const cnt=k=>rows.reduce((a,x)=>a+x.L.filter(y=>y.k===k).length,0),hit=rows.filter(x=>x.L.length).length;
-  const chip=x=>{const N=SIG_NM[x.k];return`<button type="button" class="sgchip ${N[1]}${x.ago?'':' now'}" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" data-sg-mul="${x.mul||1}" title="${esc(x.nm)} · ${esc(x.tf==='N'?x.mul+'분봉':tfName(x.tf,x.mul||1))} · ${N[0]} · ${x.ago?x.ago+'봉 전':'지금'} (${esc(String(x.d))}) · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} → ${esc(N[2])}">${short(x.tf,x.mul||1)} ${N[0].replace(' 이탈','이탈')}</button>`}; /* 이름표 = 봉·신호 이름만 · 지금 발생은 깜빡임만 · 'N봉 전' 글자 없음 (2026-12-03 대표님 요청, 몇 봉 전인지는 마우스 올리면) */
+  const chip=x=>{const N=SIG_NM[x.k],kq=kpGet(x.sym,x.tf==='N'?'N'+x.mul:(x.mul||1)>1?'':x.tf,x.k,3);return`<button type="button" class="sgchip ${N[1]}${x.ago?'':' now'}" data-sg-sym="${esc(x.sym)}" data-sg-tf="${x.tf}" data-sg-mul="${x.mul||1}" title="${esc(x.nm)} · ${esc(x.tf==='N'?x.mul+'분봉':tfName(x.tf,x.mul||1))} · ${N[0]} · ${x.ago?x.ago+'봉 전':'지금'} (${esc(String(x.d))}) · 종가 ${fmtPx(x.c,x.market)} · ${x.k==='ret'?'상방':'하방'} ${fmtPx(x.band,x.market)} → ${esc(N[2])}${kq?` · 유지율 ${kq.p}% (3봉 뒤 · ${kq.avg?'관심종목 평균':'이 종목'} ${kq.n}번)`:''}">${short(x.tf,x.mul||1)} ${N[0].replace(' 이탈','이탈')}${kq?`<small class="sgkp ${kpCol(kq.p)}">${kq.p}%</small>`:''}</button>`}; /* 이름표 = 봉·신호 이름만 · 지금 발생은 깜빡임만 · 'N봉 전' 글자 없음 (2026-12-03 대표님 요청, 몇 봉 전인지는 마우스 올리면) */
   /* 종목명 바로 아래 🪜 단계 확인 한 줄 → 누르면 분·일·주·월·연봉 자세히 (2026-12-04 대표님 요청) */
   const LADK={N:['N240','N30'],D:['D'],W:['W'],M:['M'],Y:['Y']};
   const stTxt=(k,o)=>{const q=Math.max(0,Math.min(1,o.pos));return`${k[0]==='N'?k.slice(1)+'분 ':''}곡선 ${o.up?'상승':'하락'} · 띠 ${o.pos<0?'아래 이탈':o.pos>1?'위 초과':q<=.5?'아래쪽':'위쪽'} ${Math.round(q*100)}%${o.ev?' · '+SIG_NM[o.ev.k][0]+(o.ev.ago?' '+o.ev.ago+'봉 전':' 지금'):o.nr?' · '+(o.nr==='dn'?'눌림':'되돌림')+' 근접':''}`};
   const item=x=>{const r=x.r;if(r.err)return`<div class="sgitem sgerr"><div class="sgih"><b>${esc(r.nm)}</b><span class="muted">점검 못 함 · ${esc(r.err)}</span></div></div>`;const L=x.lad;
-    const lad=L?`<button type="button" class="sgladbtn ${L.side}" data-sg-tog aria-expanded="false" title="누르면 분·일·주·월·연봉 자세히"><span class="sgcar">▸</span><b class="sglt">단계 확인</b><small class="sgside ${L.side}">${L.side==='buy'?'매수 쪽':'매도 쪽'}</small><span class="sgls">${L.steps.slice(0,L.cur+1).map((q,i)=>`<span class="sgst${i===L.cur?' cur':''}" title="${q.nm}봉 ${q.role}"><span class="sgsn">${q.nm}</span> <span class="${ladCol(q.lb)}">${esc(q.lb)}</span></span>`).join('<i>→</i>')}</span><i class="sgsl">/</i><span class="sgv sgcm ${L.cls}${L.all?' cur':''}">${esc(L.verdict)}</span></button>`:'';
-    const det=`<div class="sgdet" hidden><div class="sgdgrid">${COLS.map(([t,lb])=>{const c=x.L.filter(y=>y.tf===t),sts=LADK[t].filter(k=>r.st&&r.st[k]).map(k=>`<small class="sgstt">${esc(stTxt(k,r.st[k]))}</small>`).join('');return`<div class="sgdc"><span class="sgfl">${lb}</span>${sts}<div class="sgdcc">${c.length?c.map(chip).join(''):'<span class="sgdash">신호 없음</span>'}</div></div>`}).join('')}</div>${L?`<div class="sgdlad"><b>단계별</b> ${L.steps.map((q,i)=>`<span class="sgst${i>L.cur?' off':''}">${q.nm}봉 ${q.role} <span class="${ladCol(q.lb)}">${esc(q.lb)}</span></span>`).join('<i>→</i>')}</div>`:''}<div class="muted">참고 · 최근 3봉 신호 개수(모든 봉 합): 매수 쪽 ${x.buy.length} · 매도 쪽 ${x.sell.length} — 판단은 위 단계 확인을 따르세요 · 이름표 누르면 그 봉 차트</div></div>`;
+    const lad=L?`<button type="button" class="sgladbtn ${L.side}" data-sg-tog aria-expanded="false" title="누르면 분·일·주·월·연봉 자세히"><span class="sgcar">▸</span><b class="sglt">단계 확인</b><small class="sgside ${L.side}">${L.side==='buy'?'매수 쪽':'매도 쪽'}</small><span class="sgls">${L.steps.slice(0,L.cur+1).map((q,i)=>`<span class="sgst${i===L.cur?' cur':''}" title="${q.nm}봉 ${q.role}"><span class="sgsn">${q.nm}</span> <span class="${ladCol(q.lb)}">${esc(q.lb)}</span>${kpTag(r.sym,q.key,r.st&&r.st[q.key])}</span>`).join('<i>→</i>')}</span><i class="sgsl">/</i><span class="sgv sgcm ${L.cls}${L.all?' cur':''}">${esc(L.verdict)}</span></button>`:'';
+    const det=`<div class="sgdet" hidden><div class="sgdgrid">${COLS.map(([t,lb])=>{const c=x.L.filter(y=>y.tf===t),sts=LADK[t].filter(k=>r.st&&r.st[k]).map(k=>`<small class="sgstt">${esc(stTxt(k,r.st[k]))}</small>`).join('');return`<div class="sgdc"><span class="sgfl">${lb}</span>${sts}<div class="sgdcc">${c.length?c.map(chip).join(''):'<span class="sgdash">신호 없음</span>'}</div></div>`}).join('')}</div>${L?`<div class="sgdlad"><b>단계별</b> ${L.steps.map((q,i)=>`<span class="sgst${i>L.cur?' off':''}">${q.nm}봉 ${q.role} <span class="${ladCol(q.lb)}">${esc(q.lb)}</span>${kpTag(r.sym,q.key,r.st&&r.st[q.key])}</span>`).join('<i>→</i>')}</div>`:''}<div class="muted">참고 · 최근 3봉 신호 개수(모든 봉 합): 매수 쪽 ${x.buy.length} · 매도 쪽 ${x.sell.length} — 판단은 위 단계 확인을 따르세요 · 이름표 누르면 그 봉 차트</div></div>`;
     return`<div class="sgitem${x.L.length?'':' sgnone'}"><div class="sgih"><button type="button" class="sgnm" data-sg-sym="${esc(r.sym)}" data-sg-tf="D" data-sg-mul="1" title="${esc(r.nm)} 일봉 차트로"><b>${esc(r.nm)}</b></button>${L?'':`<span class="sgv ${x.v[0]}">${x.v[1]}</span>`}</div>${lad}${det}</div>`}; /* 종목명 옆 '매수/매도 쪽 우세'는 단계 확인과 반대로 보여 헷갈려 삭제 (2026-12-04 대표님 요청) — 판단은 단계 확인 하나 */
   box.innerHTML=`<div class="pfsh"><b>📡 ${esc(p.name)} 신호 점검</b>${document.documentElement.classList.contains('noblink')?`<span class="sgblk">깜빡임이 꺼져 있어요 → 차트 위 '깜빡임 꺼짐' 버튼을 누르면 켜져요</span>`:''}</div>
     <div class="sgsum"><span><b>${hit}</b>/${H.length}종목 신호</span><span class="sgp">● 눌림 ${cnt('pull')}</span><span class="sgf">● 하락 이탈 ${cnt('fall')}</span><span class="sgr">● 되돌림 ${cnt('ret')}</span></div>
@@ -3646,7 +3653,7 @@ function renderRisk(){const P=$('#rkPanel');if(!P||P.hidden)return;const B=$('#r
     <ol class="pnote"><li><b>종합</b> = 위험 3개 이상 → 경계 · 위험 1개 이상 또는 주의 3개 이상 → 주의</li><li>카드 그래프 = 최근 1년 · 배경 색 = 정상(그린)·주의(노랑)·위험(빨강) 구간 · 끝 점 = 지금 · 카드에 마우스 = 설명</li><li><b>적중</b> = 과거 10년 위험이 켜진 날 뒤 3개월 안에 S&P500 −10% 이상 하락한 비율 (평소와 비교)</li><li>하나만 켜지면 틀리는 경우가 많음 · 여러 개가 함께 켜질 때 의미 큼 · 과거 확률은 참고용 (미래 보장 아님)</li></ol>
     <p class="muted gusrc">출처: Yahoo Finance 일봉 (하루 1번 받아 보관 · 1시간마다 확인) · 마지막 계산 ${esc(d.ts||'')}</p>`}
 /* 떠 있는 버튼 끌어서 옮기기 (2026-11-19 대표님 요청): 6px 넘게 끌면 이동 · 위치 저장 · 끈 뒤엔 클릭으로 안 열림 */
-const FABP=store.get('fabPos',{}),FAB_IDS=['calcFab','btnCap','patFab','guFab','rkFab','hotFab','kwFab','lqFab'];
+const FABP=store.get('fabPos',{}),FAB_IDS=['calcFab','btnCap','patFab','guFab','rkFab','hotFab','kwFab','lqFab','kpFab'];
 function fabPlace(el){const p=FABP[el.id];if(!p){el.style.left='';el.style.top='';el.style.bottom='';return}const r=el.getBoundingClientRect(),x=Math.max(4,Math.min(innerWidth-r.width-4,p.x)),y=Math.max(4,Math.min(innerHeight-r.height-4,p.y));el.style.left=x+'px';el.style.top=y+'px';el.style.bottom='auto'}
 function fabDrag(el){if(!el)return;let d=null,moved=false;fabPlace(el);
   el.addEventListener('click',e=>{if(el.dataset.dragged){delete el.dataset.dragged;e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -3776,6 +3783,74 @@ function lqDraw(C){const fig=$('#lqFig'),sv=$('#lqSv');if(!fig||!sv)return;const
   Z.addEventListener('dblclick',()=>{W.w=900;W.h=700;clamp();store.set('lqWin',W)});
   P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});addEventListener('resize',()=>{if(!P.hidden)clamp()});
   lqBadge();setOpen(!!W.open);setTimeout(()=>{if(!lqData)loadLiq()},9000);setInterval(()=>{if(!lqBusy)loadLiq()},6*3600e3)})();
+/* ---------- 🔁 신호 유지율 (2026-12-08 대표님 결정) ----------
+   그 봉이 맨 끝일 때 차트 띠(차트와 같은 기간 NVIEW)로 뜬 신호가 3·10봉 뒤 다시 그린 띠(그날까지 자료)에서도 같은 봉에 남아 있는 비율
+   봉 = 월·주·일·240분·30분 · 신호 = 눌림·하락 이탈·되돌림·근접(눌림·되돌림 근접, 닿음으로 바뀌어도 유지) · 기간 = 최근 5년(월봉·분봉은 받을 수 있는 전체) · 관심종목 전체
+   떠 있는 창 + 🪜 단계 확인·📡 신호 점검에 작게 '유지 NN%'(3봉 뒤 · 5번 미만이면 관심종목 평균) · 참고용 — 매매 규칙·자동매매·권장 비중 반영 없음 */
+const KP_TF=[['M','월봉'],['W','주봉'],['D','일봉'],['N240','240분'],['N30','30분']],KP_SG=[['pull','눌림'],['fall','하락 이탈'],['ret','되돌림'],['near','근접']],KP_LAG=[3,10];
+let kpData=store.get('sigKeep',null),kpBusy=false,kpSel=store.get('kpSel','avg'),kpLag=KP_LAG.includes(store.get('kpLag',3))?store.get('kpLag',3):3;
+function kpWin(cl,e,N){const s=e-N+1,xs=[],ys=[];for(let k=0;k<N;k++){xs.push(k/(N-1)*2-1);ys.push(Math.log(cl[s+k]))}const c4=polyFit(xs,ys,4);if(!c4)return null;let ss=0;for(let k=0;k<N;k++)ss+=(ys[k]-polyVal(c4,xs[k]))**2;return{s,N,c4,band:Math.exp(2*Math.sqrt(ss/N))}}
+function kpCls(w,cl,j){const f=x=>Math.exp(polyVal(w.c4,(x-w.s)/(w.N-1)*2-1)),v=f(j),u=v*w.band,d=v/w.band,upT=j>w.s?v>=f(j-1):f(j+1)>=v,c=cl[j];
+  if(c>=u*(1-RULE.touch))return'ret';if(c<=d*1.01)return upT?'pull':'fall';const q=nearF(u,d);return c>=u*(1-q)?'retN':upT&&c<=d*(1+q)?'pullN':''}
+/* bandEv와 같은 판정: 그 봉에서 새로 들어온 신호(바로 전 봉과 다름)만 셈 · 같은 창 안에서 비교 */
+function kpCount(cl,N,from){const n=cl.length,R={};for(const[g]of KP_SG)for(const L of KP_LAG)R[g+L]=[0,0];if(n<N+4)return R;
+  const live=Array(n).fill(null),prev=Array(n).fill(null),later={};for(const L of KP_LAG)later[L]=Array(n).fill(null);
+  for(let e=Math.max(N-1,from);e<n;e++){const w=kpWin(cl,e,N);if(!w)continue;live[e]=kpCls(w,cl,e);prev[e]=kpCls(w,cl,e-1);for(const L of KP_LAG){const t=e-L;if(t>=from&&t>=N-1)later[L][t]=kpCls(w,cl,t)}}
+  for(let t=0;t<n;t++){const a=live[t];if(!a||a===prev[t])continue;const g=a==='pullN'||a==='retN'?'near':a;
+    for(const L of KP_LAG){const b=later[L][t];if(b==null)continue;R[g+L][0]++;if(b===a||(a==='pullN'&&b==='pull')||(a==='retN'&&b==='ret'))R[g+L][1]++}}
+  return R}
+async function kpOne(h){const info={sym:h.sym,market:h.market,name:h.name},nm=h.market==='KR'?h.name:h.sym;const c=await loadBars(info);if(!c||(!c.live&&PROXY))return{nm,err:1};
+  const F=frames(c.bars),sets={M:F.M,W:F.W,D:F.D},tf={};
+  for(const n of[240,30]){try{const m=await loadMinute(info,n);if(m&&m.I)sets['N'+n]=m.I.b}catch(e){}}
+  for(const[k]of KP_TF){const b=sets[k];if(!b||!b.length)continue;const cl=b.map(x=>x.c),lim={D:1260,W:260}[k];tf[k]=kpCount(cl,NVIEW[k[0]],lim?Math.max(0,cl.length-lim):0);await new Promise(r=>setTimeout(r,0))}
+  return{nm,sym:h.sym,tf,demo:!c.live}}
+function kpAvg(list){const A={};for(const r of list)for(const k in r.tf){const T=A[k]=A[k]||{};for(const g in r.tf[k]){const v=r.tf[k][g],a=T[g]=T[g]||[0,0];a[0]+=v[0];a[1]+=v[1]}}return A}
+function kpGet(sym,key,g,L){if(!key||!g||!kpData||!kpData.list)return null;const r=kpData.list.find(x=>x.sym===sym),o=r&&r.tf[key]&&r.tf[key][g+L];if(o&&o[0]>=5)return{p:Math.round(o[1]/o[0]*100),n:o[0],avg:false};
+  const A=kpData.avg||(kpData.avg=kpAvg(kpData.list)),a=A[key]&&A[key][g+L];return a&&a[0]>=5?{p:Math.round(a[1]/a[0]*100),n:a[0],avg:true}:null}
+const kpCol=p=>p>=80?'kph':p>=60?'kpm':'kpl';
+function kpTag(sym,key,o){if(!o)return'';const q=kpGet(sym,key,o.ev?o.ev.k:o.nr?'near':null,3);return q?`<small class="sgkp ${kpCol(q.p)}" title="🔁 신호 유지율 · 이 신호가 3봉 뒤 다시 그린 차트에도 남은 비율 · ${q.avg?'관심종목 평균':'이 종목'} 과거 ${q.n}번 · 참고용">유지 ${q.p}%</small>`:''}
+function kpFig(){const W=420,H=170,L=10,R=W-10,T=26,B=H-28,N=40,sig=30,X=i=>L+(R-L)*i/(N-1),Y=v=>T+(B-T)*(1-v);
+  const price=Array.from({length:N},(_,i)=>.55+.18*Math.sin(i/5)+(i>26&&i<33?-.16:0)+(i>=33?.05*(i-33)/7:0));
+  const t0=i=>.5+.12*Math.sin(i/6)-.0024*Math.max(0,i-22)**2,adj=price[sig]-(t0(sig)-.17),then=i=>i<=sig?t0(i)+(i>20?adj*(i-20)/(sig-20):0):null,later=i=>.52+.13*Math.sin(i/6)-.001*Math.max(0,i-26)**2;
+  const pth=(f,o)=>{let d='';for(let i=0;i<N;i++){const v=f(i);if(v==null)continue;d+=(d?'L':'M')+X(i).toFixed(1)+' '+Y(v+o).toFixed(1)}return d};
+  return`<div class="kpfig"><h3>왜 사라지나요</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="그때 본 띠와 10봉 뒤 다시 그린 띠"><path d="${pth(then,-.17)}" fill="none" stroke="var(--neon-yellow)" stroke-width="1.6" stroke-dasharray="5 4"/><path d="${pth(later,-.17)}" fill="none" stroke="#2fb8ff" stroke-width="1.6"/><path d="${pth(i=>price[i],0)}" fill="none" stroke="#a07cff" stroke-width="2"/>
+  <line x1="${X(sig)}" x2="${X(sig)}" y1="${T-6}" y2="${B}" stroke="var(--neon-buy)" stroke-width="1.5"/><circle cx="${X(sig)}" cy="${Y(price[sig])}" r="4" fill="var(--neon-buy)"/><text x="${X(sig)-6}" y="${T-10}" text-anchor="end" font-size="12" fill="var(--neon-buy)">그날 눌림 신호</text>
+  <text x="${L+2}" y="${H-8}" font-size="12" fill="var(--neon-yellow)">- - 그때 본 하방 띠</text><text x="${R-2}" y="${H-8}" text-anchor="end" font-size="12" fill="#2fb8ff">— 10봉 뒤 다시 그린 띠</text></svg>
+  <p class="muted" style="font-size:12px;margin:4px 0 0">띠는 화면 기간 전체로 다시 맞춰 그려서, 새 봉이 들어오면 예전 봉 근처의 띠도 조금씩 움직여요 → 그때 닿았던 봉이 나중엔 안 닿은 것처럼 보일 수 있어요.</p></div>`}
+const KP_NOTE='<ol class="pnote"><li>그 봉이 <b>맨 끝</b>일 때 차트 띠로 뜬 신호가</li><li><b>3·10봉 뒤</b> 다시 그린 띠(그날까지 자료)에서도 같은 봉에 남아 있는 비율</li><li>기간 = 최근 5년 · 월봉·분봉은 받을 수 있는 전체(30분봉은 약 두 달이라 횟수가 적어요)</li><li>🪜 단계 확인·📡 신호 점검의 <b>유지 NN%</b> = 3봉 뒤 기준(5번 미만이면 관심종목 평균)</li><li><b>참고용</b> — 매매 규칙·자동매매·권장 비중에는 넣지 않아요</li></ol>';
+function renderKp(){const P=$('#kpPanel');if(!P||P.hidden||kpBusy)return;const B=$('#kpBody'),d=kpData,wl=wlSigList(true);
+  if(!d||!d.list||!d.list.length){B.innerHTML=`<div class="kptop"><button type="button" class="primary" data-kp-run>계산하기</button><span class="muted">관심종목 전체 ${wl.length}종목 · 종목마다 몇 초 걸려요</span></div>${d&&d.miss&&d.miss.length?`<p class="kpl">시세를 받지 못했어요 (${esc(d.miss.join(', '))}) — 잠시 뒤 다시 눌러 주세요.</p>`:''}${KP_NOTE}${kpFig()}`;return}
+  const opts=[['avg',`관심종목 평균 (${d.list.length}종목)`],...d.list.map(r=>[r.sym,r.nm])];if(!opts.some(o=>o[0]===kpSel))kpSel='avg';
+  const T=kpSel==='avg'?(d.avg||(d.avg=kpAvg(d.list))):d.list.find(r=>r.sym===kpSel).tf;
+  const cell=(k,g)=>{const o=T[k]&&T[k][g+kpLag];if(!o||o[0]<5)return`<div class="kpcell kpx">—<small>${o?o[0]+'번':'자료 없음'}</small></div>`;const p=Math.round(o[1]/o[0]*100);return`<div class="kpcell ${kpCol(p)}"><b>${p}%</b><small>${o[0]}번</small></div>`};
+  B.innerHTML=`<div class="kptop"><label>종목 <select id="kpSym">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===kpSel?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label><span class="tabs" role="group" aria-label="몇 봉 뒤">${KP_LAG.map(L=>`<button type="button" data-kp-lag="${L}" aria-pressed="${L===kpLag}">${L}봉 뒤</button>`).join('')}</span><button type="button" class="ghost" data-kp-run>다시 계산</button></div>
+    <div class="kpinfo muted">${esc(d.day)} 계산 · ${d.list.length}종목${d.miss&&d.miss.length?` · 못 받음 ${d.miss.length} (${esc(d.miss.join(', '))})`:''}${d.demo?' · <b class="tfy">예시 데이터</b>':''}</div>
+    <h3 class="kpt">${esc(opts.find(o=>o[0]===kpSel)[1].replace(/ \(\d+종목\)$/,''))} · ${kpLag}봉 뒤에도 남아 있는 비율</h3>
+    <div class="kpmx"><div></div>${KP_SG.map(s=>`<div class="kphd">${s[1]}</div>`).join('')}${KP_TF.map(([k,lb])=>`<div class="kprl">${lb}</div>`+KP_SG.map(s=>cell(k,s[0])).join('')).join('')}</div>
+    <p class="kplg"><b class="kph">80% 이상</b> 믿음 높음 · <b class="kpm">60~80%</b> 보통 · <b class="kpl">60% 미만</b> 낮음 · N번 = 과거에 그 신호가 뜬 횟수(5번 미만은 —)</p>${KP_NOTE}${kpFig()}`}
+async function kpRun(){if(kpBusy)return;const H=wlSigList(true),B=$('#kpBody');if(!H.length){B.innerHTML='<p class="muted">관심종목이 없어요. 관심종목(매매타이밍) 패널에서 먼저 추가해 주세요.</p>';return}
+  kpBusy=true;const list=[],miss=[];
+  try{for(let i=0;i<H.length;i++){const nm=H[i].market==='KR'?H[i].name:H[i].sym;B.innerHTML=`<p class="muted">🔁 신호 유지율 계산 중… ${i+1}/${H.length} (${esc(nm)})</p>`;try{const r=await kpOne(H[i]);if(r.err)miss.push(nm);else list.push(r)}catch(e){miss.push(nm)}}}
+  finally{kpBusy=false}
+  const t=new Date(),z=v=>String(v).padStart(2,'0');kpData={day:`${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`,list,miss,demo:list.some(r=>r.demo)};store.set('sigKeep',{day:kpData.day,list:list.map(r=>({nm:r.nm,sym:r.sym,tf:r.tf,demo:r.demo})),miss,demo:kpData.demo});renderKp()}
+(()=>{const P=$('#kpPanel'),fab=$('#kpFab');if(!P)return;const W=store.get('kpWin',{open:false,x:null,y:null,w:760,h:680});
+  const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||760)),h=Math.max(260,Math.min(vh-16,W.h||680));P.style.width=w+'px';P.style.height=h+'px';
+    let x=W.x??Math.max(8,(vw-w)/2),y=W.y??Math.max(8,(vh-h)/2);x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-60,y));P.style.left=x+'px';P.style.top=y+'px';return[x,y]};
+  const setOpen=o=>{W.open=o;P.hidden=!o;fab.setAttribute('aria-pressed',String(o));if(o){clamp();renderKp();P.focus({preventScroll:true})}store.set('kpWin',W)};
+  fab.addEventListener('click',()=>setOpen(P.hidden));$('#kpClose').addEventListener('click',()=>setOpen(false));
+  const B=$('#kpBody');
+  B.addEventListener('click',e=>{const t=e.target;if(t.closest('[data-kp-run]')){kpRun();return}const l=t.closest('[data-kp-lag]');if(l){kpLag=+l.dataset.kpLag;store.set('kpLag',kpLag);renderKp()}});
+  B.addEventListener('change',e=>{if(e.target.id==='kpSym'){kpSel=e.target.value;store.set('kpSel',kpSel);renderKp()}});
+  const Hd=$('#kpHead');let dr=null;
+  Hd.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=P.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top};Hd.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault()});
+  Hd.addEventListener('pointermove',e=>{if(!dr)return;W.x=e.clientX-dr.dx;W.y=e.clientY-dr.dy;[W.x,W.y]=clamp()});
+  const end=()=>{if(!dr)return;dr=null;P.classList.remove('drag');store.set('kpWin',W)};Hd.addEventListener('pointerup',end);Hd.addEventListener('pointercancel',end);
+  const Z=$('#kpRz');let rz=null;
+  Z.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=P.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height};Z.setPointerCapture(e.pointerId);P.classList.add('drag');e.preventDefault();e.stopPropagation()});
+  Z.addEventListener('pointermove',e=>{if(!rz)return;W.w=Math.round(rz.w+e.clientX-rz.x);W.h=Math.round(rz.h+e.clientY-rz.y);clamp()});
+  const rend=()=>{if(!rz)return;rz=null;P.classList.remove('drag');store.set('kpWin',W)};Z.addEventListener('pointerup',rend);Z.addEventListener('pointercancel',rend);
+  Z.addEventListener('dblclick',()=>{W.w=760;W.h=680;clamp();store.set('kpWin',W)});
+  P.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});addEventListener('resize',()=>{if(!P.hidden)clamp()});setOpen(!!W.open)})();
 /* ---------- 🔥 증시 핫이슈 (2026-11-20 대표님 요청 · 해외 8 : 국내 2) ----------
    구글 뉴스 한국어 기사(해외 = 뉴욕증시·월가·연준·나스닥·빅테크 / 국내 = 코스피·코스닥) · 같은 사건을 다룬 언론사 수가 많은 순 · 같은 핵심 단어(회사 이름 등)는 한 이슈로 묶음
    아래 규칙은 tools/hot_issues.js (깃허브 자동 실행 → 텔레그램, PC 꺼져도 전송)와 같음 · 관심·보유 종목이 들어간 이슈는 ★ */
