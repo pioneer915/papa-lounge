@@ -7,7 +7,7 @@ param([int]$Port = 48765, [switch]$Report, [switch]$Auto, [string]$Mkt = 'US')
 # v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
 if ($Auto) { $Report = $true; $Port = 48776; if ($Mkt -eq 'KR') { $Port = 48777 } } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '17'
+$VERSION = '18'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -342,6 +342,42 @@ function Tg-Public($c) {
   return @{ configured = [bool]($c -and $c.token -and $c.chatId); tokenMasked = $masked; chatId = $(if ($c) { [string]$c.chatId } else { '' }); times = $times; include = $include; task = (Task-Info) }
 }
 
+# ---------- App lock (2026-12-08): password before the app opens ----------
+# lock.json keeps only a salted PBKDF2 hash (never the password), the Gmail address for reset codes and its app password (DPAPI).
+# The server itself refuses data/relay/broker calls while locked, so skipping the lock screen does not help. Scheduled -Report/-Auto runs are not locked.
+$lockFile = Join-Path $root 'lock.json'
+$script:lkSess = @{}; $script:lkCode = $null
+function Lk-Cfg {
+  $n = [ordered]@{ salt = $null; hash = $null; autoMin = 30; email = ''; gmailPass = $null; fails = 0; until = '' }
+  if (Test-Path $lockFile) { try { $o = Get-Content -Path $lockFile -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($k in @($n.Keys)) { if ($o.PSObject.Properties[$k]) { $n[$k] = $o.$k } } } catch { Log "lock.json unreadable: $($_.Exception.Message)" } }
+  return $n
+}
+function Lk-Save($n) { [IO.File]::WriteAllText($lockFile, ($n | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false))) }
+function Lk-Rand([int]$len) { $b = New-Object byte[] $len; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); $r.Dispose(); return ,$b }
+function Lk-Hash([string]$pw, [string]$salt) { $d = New-Object Security.Cryptography.Rfc2898DeriveBytes($pw, [Convert]::FromBase64String($salt), 100000); try { return [Convert]::ToBase64String($d.GetBytes(32)) } finally { $d.Dispose() } }
+function Lk-On { $n = Lk-Cfg; return [bool]$n.hash }
+function Lk-Token($ctx) { $c = $ctx.Request.Cookies['gni_s']; if ($c) { return [string]$c.Value }; return '' }
+function Lk-Valid($ctx) {
+  $t = Lk-Token $ctx; if (-not $t -or -not $script:lkSess.ContainsKey($t)) { return $false }
+  $m = [int](Lk-Cfg).autoMin; if ($m -gt 0 -and ((Get-Date) - $script:lkSess[$t]).TotalMinutes -gt ($m + 1)) { $script:lkSess.Remove($t); return $false }
+  return $true
+}
+function Lk-NewSession($ctx) { $t = -join ((Lk-Rand 24) | ForEach-Object { $_.ToString('x2') }); $script:lkSess[$t] = Get-Date; $ctx.Response.AppendHeader('Set-Cookie', "gni_s=$t; Path=/; HttpOnly; SameSite=Strict") }
+function Lk-SetPw($n, [string]$pw) { $s = [Convert]::ToBase64String((Lk-Rand 16)); $n.salt = $s; $n.hash = Lk-Hash $pw $s; $n.fails = 0; $n.until = '' }
+function Lk-Mask([string]$e) { if ($e -notmatch '^(.)(.*)(@.+)$') { return '' }; return $Matches[1] + ('*' * [Math]::Min(6, [Math]::Max(2, $Matches[2].Length))) + $Matches[3] }
+function Lk-Tg { $c = Get-TgConfig; if ($c -and $c.token -and $c.chatId) { return $c }; return $null }
+function Lk-TgSay([string]$t) { $c = Lk-Tg; if ($c) { try { Send-Telegram $c.token $c.chatId $t } catch { Log "lock telegram: $($_.Exception.Message)" } } }
+function Lk-Mail([string]$addr, [string]$pass, [string]$subj, [string]$body) {
+  $smtp = New-Object Net.Mail.SmtpClient('smtp.gmail.com', 587); $smtp.EnableSsl = $true; $smtp.Timeout = 20000
+  $smtp.Credentials = New-Object Net.NetworkCredential($addr, $pass)
+  $m = New-Object Net.Mail.MailMessage($addr, $addr, $subj, $body); $m.BodyEncoding = [Text.Encoding]::UTF8; $m.SubjectEncoding = [Text.Encoding]::UTF8
+  try { $smtp.Send($m) } finally { $m.Dispose(); $smtp.Dispose() }
+}
+function Lk-Status($ctx) {
+  $n = Lk-Cfg; $on = [bool]$n.hash -and -not $Report
+  return @{ on = $on; unlocked = ((-not $on) -or (Lk-Valid $ctx)); min = [int]$n.autoMin; email = (Lk-Mask ([string]$n.email)); tg = [bool](Lk-Tg) }
+}
+
 # Stop any other copy of this server (older versions kept running and blocked updates). Report runs are left alone.
 if (-not $Report) { try {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" |
@@ -489,7 +525,10 @@ while ($true) {
   try {
     $path = $ctx.Request.Url.AbsolutePath
     $script:last = Get-Date
-    if ($path -eq '/' -or $path -eq '/index.html') {
+    # app lock: while locked only the page, ping and the lock calls answer (2026-12-08)
+    if (-not $Report -and $path -notlike '/api/lock/*' -and @('/', '/index.html', '/api/ping', '/favicon.ico') -notcontains $path -and (Lk-On) -and -not (Lk-Valid $ctx)) {
+      SendJson $ctx 401 @{ locked = $true; error = '잠겨 있어요' }
+    } elseif ($path -eq '/' -or $path -eq '/index.html') {
       Send $ctx 200 ([IO.File]::ReadAllBytes((Join-Path $root 'index.html'))) 'text/html; charset=utf-8'
     } elseif ($path -eq '/api/ping') {
       SendText $ctx 200 "GNI-PAPA|$VERSION"
@@ -652,6 +691,84 @@ while ($true) {
             default { SendJson $ctx 404 @{ error = 'not found' } }
           }
         } catch { $m = $_.Exception.Message; Log "kiwoom: $m"; try { SendJson $ctx 502 @{ error = $m } } catch {} }
+      }
+    } elseif ($path -like '/api/lock/*') {
+      if ($path -eq '/api/lock/status') { SendJson $ctx 200 (Lk-Status $ctx) }
+      elseif (-not (Post-Ok $ctx)) { SendJson $ctx 403 @{ error = 'forbidden' } }
+      else {
+        $in = $null; $raw = ReadBody $ctx; if ($raw) { try { $in = $raw | ConvertFrom-Json } catch {} }
+        try {
+          $n = Lk-Cfg; $on = [bool]$n.hash; $ok = (-not $on) -or (Lk-Valid $ctx)
+          switch ($path) {
+            '/api/lock/unlock' {
+              if (-not $on) { SendJson $ctx 200 @{ ok = $true }; break }
+              if ($n.until) { $w = [int]([datetime]::Parse([string]$n.until) - (Get-Date)).TotalSeconds; if ($w -gt 0) { SendJson $ctx 429 @{ error = "5번 틀려서 잠시 막혔어요. $([Math]::Ceiling($w / 60))분 뒤 다시 해 주세요." }; break } }
+              if ((Lk-Hash ([string]$in.pw) ([string]$n.salt)) -eq $n.hash) { $n.fails = 0; $n.until = ''; Lk-Save $n; Lk-NewSession $ctx; SendJson $ctx 200 @{ ok = $true }; break }
+              $n.fails = [int]$n.fails + 1
+              if ($n.fails -ge 5) { $n.fails = 0; $n.until = (Get-Date).AddMinutes(5).ToString('o'); Lk-Save $n; Log 'lock: 5 wrong passwords'; Lk-TgSay '🔒 GNI PAPA: 앱 비밀번호가 5번 틀렸어요. 5분 동안 입력을 막았습니다. 대표님이 아니라면 PC를 확인하세요.'; SendJson $ctx 429 @{ error = '5번 틀려서 5분 동안 막았어요.' }; break }
+              Lk-Save $n; SendJson $ctx 401 @{ error = "비밀번호가 맞지 않아요 ($($n.fails)/5)" }
+            }
+            '/api/lock/lock' { $t = Lk-Token $ctx; if ($t) { $script:lkSess.Remove($t) }; SendJson $ctx 200 @{ ok = $true } }
+            '/api/lock/touch' { $t = Lk-Token $ctx; $v = $on -and (Lk-Valid $ctx); if ($v) { $script:lkSess[$t] = Get-Date }; SendJson $ctx 200 @{ ok = ((-not $on) -or $v) } }
+            '/api/lock/set' {
+              if (-not $ok) { SendJson $ctx 401 @{ error = '잠겨 있어요. 먼저 비밀번호로 여세요.' }; break }
+              $needCur = $on -and ($in.off -eq $true -or $in.pw)
+              if ($needCur -and (Lk-Hash ([string]$in.cur) ([string]$n.salt)) -ne $n.hash) { SendJson $ctx 401 @{ error = '지금 비밀번호가 맞지 않아요.' }; break }
+              if ($in.off -eq $true) { Remove-Item -Path $lockFile -Force -ErrorAction SilentlyContinue; $script:lkSess = @{}; Log 'lock: turned off'; SendJson $ctx 200 (Lk-Status $ctx); break }
+              if ($in.pw) { if (([string]$in.pw).Length -lt 6) { SendJson $ctx 400 @{ error = '비밀번호는 6자리 이상으로 정해 주세요.' }; break }; Lk-SetPw $n ([string]$in.pw); Log 'lock: password set' }
+              if ($in -and $in.PSObject.Properties['autoMin']) { $m = [int]$in.autoMin; if (@(0, 10, 30, 60) -contains $m) { $n.autoMin = $m } }
+              if ($in -and $in.PSObject.Properties['email']) {
+                $e = ([string]$in.email).Trim()
+                if (-not $e) { $n.email = ''; $n.gmailPass = $null }
+                elseif ($e -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { SendJson $ctx 400 @{ error = '이메일 주소를 확인해 주세요.' }; break }
+                else { $n.email = $e; $gp = ([string]$in.gmailPass) -replace '\s', ''; if ($gp) { $n.gmailPass = Kw-Protect $gp } }
+              }
+              if (-not $n.hash) { SendJson $ctx 400 @{ error = '먼저 비밀번호를 정해 주세요.' }; break }
+              Lk-Save $n; if ($in.pw) { $script:lkSess = @{}; Lk-NewSession $ctx }
+              SendJson $ctx 200 (Lk-Status $ctx)
+            }
+            '/api/lock/mailtest' {
+              if (-not $ok) { SendJson $ctx 401 @{ error = '잠겨 있어요.' }; break }
+              $e = ([string]$in.email).Trim(); $gp = ([string]$in.gmailPass) -replace '\s', ''
+              if (-not $gp -and $n.gmailPass -and $e -eq $n.email) { $gp = Kw-Plain ([string]$n.gmailPass) }
+              if (-not $e -or -not $gp) { SendJson $ctx 400 @{ error = 'Gmail 주소와 앱 비밀번호(16자리)를 넣어 주세요.' }; break }
+              try { Lk-Mail $e $gp 'GNI PAPA 테스트 메일' "GNI PAPA TRADING LOUNGE`r`n`r`n비밀번호 찾기용 이메일 연결이 잘 됐어요." ; SendJson $ctx 200 @{ ok = $true } }
+              catch { $m = $_.Exception.Message; Log "lock mail: $m"; SendJson $ctx 502 @{ error = "메일을 보내지 못했어요 — Gmail 주소와 앱 비밀번호(구글 계정 비밀번호 아님)를 확인해 주세요. ($m)" } }
+            }
+            '/api/lock/forgot' {
+              if (-not $on) { SendJson $ctx 400 @{ error = '잠금이 꺼져 있어요.' }; break }
+              if ($script:lkCode -and ((Get-Date) - $script:lkCode.at).TotalSeconds -lt 60) { SendJson $ctx 429 @{ error = '코드를 방금 보냈어요. 1분 뒤에 다시 받을 수 있어요.' }; break }
+              $code = ([BitConverter]::ToUInt32((Lk-Rand 4), 0) % 1000000).ToString('D6')
+              $msg = "GNI PAPA 비밀번호 찾기 코드: $code`r`n10분 안에 앱에 입력하세요. 대표님이 요청한 게 아니라면 무시하고 PC를 확인하세요."
+              if ([string]$in.via -eq 'email') {
+                if (-not $n.email -or -not $n.gmailPass) { SendJson $ctx 400 @{ error = '이메일이 설정되어 있지 않아요.' }; break }
+                Lk-Mail ([string]$n.email) (Kw-Plain ([string]$n.gmailPass)) 'GNI PAPA 비밀번호 찾기 코드' $msg; $to = Lk-Mask ([string]$n.email)
+              } else {
+                $c = Lk-Tg; if (-not $c) { SendJson $ctx 400 @{ error = '텔레그램이 연결되어 있지 않아요.' }; break }
+                Send-Telegram $c.token $c.chatId ('🔑 ' + $msg); $to = '텔레그램'
+              }
+              $script:lkCode = @{ code = $code; at = Get-Date; tries = 0 }; Log "lock: reset code sent ($($in.via))"; SendJson $ctx 200 @{ ok = $true; to = $to }
+            }
+            '/api/lock/reset' {
+              $k = $script:lkCode
+              if (-not $k -or ((Get-Date) - $k.at).TotalMinutes -gt 10) { $script:lkCode = $null; SendJson $ctx 400 @{ error = '코드가 없거나 10분이 지났어요. 코드를 다시 받아 주세요.' }; break }
+              if ([string]$in.code -ne $k.code) { $k.tries = [int]$k.tries + 1; if ($k.tries -ge 5) { $script:lkCode = $null; SendJson $ctx 400 @{ error = '코드가 5번 틀렸어요. 코드를 다시 받아 주세요.' } } else { SendJson $ctx 400 @{ error = "코드가 맞지 않아요 ($($k.tries)/5)" } }; break }
+              if (([string]$in.pw).Length -lt 6) { SendJson $ctx 400 @{ error = '새 비밀번호는 6자리 이상으로 정해 주세요.' }; break }
+              Lk-SetPw $n ([string]$in.pw); Lk-Save $n; $script:lkCode = $null; $script:lkSess = @{}; Lk-NewSession $ctx; Log 'lock: password reset by code'
+              Lk-TgSay '🔒 GNI PAPA: 앱 비밀번호가 새로 바뀌었어요. 대표님이 아니라면 바로 확인하세요.'; SendJson $ctx 200 @{ ok = $true }
+            }
+            '/api/lock/wipe' {
+              if ([string]$in.confirm -ne '초기화') { SendJson $ctx 400 @{ error = "확인 칸에 '초기화'를 입력해 주세요." }; break }
+              # last resort: password, broker keys and automatic trading schedule all go away, so nobody can reset the lock and then place orders
+              Remove-Item -Path $lockFile -Force -ErrorAction SilentlyContinue; Remove-Item -Path $kwFile -Force -ErrorAction SilentlyContinue
+              try { Kw-Schedule $false } catch {}; $script:kwTok = @{}; $script:kisTok = @{}; $script:lkSess = @{}; $script:lkCode = $null
+              Log 'lock: full reset (password + broker keys + auto trading schedule removed)'
+              Lk-TgSay '⚠ GNI PAPA: 앱 잠금이 전체 초기화됐어요. 증권사 열쇠와 자동매매 예약도 지웠습니다. 대표님이 아니라면 PC를 확인하세요.'
+              SendJson $ctx 200 @{ ok = $true }
+            }
+            default { SendJson $ctx 404 @{ error = 'not found' } }
+          }
+        } catch { $m = $_.Exception.Message; Log "lock: $m"; try { SendJson $ctx 502 @{ error = $m } } catch {} }
       }
     } elseif ($path -eq '/api/fetch') {
       $ps = [powershell]::Create(); $ps.RunspacePool = $pool

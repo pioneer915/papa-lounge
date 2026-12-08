@@ -162,6 +162,22 @@ header.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;
 /* 제목: 꽉 찬 그린 네온. 번짐 없이 1~2px 이내의 얇은 광만 */
 .brand,.brand span{color:var(--neon-buy)}
 .brand span{display:inline-block}
+/* 🔒 앱 잠금 (2026-12-08) · 번짐 없음 */
+#lockBox{cursor:pointer;border-radius:6px} #lockBox:hover b,#lockBox[aria-expanded="true"] b{text-decoration:none;color:var(--neon-buy)} #lockBox:focus-visible{outline:1px solid var(--neon-buy);outline-offset:2px}
+.lkon{color:var(--neon-buy)} .lkoff{color:var(--muted)}
+.lkpop{width:min(400px,calc(100vw - 16px));max-height:calc(100vh - 90px);overflow:auto} #lkBody{display:grid;gap:8px;font-size:13px}
+.lkfs{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:6px;margin:0} .lkfs legend{color:var(--neon-buy);font-weight:700;padding:0 4px}
+.lkfield{display:grid;gap:3px;font-size:12px;color:var(--muted)} .lkfield input,.lkfield select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 9px;color:var(--ink)}
+.lkstate{margin:0;display:flex;align-items:center;gap:10px} .lktg{margin:0;font-size:12.5px} .lkhow summary{cursor:pointer;color:var(--muted);font-size:12px}
+.lkmsg{margin:0;min-height:1.2em;font-size:12.5px;color:var(--neon-buy)} .lkmsg.bad{color:var(--neon-red)} .lkmsg.warn{color:var(--neon-yellow)}
+button.lkdanger,.lkdanger{border-color:var(--neon-red);color:var(--neon-red)}
+body.locked{overflow:hidden} #lockScr{position:fixed;inset:0;z-index:9999;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
+#lockScr .lkbox{width:min(440px,100%);border:1px solid var(--neon-buy);border-radius:12px;background:var(--panel);padding:22px 20px;display:grid;gap:12px}
+#lockScr .lkbrand{font-family:var(--f-display);font-weight:800;font-size:26px;color:var(--neon-buy);line-height:1}
+#lockScr .lkrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end} #lockScr .lkrow label{grid-column:1/-1;font-size:13px;color:var(--muted)}
+#lockScr input{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--ink);min-width:0}
+#lockScr .lkgrid{display:grid;gap:8px} #lockScr .lkgrid label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+#lockScr .lkways{display:grid;gap:6px} #lockScr .lklink{background:none;border:0;padding:0;color:var(--muted);text-align:left;text-decoration:underline;font-size:12.5px} #lockScr .lkwarn{color:var(--neon-yellow);margin:0;font-size:12.5px}
 .ticker-strip{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;font-size:12px}
 .ticker-strip div{display:grid;gap:0}
 .ticker-strip b{font-family:var(--f-mono);font-size:15px}
@@ -414,6 +430,7 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
       <div><span class="muted">USD/KRW</span><b id="fx">—</b><small class="muted" id="fxSrc"></small></div>
       <div id="fgMiniBox" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="fgPop" title="눌러서 공포·탐욕 전체 보기"><span class="muted">공포·탐욕 ▾</span><b id="fgMini">—</b><small class="muted" id="fgMiniSrc"></small></div>
       <div><span class="muted">데이터</span><b id="srcState" style="font-size:13px">확인 중</b><small class="muted" id="srcTime"></small></div>
+      <div id="lockBox" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="lockPop" title="앱 잠금 (비밀번호) 설정"><span class="muted">🔒 잠금 ▾</span><b id="lockMini" class="lkoff">—</b></div>
     </div>
   </header>
 
@@ -720,6 +737,10 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   <p class="disclaim">공개 데이터와 기술적 지표를 활용한 참고용 도구이며 투자 조언이나 매매 주문 서비스가 아닙니다. 시세는 지연되거나 조회되지 않을 수 있으니 실제 거래 전 증권사에서 가격을 확인하세요. 투자에는 손실 위험이 있습니다.</p>
 </div>
 <div class="toast" id="toast" hidden></div>
+<section class="panel fgpop lkpop" id="lockPop" role="dialog" aria-label="앱 잠금" hidden>
+        <div class="row between"><h2>🔒 앱 잠금</h2><button type="button" class="ghost collapse-btn" id="lkClose">닫기</button></div>
+        <div id="lkBody"></div>
+</section>
 <section class="panel fgpop" id="fgPop" role="dialog" aria-label="미국 시장 공포·탐욕" hidden>
         <div class="row between"><h2>미국 시장 공포·탐욕</h2><div class="row"><small class="muted" id="fgSum"></small><button class="ghost collapse-btn" id="btnFg" type="button">지수 새로고침</button><button type="button" class="ghost collapse-btn" id="fgReset" title="저장된 지수를 지우고 다시 조회">초기화</button><button type="button" class="ghost collapse-btn" id="fgClose" aria-label="닫기">✕</button></div></div>
         <div class="gauge"><svg id="fgGauge" viewBox="0 0 220 146" width="220" height="146" role="img" aria-label="공포 탐욕 게이지"></svg></div>
@@ -808,10 +829,53 @@ aside.side .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 
 <script>
+/* 🔒 앱 잠금 (2026-12-08 대표님 요청): PC 앱에서 잠금이 켜져 있으면 비밀번호 화면부터. 서버도 잠긴 동안 자료·증권사 요청을 거절함(화면만 막는 것이 아님).
+   새 창 = 다시 입력(sessionStorage 표시) · 비밀번호 찾기 = 이메일/텔레그램 6자리 코드(10분) · 최후 = 전체 초기화(증권사 열쇠·자동매매 예약도 삭제) · 예약 실행(#report·#auto)은 잠기지 않음 */
+(()=>{try{
+  const desk=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!/^#(report|auto)/.test(location.hash);
+  if(!desk)return;
+  const x=new XMLHttpRequest();x.open('GET','/api/lock/status',false);x.send();if(x.status!==200)return;
+  const st=JSON.parse(x.responseText);window.__gniLockSt=st;
+  if(!st.on||(st.unlocked&&sessionStorage.getItem('gni_unl')))return;
+  const post=(p,b)=>fetch(p,{method:'POST',headers:{'X-GNI':'1','Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(async r=>{let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});
+  if(st.unlocked){try{const y=new XMLHttpRequest();y.open('POST','/api/lock/lock',false);y.setRequestHeader('X-GNI','1');y.send('{}')}catch(e){}} /* 창을 새로 열었으면 남아 있던 출입증도 버리고 다시 입력 */
+  window.__gniHold=true;window.__gniLock=true;
+  const ways=[st.email?`<button type="button" class="ghost" data-lk-via="email">📧 이메일로 코드 받기 <small>(${st.email.replace(/[<>&"]/g,'')})</small></button>`:'',st.tg?'<button type="button" class="ghost" data-lk-via="tg">✈ 텔레그램으로 코드 받기</button>':''].join('');
+  const W=document.createElement('div');W.id='lockScr';W.setAttribute('role','dialog');W.setAttribute('aria-label','앱 잠금');
+  W.innerHTML=`<div class="lkbox">
+    <div class="lkbrand"><span class="n-w">GNI PAPA</span> <span class="n-g">TRADING</span> <span class="n-b">LOUNGE</span></div>
+    <form id="lkForm" class="lkrow"><label for="lkPw">🔒 비밀번호</label><input id="lkPw" type="password" autocomplete="current-password" required><button type="submit">열기</button></form>
+    <p class="lkmsg" id="lkMsg" role="status"></p>
+    <button type="button" class="lklink" id="lkForgotBtn">비밀번호를 잊으셨나요?</button>
+    <div id="lkForgot" hidden>
+      <ol class="pnote"><li>아래 버튼으로 <b>6자리 코드</b>를 받으세요 (10분 동안 유효)</li><li>코드와 <b>새 비밀번호</b>(6자리 이상)를 넣으면 바로 열려요</li></ol>
+      <div class="lkways">${ways||'<p class="lkwarn">코드 받을 곳(이메일·텔레그램)이 설정되어 있지 않아요. 아래 전체 초기화만 할 수 있어요.</p>'}</div>
+      <form id="lkResetForm" class="lkgrid"${ways?'':' hidden'}><label>코드 6자리<input id="lkCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label>새 비밀번호<input id="lkNew" type="password" autocomplete="new-password"></label><label>새 비밀번호 확인<input id="lkNew2" type="password" autocomplete="new-password"></label><button type="submit">바꾸고 열기</button></form>
+      <button type="button" class="lklink" id="lkWipeBtn">코드도 받을 수 없나요? → 전체 초기화</button>
+      <div id="lkWipe" hidden>
+        <ol class="pnote"><li><b>비밀번호</b>와 함께 <b>증권사 열쇠·자동매매 예약</b>도 지워요 (다른 사람이 초기화 후 주문하지 못하게)</li><li>관심종목·차트 설정은 그대로 · 열린 뒤 잠금과 증권사 열쇠를 다시 설정하세요</li></ol>
+        <form id="lkWipeForm" class="lkrow"><label for="lkWipeIn">확인: '초기화' 입력</label><input id="lkWipeIn" autocomplete="off"><button type="submit" class="lkdanger">전체 초기화</button></form>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(W);document.body.classList.add('locked');
+  const q=s=>W.querySelector(s),msg=(t,bad)=>{const m=q('#lkMsg');m.textContent=t;m.className='lkmsg'+(bad?' bad':'')},done=()=>{sessionStorage.setItem('gni_unl','1');location.reload()};
+  setTimeout(()=>q('#lkPw').focus(),30);
+  q('#lkForm').addEventListener('submit',e=>{e.preventDefault();const pw=q('#lkPw').value;if(!pw)return;msg('확인 중…');post('/api/lock/unlock',{pw}).then(done).catch(er=>{msg(er.message,1);q('#lkPw').select()})});
+  q('#lkForgotBtn').addEventListener('click',()=>{q('#lkForgot').hidden=!q('#lkForgot').hidden});
+  q('#lkWipeBtn').addEventListener('click',()=>{q('#lkWipe').hidden=!q('#lkWipe').hidden});
+  W.querySelectorAll('[data-lk-via]').forEach(b=>b.addEventListener('click',()=>{msg('코드를 보내는 중…');post('/api/lock/forgot',{via:b.dataset.lkVia}).then(r=>{msg(`코드를 보냈어요 → ${r.to||''} · 10분 안에 넣어 주세요`);q('#lkCode').focus()}).catch(er=>msg(er.message,1))}));
+  q('#lkResetForm').addEventListener('submit',e=>{e.preventDefault();const code=q('#lkCode').value.trim(),pw=q('#lkNew').value;if(!/^\d{6}$/.test(code))return msg('코드 6자리를 넣어 주세요',1);if(pw.length<6)return msg('새 비밀번호는 6자리 이상으로 정해 주세요',1);if(pw!==q('#lkNew2').value)return msg('새 비밀번호 두 칸이 서로 달라요',1);
+    post('/api/lock/reset',{code,pw}).then(done).catch(er=>msg(er.message,1))});
+  q('#lkWipeForm').addEventListener('submit',e=>{e.preventDefault();if(q('#lkWipeIn').value.trim()!=='초기화')return msg("확인 칸에 '초기화'를 입력해 주세요",1);
+    post('/api/lock/wipe',{confirm:'초기화'}).then(()=>{sessionStorage.setItem('gni_unl','1');msg('전체 초기화했어요. 잠금이 꺼졌고 증권사 열쇠·자동매매 예약도 지웠어요. 잠시 뒤 열려요…');setTimeout(()=>location.reload(),2500)}).catch(er=>msg(er.message,1))});
+}catch(e){}})();
+</script>
+<script>
 // 바탕화면 앱: 브라우저 저장소가 비어 있으면(InPrivate 창 등) PC 앱 폴더에 저장된 설정을 불러온 뒤 다시 시작
 (()=>{try{
   const desk=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&location.hash!=='#report';
-  if(!desk||localStorage.getItem('gni_state')||sessionStorage.getItem('gni_restored'))return;
+  if(!desk||window.__gniLock||localStorage.getItem('gni_state')||sessionStorage.getItem('gni_restored'))return;
   window.__gniHold=true;sessionStorage.setItem('gni_restored','1');
   fetch('/api/state').then(r=>r.ok?r.json():null).then(st=>{
     if(st&&st.ls)for(const[k,v]of Object.entries(st.ls))if(k.startsWith('gni_'))localStorage.setItem(k,v);
@@ -2470,6 +2534,55 @@ $('#simReset').addEventListener('click',()=>{if(!cur)return;MT.q='';const px0=pr
   document.addEventListener('click',e=>{if(!P.hidden&&!P.contains(e.target)&&!box.contains(e.target))set(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden)set(false)});
   addEventListener('resize',()=>{if(!P.hidden)place()});addEventListener('scroll',()=>{if(!P.hidden)place()},{passive:true})})();
+/* 🔒 앱 잠금 설정 (2026-12-08 대표님 요청): 위쪽 '잠금' 칸 → 켜기·비밀번호 바꾸기·끄기·자동 잠김·찾기 이메일(Gmail 앱 비밀번호) · 텔레그램 코드 · 30분 손대지 않으면 다시 잠김 */
+const LK_MIN=[[10,'10분'],[30,'30분 (추천)'],[60,'1시간'],[0,'안 씀']];
+function lkMini(){const b=$('#lockMini');if(!b)return;const s=window.__gniLockSt;b.textContent=!PROXY?'—':s&&s.on?'켜짐':'꺼짐';b.className=s&&s.on?'lkon':'lkoff'}
+function lkPopRender(st){const B=$('#lkBody');if(!B)return;
+  if(!PROXY&&!st){B.innerHTML='<p class="muted">PC 앱(바탕화면)에서만 쓸 수 있어요. 웹 미리보기는 예시라 잠금이 없어요.</p><ol class="pnote"><li>켜면 <b>앱을 열 때마다</b> 비밀번호를 물어요</li><li>잊으면 <b>이메일·텔레그램 6자리 코드</b>로 다시 정해요</li></ol>';return}
+  st=st||{};const on=!!st.on,sel=`<label class="lkfield">손대지 않으면 자동 잠김<select id="lkMin">${LK_MIN.map(([v,t])=>`<option value="${v}"${(st.min??30)===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  const mail=`<fieldset class="lkfs"><legend>📧 비밀번호 찾기 이메일 (Gmail)</legend>
+    <label class="lkfield">Gmail 주소<input id="lkEm" type="email" autocomplete="off" placeholder="${esc(st.email||'예: myname@gmail.com')}"></label>
+    <label class="lkfield">Gmail 앱 비밀번호 (16자리)<input id="lkGp" type="password" autocomplete="off" placeholder="${st.email?'저장됨 · 바꿀 때만 입력':'구글 로그인 비밀번호 아님'}"></label>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="ghost" id="lkMailTest">테스트 메일 보내기</button>${on?'<button type="button" class="ghost" id="lkMailSave">이메일 저장</button>':''}${on&&st.email?'<button type="button" class="ghost" id="lkMailDel">이메일 지우기</button>':''}</div>
+    <details class="lkhow"><summary>Gmail 앱 비밀번호 만드는 법</summary><ol class="pnote"><li>myaccount.google.com → <b>보안</b> → <b>2단계 인증</b> 켜기</li><li>위쪽 검색창에 <b>앱 비밀번호</b> → 앱 이름 'GNI PAPA' → <b>만들기</b></li><li>나온 <b>16자리</b>를 위 칸에 붙여넣기 (구글 로그인 비밀번호 아님)</li><li>코드 메일은 이 Gmail이 <b>자기 자신에게</b> 보내요 · PC에만 암호화 저장</li></ol></details></fieldset>`;
+  const tg=`<p class="lktg">✈ 텔레그램: ${st.tg?'<b class="lkon">연결됨 ✓</b> · 코드도 받을 수 있어요':'<span class="muted">연결 안 됨 — 텔레그램 일일 알림 창에서 연결하면 코드도 받을 수 있어요</span>'}</p>`;
+  B.innerHTML=on?`<p class="lkstate">지금: <b class="lkon">켜짐</b> <button type="button" class="ghost" id="lkNow">지금 잠그기</button></p>${sel}${mail}${tg}
+    <fieldset class="lkfs"><legend>비밀번호 바꾸기</legend><label class="lkfield">지금 비밀번호<input id="lkCur" type="password" autocomplete="current-password"></label><label class="lkfield">새 비밀번호 (6자리 이상)<input id="lkP1" type="password" autocomplete="new-password"></label><label class="lkfield">새 비밀번호 확인<input id="lkP2" type="password" autocomplete="new-password"></label>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" id="lkChange">비밀번호 바꾸기</button><button type="button" class="ghost lkdanger" id="lkOff">잠금 끄기</button></div><small class="muted">잠금 끄기도 지금 비밀번호가 필요해요</small></fieldset><p class="lkmsg" id="lkPMsg" role="status"></p>`
+  :`<p class="lkstate">지금: <b class="lkoff">꺼짐</b></p><ol class="pnote"><li>켜면 <b>앱을 열 때마다</b> 비밀번호를 물어요 (업데이트·자동매매 예약 실행은 그대로)</li><li>잊으면 <b>이메일·텔레그램 6자리 코드</b>로 다시 정해요</li><li>코드도 못 받으면 <b>전체 초기화</b> (증권사 열쇠·자동매매 예약도 함께 삭제)</li></ol>
+    <fieldset class="lkfs"><legend>비밀번호 정하기</legend><label class="lkfield">비밀번호 (6자리 이상)<input id="lkP1" type="password" autocomplete="new-password"></label><label class="lkfield">비밀번호 확인<input id="lkP2" type="password" autocomplete="new-password"></label>${sel}</fieldset>${mail}${tg}
+    <button type="button" id="lkOn">잠금 켜기</button><p class="lkmsg" id="lkPMsg" role="status"></p>`}
+async function lkPopOpen(){const B=$('#lkBody');if(!PROXY){lkPopRender(null);return}B.innerHTML='<p class="muted">확인 중…</p>';try{const st=await api('/api/lock/status');window.__gniLockSt=st;lkMini();lkPopRender(st)}catch(e){B.innerHTML=`<p class="muted">잠금 상태를 확인하지 못했어요 (${esc(e.message)}). 앱을 다시 설치(install.bat)하면 새 서버로 바뀌어요.</p>`}}
+function lkLockNow(){if(!PROXY)return;api('/api/lock/lock',{}).catch(()=>{}).finally(()=>{try{sessionStorage.removeItem('gni_unl')}catch(e){}location.reload()})}
+(()=>{const box=$('#lockBox'),P=$('#lockPop');if(!box||!P)return;lkMini();
+  const place=()=>{const r=box.getBoundingClientRect(),w=P.offsetWidth||380;P.style.top=Math.round(r.bottom+6)+'px';P.style.left=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.right-w)))+'px'};
+  const set=o=>{P.hidden=!o;box.setAttribute('aria-expanded',String(o));if(o){place();lkPopOpen()}};
+  box.addEventListener('click',()=>set(P.hidden));box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();set(P.hidden)}});
+  $('#lkClose').addEventListener('click',()=>set(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden)set(false)});
+  addEventListener('resize',()=>{if(!P.hidden)place()});
+  const msg=(t,bad)=>{const m=$('#lkPMsg')||$('#lkBody');if(m.id==='lkPMsg'){m.textContent=t;m.className='lkmsg'+(bad==='warn'?' warn':bad?' bad':'')}};
+  const after=st=>{window.__gniLockSt=st;try{sessionStorage.setItem('gni_unl','1')}catch(e){}lkMini();lkPopRender(st)};
+  const mailBody=()=>{const e=($('#lkEm')||{}).value?.trim()||'',g=($('#lkGp')||{}).value?.replace(/\s/g,'')||'';return e?{email:e,gmailPass:g}:{}};
+  let warned=false;
+  P.addEventListener('change',e=>{if(e.target.id==='lkMin'&&window.__gniLockSt&&window.__gniLockSt.on)api('/api/lock/set',{autoMin:+e.target.value}).then(st=>{after(st);msg('자동 잠김 시간을 바꿨어요')}).catch(er=>msg(er.message,1))});
+  P.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!id)return;
+    if(id==='lkNow')return lkLockNow();
+    if(id==='lkMailTest'){const b=mailBody();msg('테스트 메일을 보내는 중…');return api('/api/lock/mailtest',b.email?b:{email:'',gmailPass:''}).then(()=>msg('테스트 메일을 보냈어요. Gmail 받은편지함을 확인하세요 ✓')).catch(er=>msg(er.message,1))}
+    if(id==='lkMailSave'){const b=mailBody();if(!b.email)return msg('Gmail 주소를 넣어 주세요',1);if(!b.gmailPass&&!window.__gniLockSt.email)return msg('Gmail 앱 비밀번호(16자리)를 넣어 주세요',1);return api('/api/lock/set',b).then(st=>{after(st);msg('이메일을 저장했어요 ✓')}).catch(er=>msg(er.message,1))}
+    if(id==='lkMailDel')return api('/api/lock/set',{email:''}).then(st=>{after(st);msg('이메일을 지웠어요')}).catch(er=>msg(er.message,1));
+    const p1=($('#lkP1')||{}).value||'',p2=($('#lkP2')||{}).value||'';
+    if(id==='lkOn'||id==='lkChange'){if(p1.length<6)return msg('비밀번호는 6자리 이상으로 정해 주세요',1);if(p1!==p2)return msg('비밀번호 두 칸이 서로 달라요',1)}
+    if(id==='lkOn'){const b={pw:p1,autoMin:+$('#lkMin').value,...mailBody()};if(b.email&&!b.gmailPass)return msg('Gmail 앱 비밀번호(16자리)도 넣어 주세요',1);
+      if(!b.email&&!(window.__gniLockSt||{}).tg&&!warned){warned=true;$('#lkOn').textContent='그래도 켜기';return msg('찾을 방법(이메일·텔레그램)이 없어요. 잊으면 전체 초기화만 할 수 있어요 (증권사 열쇠도 삭제). 그래도 켜려면 한 번 더 누르세요.','warn')}
+      return api('/api/lock/set',b).then(st=>{warned=false;after(st);msg('잠금을 켰어요 ✓ 다음에 앱을 열 때부터 비밀번호를 물어요')}).catch(er=>msg(er.message,1))}
+    const cur=($('#lkCur')||{}).value||'';
+    if(id==='lkChange')return api('/api/lock/set',{cur,pw:p1}).then(st=>{after(st);msg('비밀번호를 바꿨어요 ✓')}).catch(er=>msg(er.message,1));
+    if(id==='lkOff'){if(!cur)return msg('지금 비밀번호를 넣어 주세요',1);return api('/api/lock/set',{cur,off:true}).then(st=>{after(st);msg('잠금을 껐어요')}).catch(er=>msg(er.message,1))}});
+  /* 손대지 않으면 자동 잠김: 마우스·키보드 움직임이 있으면 30초마다 서버에 '쓰는 중' 알림, 정한 시간 넘게 없으면 잠금 화면으로 */
+  let last=Date.now(),touched=Date.now();for(const ev of ['pointerdown','pointermove','keydown','wheel','touchstart'])addEventListener(ev,()=>{last=Date.now()},{passive:true});
+  setInterval(()=>{const s=window.__gniLockSt;if(!PROXY||!s||!s.on||!s.min)return;if(Date.now()-last>=s.min*60000)return lkLockNow();
+    if(last>touched){touched=Date.now();api('/api/lock/touch',{}).then(r=>{if(r&&r.ok===false)lkLockNow()}).catch(()=>{})}},30000)})();
 /* 메모·가격 알림 · 관련 뉴스: 2026-11-14 대표님 결정으로 삭제 (저장된 메모·알림은 브라우저에 그대로 보관) */
 /* ---------- portfolio ---------- */
 async function ensurePrices(){const need=[...new Set(S.ports.flatMap(p=>p.holdings.map(h=>h.sym)))].filter(s=>!cache[s]);
