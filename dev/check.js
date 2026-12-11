@@ -1700,6 +1700,13 @@ const eq = (got, want) => got === want ? true : `기대 "${want}" / 실제 "${go
     await page.waitForFunction(() => { const g = __t.gnGet(); return g && g.eq && g.eq.length; }, null, { timeout: 120000 }).catch(() => {}); await page.waitForTimeout(400);
     const r = await page.evaluate(() => { const g = __t.gnGet(); if (!g) return null; const V = __t.gnVal(g), w = Object.values(g.pos).map(x => x.q * x.px / V); return { n: w.length, max: Math.max(0, ...w), cand: (g.cand || []).length, sum: !!document.querySelector('#gnBody .gnsum'), demo: /예시 데이터/.test(document.querySelector('#gnPanel').textContent), ref: /참고용/.test(document.querySelector('#gnPanel').textContent), V }; });
     const j = await page.evaluate(() => { const g = __t.gnGet(), q = g && g.gj; if (!q) return null; const V = __t.gnVal(q), w = Object.values(q.pos).map(x => x.q * x.px / V); return { month: q.month, plan: !!q.plan, eq: q.eq.length, max: Math.max(0, ...w), n: w.length, cand: (q.cand || []).lengthV, st: (() => { const up = Array.from({ length: 80 }, (_, i) => ({ c: 100 * Math.pow(1.01, i) })), dn = Array.from({ length: 80 }, (_, i) => ({ c: 100 * Math.pow(0.99, i) })), a = __t.gjStat(up), b = __t.gjStat(dn); return a && b && a.above && a.mom > .6 && !b.above && b.mom < 0 && __t.gjStat(up.slice(0, 50)) === null; })() }; });
+    /* 지금 확인 · 비중 다시 맞추기 버튼 → 끝나면 알림 (2026-12-11 '버튼이 안 눌린다' 고침) */
+    for (const sel of ['[data-gn-run]', '[data-gn-force]']) {
+      const at0 = await page.evaluate(() => __t.gnGet().at); await page.waitForTimeout(20); await page.click('#gnBody ' + sel);
+      await page.waitForFunction(a => __t.gnGet().at !== a && !/계산 중/.test(document.querySelector('#gnBody').textContent), at0, { timeout: 120000 }).catch(() => {});
+      const tt = await page.evaluate(() => document.querySelector('#toast').textContent);
+      if (!/확인 끝/.test(tt)) return sel + ' 버튼 반응 없음 · 알림 ' + tt;
+    }
     await page.click('#gnBody [data-gn-v="j"]'); await page.waitForTimeout(200);
     const jv = await page.evaluate(() => ({ on: document.querySelector('#gnBody [data-gn-v="j"]').getAttribute('aria-pressed'), lg: /지니 원칙/.test(document.querySelector('#gnBody .gnlg') ? document.querySelector('#gnBody .gnlg').textContent : '') }));
     await page.click('#gnBody [data-gn-v="s"]').catch(() => {});

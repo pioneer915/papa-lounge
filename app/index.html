@@ -3867,11 +3867,11 @@ async function kpRun(){if(kpBusy)return;const H=wlSigList(true),B=$('#kpBody');i
    비중 = 점수 비율 · 한 종목 최대 20% · 현금 최소 10%(유동성 역풍이면 40%) · 매일 = 산 값 −10% 손절 · 주·일봉 되돌림 절반 매도 · 이번 달 시작 금액의 −10%면 모두 현금(다음 달 다시 시작)
    1주 단위 · 수수료 0.1% · 미국 종목은 그날 환율로 원화 환산 · 기록 = PC 서버 gn.json(앱·예약 리포트 함께) · 참고용(실제 주문·자동매매·권장 비중 반영 없음) */
 const GN={start:1e7,cap:.2,stop:-.1,halt:-.1,n:5,fee:.001,goal:.3,cand:20,min:35,etf:[{sym:'QQQ',market:'US',name:'Invesco QQQ'},{sym:'QLD',market:'US',name:'ProShares Ultra QQQ'},{sym:'SPY',market:'US',name:'SPDR S&P 500'}]};
-let gnPf=null,gnBusy=false,gnTab=['a','b','c','d'].includes(store.get('gnTab','a'))?store.get('gnTab','a'):'a',gnProg='',gnAsk=false,gnView=store.get('gnView','s')==='j'?'j':'s';
+let gnPf=null,gnBusy=false,gnTab=['a','b','c','d'].includes(store.get('gnTab','a'))?store.get('gnTab','a'):'a',gnProg='',gnAsk=false,gnT0=0,gnErr='',gnView=store.get('gnView','s')==='j'?'j':'s';
 if(!store.get('gnInit',false)){HID.add('gn');store.set('hidden',[...HID]);store.set('gnInit',true)} /* 차트 범례 '🌟지니추천'은 처음엔 꺼둠 */
 const gnToday=()=>ymd(new Date()),gnMan=v=>Math.round(v/1e4).toLocaleString('ko-KR')+'만 원',gnPc=v=>{if(v==null||!isFinite(v))return'—';const r=Math.round(v*1000)/10;return(r>0?'+':'')+(r||0).toFixed(1)+'%'};
 function gnWeek(s){const x=new Date(s+'T00:00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return ymd(x)}
-async function gnLoad(){if(PROXY){try{const r=await fetch('/api/gn');if(r.ok){const j=await r.json();return j&&j.v?j:null}}catch(e){}}return store.get('gnPf',null)}
+async function gnLoad(){if(PROXY){try{const r=await fetch('/api/gn',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(r.ok){const j=await r.json();return j&&j.v?j:null}}catch(e){}}return store.get('gnPf',null)}
 async function gnSave(p){store.set('gnPf',p);if(PROXY){try{await api('/api/gn',p)}catch(e){}}}
 function gjNew(d){return{start:d,cash:GN.start,pos:{},hist:[],eq:[],month:'',plan:null,cand:[],b0:null,last:null}}
 function gnNew(){const d=gnToday();return{v:1,start:d,cash:GN.start,pos:{},hist:[],eq:[],week:'',m0:null,halt:'',plan:null,cand:[],b0:null,last:null,demo:!PROXY,gj:gjNew(d)}}
@@ -3917,8 +3917,8 @@ async function gnScore(o,wx){const r=await sigScanOne(o);if(r.err||!r.st)return 
   const p1=bd*8,p2=Math.round(rec*.3),p3=wx==null?8:[15,8,0][wx],p4=kq?Math.round(kq.p*.15):8,tot=ret?0:p1+p2+p3+p4;
   return{sym:o.sym,market:o.market,name:o.name,tags:o.tags||[],p1,p2,p3,p4,tot,bd,rec,ret,why:ret?'주·일봉 되돌림 → 0점':`단계 ${bd}/5 통과 · 전략 비중 ${rec}%${kq?' · 유지율 '+kq.p+'%':''}`}}
 /* 하루 확인: ① 보유 종목 값·손절·되돌림 ② 이번 달 손실 한도 ③ 매주 첫 확인 = 비중 맞추기 ④ 기록 */
-async function gnDaily(o){o=o||{};if(gnBusy)return null;gnBusy=true;const prog=t=>{gnProg=t;gnRender();gnBadge()},d=gnToday(),out={trades:[],rebal:false,msg:[]};prog('기록 불러오는 중…');
-  try{let p=o.reset?null:await gnLoad();if(!p)p=gnNew();if(!p.gj)p.gj=gjNew(d);const g=p.gj,gout={trades:[],rebal:false,msg:[]};if(!fx.rate){try{await loadFx()}catch(e){}}
+async function gnDaily(o){o=o||{};if(gnBusy&&Date.now()-gnT0<20*60e3)return null;gnBusy=true;gnT0=Date.now();gnErr='';const prog=t=>{gnProg=t;try{gnRender();gnBadge()}catch(e){}},d=gnToday(),out={trades:[],rebal:false,msg:[]};
+  try{prog('기록 불러오는 중…');let p=o.reset?null:await gnLoad();if(!p)p=gnNew();if(!p.gj)p.gj=gjNew(d);const g=p.gj,gout={trades:[],rebal:false,msg:[]};if(!fx.rate){try{await loadFx()}catch(e){}}
     prog('보유 종목 시세 확인 중…');
     for(const x of Object.values(p.pos)){let q=null;try{q=await gnPx(x)}catch(e){}if(!q){out.msg.push(label(x)+' 시세를 받지 못했어요');continue}x.px=q.k;
       if(q.k<=x.cost*(1+GN.stop)){const h=gnTrade(p,x,x.q,q.k,'sell','산 값에서 −10% → 손절',d);if(h)out.trades.push(h);continue}
@@ -3947,7 +3947,8 @@ async function gnDaily(o){o=o||{};if(gnBusy)return null;gnBusy=true;const prog=t
     g.last={d,trades:gout.trades,msg:gout.msg,rebal:gout.rebal};if(g.hist.length>400)g.hist=g.hist.slice(-400);
     p.last={d,trades:out.trades,msg:out.msg,rebal:out.rebal};p.at=Date.now();p.demo=!PROXY;if(p.hist.length>400)p.hist=p.hist.slice(-400);
     await gnSave(p);gnPf=p;return{...out,p,gj:gout}}
-  finally{gnBusy=false;gnProg='';gnRender();gnBadge();if(cur)drawPull()}}
+  catch(e){gnErr=e&&e.message||String(e);throw e}
+  finally{gnBusy=false;gnProg='';try{gnRender();gnBadge();if(cur)drawPull()}catch(e){}}}
 function gnTgLines(g,tE){tE=tE||(x=>esc(String(x)));const p=g.p,V=gnVal(p),lb=p.eq.length?p.eq[p.eq.length-1].b:null,out=[`<b>🌟 지니 추천 · 모의 1,000만 원</b>`,`지금 ${fmtKrw(V)} · 시작 후 ${gnPc(V/GN.start-1)}${lb?` · QQQ 보유 ${gnPc(lb/GN.start-1)}`:''}`];
   if(g.rebal)out.push('<i>이번 주 비중 맞추기</i>');for(const h of g.trades)out.push(`${h.act==='buy'?'🟢 사기':'🔴 팔기'} <b>${tE(label(h))}</b> ${h.q}주 (약 ${gnMan(h.amt)}) · ${tE(h.why)}`);
   if(g.rebal)for(const x of Object.values(p.pos))if(!g.trades.some(h=>h.sym===x.sym))out.push(`⚪ 보유 <b>${tE(label(x))}</b> ${x.q}주 (약 ${gnMan(x.q*x.px)})`);
@@ -3967,7 +3968,7 @@ function gnChart(p,W,o2){const e=p.eq,om=new Map(((o2&&o2.eq)||[]).map(x=>[x.d,x
     <text x="${R+5}" y="${Y(last.v)+4}" font-size="11" fill="${sys?'var(--neon-buy)':'#2fb8ff'}">${gnPc(last.v/GN.start-1)}</text><text x="${L}" y="${H-6}" font-size="11" fill="var(--muted)">${esc(p.start)} 시작</text><text x="${R}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(last.d)}</text></svg>`}
 function gnRow(h){return`<div><span class="gna ${h.act}">${h.act==='buy'?'사기':'팔기'}</span><span><b>${esc(label(h))}</b> ${h.q}주 · 약 ${gnMan(h.amt)}${h.pnl!=null?` · <span class="${h.pnl>=0?'gnpos':'gnneg'}">${gnPc(h.pnl)}</span>`:''}</span><span class="gnwhy">${esc(h.why)}</span></div>`}
 function gnRender(){const P=$('#gnPanel');if(!P||P.hidden)return;let B=$('#gnBody'),p=gnPf;document.querySelectorAll('#gnTabs [data-gn-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gnT===gnTab)));
-  if(gnBusy){B.innerHTML=`<p class="muted">🌟 지니 추천 계산 중… ${esc(gnProg)}</p><p class="muted">매주 첫 확인은 모든 종목을 보느라 몇 분 걸려요. 창을 닫아도 계속해요.</p>`;return}
+  if(gnBusy){B.innerHTML=`<p class="muted">🌟 지니 추천 계산 중… ${esc(gnProg)} · ${Math.max(0,Math.round((Date.now()-gnT0)/60e3))}분째</p><p class="muted">매주 첫 확인은 모든 종목을 보느라 몇 분 걸려요. 창을 닫아도 계속해요.</p>`;return}
   if(!p){B.innerHTML=`<div class="gntop"><button type="button" class="primary" data-gn-run>시작하기</button><span class="muted">모의 1,000만 원을 오늘부터 기록해요${PROXY?'':' · 웹 미리보기는 예시 데이터'}</span></div>${GN_RULES}`;return}
   const P0=p,sysV=!(gnView==='j'&&P0.gj);if(!sysV)p=P0.gj;const vS=gnVal(P0),vJ=P0.gj?gnVal(P0.gj):null,qb=P0.eq.length?P0.eq[P0.eq.length-1].b:null;
   const V=gnVal(p),e=p.eq,lb=e.length?e[e.length-1].b:null,days=(Date.parse(gnToday())-Date.parse(p.start))/864e5,gexp=Math.pow(1+GN.goal,Math.max(days,1)/365)-1;let pk=0,mdd=0;for(const x of e){pk=Math.max(pk,x.v);mdd=Math.min(mdd,x.v/pk-1)}
@@ -3987,8 +3988,10 @@ function gnRender(){const P=$('#gnPanel');if(!P||P.hidden)return;let B=$('#gnBod
   else if(gnTab==='c'){const C=p.cand||[],pl=p.plan;
     body=`<h3 class="gnh">후보 점수 · 모든 종목 → 1차 주봉 거르기 → 위 20종목 자세히 → 위 5종목</h3>${pl?`<p class="muted" style="font-size:12px;margin:0 0 6px">${esc(pl.d)} · ${esc(pl.src)} · 모두 ${pl.n1}종목 → 1차 통과 ${pl.n2} → 점수 ${pl.n3}종목</p>`:''}${C.length?`<div class="gnwrap"><table class="gntb"><thead><tr><th>종목</th><th>단계 확인<br>(40)</th><th>전략 비중<br>(30)</th><th>유동성<br>(15)</th><th>유지율<br>(15)</th><th>합계</th><th style="text-align:left">한 줄</th></tr></thead><tbody>${C.map(x=>`<tr><td>${x.pick?'<span class="gnchip">선택</span>':''}<b>${esc(label(x))}</b> <small class="muted">${esc((x.tags||[]).join('·'))}</small></td><td>${x.p1}</td><td>${x.p2}</td><td>${x.p3}</td><td>${x.p4}</td><td><b class="${x.tot>=70?'gnpos':x.tot>=GN.min?'tfy':'gnneg'}">${x.tot}</b></td><td class="gnw">${esc(x.why)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">비중을 맞춘 뒤에 후보 점수가 보여요.</p>'}<p class="muted" style="font-size:12px">단계 확인 = 🪜 매수 쪽 통과 단계 × 8 · 전략 비중 = 전략 신호의 지금 권장 비중 × 0.3 · 유동성 = 순풍 15·잔잔 8·역풍 0 · 유지율 = 지금 신호가 3봉 뒤에도 남는 비율 × 0.15(없으면 8) · 주·일봉 되돌림 중이면 0점 · 35점 미만은 사지 않음</p>`}
   else body=`<div class="gngrid"><div><h3 class="gnh">${sysV?'📐 대표님 시스템 규칙':'🌟 지니 원칙'}</h3>${sysV?GN_RULES:GJ_RULES}</div><div><h3 class="gnh">목표 연 30%</h3><div class="gnwarn">월 20%(1년 약 8.9배) 대신 연 30%로 정했어요(2026-12-11 대표님 결정). 앱의 실제 시세 실험(9종목·10년)에서 공격형이 1년 평균 약 26%, 가장 크게 잃은 때 −44%였으니 연 30%도 쉽지 않은 목표예요.</div><h3 class="gnh">차트 범례 '🌟지니추천'</h3><p class="muted" style="font-size:12.5px">메인 차트 범례에서 켜면 지금 보는 종목에 지니 추천이 산 날(초록 ▲ 아래)·판 날(빨강 ▼ 위)이 표시돼요 · 처음엔 꺼짐 · 분봉 제외</p></div></div>`;
-  B.innerHTML=top+sum+body}
-async function gnRunUI(o){const r=await gnDaily(o);if(!r&&!gnBusy)toast('지니 추천을 계산하지 못했어요');}
+  B.innerHTML=top+(gnErr?`<p class="gnwarn">지난 확인이 오류로 멈췄어요: ${esc(gnErr)} → 다시 '지금 확인'을 눌러 주세요</p>`:'')+sum+body}
+async function gnRunUI(o){if(gnBusy){toast(`지니 추천을 이미 계산하고 있어요 (${Math.max(1,Math.round((Date.now()-gnT0)/60e3))}분째) · 끝나면 화면이 바뀌어요`);gnRender();return}
+  try{const r=await gnDaily(o);if(!r){toast('지니 추천을 계산하지 못했어요');return}const n=r.trades.length+(r.gj?r.gj.trades.length:0);toast(`🌟 확인 끝 · ${n?'매매 '+n+'건':'매매 없음'}${r.rebal||(r.gj&&r.gj.rebal)?' · 비중 맞춤':''}`)}
+  catch(e){toast('지니 추천 오류: '+(e&&e.message||e));gnRender()}}
 (()=>{const P=$('#gnPanel'),fab=$('#gnFab');if(!P)return;const W=store.get('gnWin',{open:false,x:null,y:null,w:900,h:720});
   const clamp=()=>{const vw=innerWidth,vh=innerHeight,w=Math.max(320,Math.min(vw-16,W.w||900)),h=Math.max(260,Math.min(vh-16,W.h||720));P.style.width=w+'px';P.style.height=h+'px';
     let x=W.x??Math.max(8,(vw-w)/2),y=W.y??Math.max(8,(vh-h)/2);x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-60,y));P.style.left=x+'px';P.style.top=y+'px';return[x,y]};
