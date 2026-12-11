@@ -7,7 +7,7 @@ param([int]$Port = 48765, [switch]$Report, [switch]$Auto, [string]$Mkt = 'US')
 # v12: '-Auto' = automatic US trading run (Kiwoom) without a window, like '-Report' (scheduled Mon-Fri 23:45)
 if ($Auto) { $Report = $true; $Port = 48776; if ($Mkt -eq 'KR') { $Port = 48777 } } elseif ($Report) { $Port = 48775 }   # report runs on its own ports so it never disturbs the open app
 $ErrorActionPreference = 'Stop'
-$VERSION = '19'
+$VERSION = '20'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [Net.ServicePointManager]::DefaultConnectionLimit = 16
 $root = $PSScriptRoot
@@ -566,6 +566,13 @@ while ($true) {
     } elseif ($path -eq '/api/state') {
       if (-not (Post-Ok $ctx)) { SendJson $ctx 403 @{ error = 'forbidden' } }
       else { $t = ReadBody $ctx; [IO.File]::WriteAllText($stateFile, $t, (New-Object Text.UTF8Encoding($false))); SendJson $ctx 200 @{ ok = $true } }
+    } elseif ($path -eq '/api/gn' -and $ctx.Request.HttpMethod -eq 'GET') {
+      # 🌟 지니 추천 모의 포트폴리오 기록 (2026-12-11) - app and scheduled report share this file
+      $gf = Join-Path $root 'gn.json'
+      if (Test-Path $gf) { Send $ctx 200 ([IO.File]::ReadAllBytes($gf)) 'application/json; charset=utf-8' } else { Send $ctx 200 ([Text.Encoding]::UTF8.GetBytes('{}')) 'application/json; charset=utf-8' }
+    } elseif ($path -eq '/api/gn') {
+      if (-not (Post-Ok $ctx)) { SendJson $ctx 403 @{ error = 'forbidden' } }
+      else { $t = ReadBody $ctx; if ($t.Length -gt 3000000) { SendJson $ctx 413 @{ error = 'too large' } } else { [IO.File]::WriteAllText((Join-Path $root 'gn.json'), $t, (New-Object Text.UTF8Encoding($false))); SendJson $ctx 200 @{ ok = $true } } }
     } elseif ($path -eq '/api/telegram' -and $ctx.Request.HttpMethod -eq 'GET') {
       SendJson $ctx 200 (Tg-Public (Get-TgConfig))
     } elseif ($path -like '/api/telegram*' -or $path -like '/api/report/*' -or $path -eq '/api/notify') {
