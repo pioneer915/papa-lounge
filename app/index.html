@@ -1601,7 +1601,7 @@ const AR_METAL={GOLD:'GC=F',SILVER:'SI=F',PLATINUM:'PL=F',PALLADIUM:'PA=F',COPPE
 let arData=null,arBusy=false;
 function parseAR(html){const doc=new DOMParser().parseFromString(html,'text/html'),out=[],num=t=>{const v=parseFloat(String(t||'').replace(/[^0-9.\-]/g,''));return isFinite(v)?v:null};
   for(const tr of doc.querySelectorAll('tbody tr')){const rk=tr.querySelector('td.rank-td'),nm=tr.querySelector('.company-name');if(!rk||!nm)continue;
-    const code=(tr.querySelector('.company-code')||{}).textContent,tds=[...tr.querySelectorAll('td.td-right')].filter(td=>!td.classList.contains('rank-td'));
+    const cc=tr.querySelector('.company-code'),code=cc?[...cc.childNodes].filter(n=>!(n.nodeType===1&&n.classList.contains('rank'))).map(n=>n.textContent).join(''):'',/* 2026-12-12: 사이트가 코드 앞에 <span class="rank">4</span>를 넣어 '4GOOG'로 읽히던 것 고침 */tds=[...tr.querySelectorAll('td.td-right')].filter(td=>!td.classList.contains('rank-td'));
     const cap=tds[0]?num(tds[0].dataset.sort):null,px=tds[1]?num(tds[1].textContent):null,chT=tr.querySelector('td.rh-sm'),ch=chT?num(chT.textContent):null;
     const k=/precious-metals/.test(tr.className)?'metal':/crypto/.test(tr.className)?'crypto':/etf/.test(tr.className)?'etf':'co';
     const d=(tr.querySelector('.sparkline-td path')||{getAttribute:()=>''}).getAttribute('d')||'',ys=[...d.matchAll(/[ML]\s*[-\d.]+\s*,\s*([-\d.]+)/g)].map(m=>-parseFloat(m[1]));
