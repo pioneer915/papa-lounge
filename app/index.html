@@ -3706,9 +3706,9 @@ function lqSensCalc(rows,S){const T=rows.map(r=>Date.parse(r.d)),n=rows.length,f
 function lqSensSample(rows){const out={},T=rows.map(r=>r.v);LQ_SENS.forEach(([sym],k)=>{const r=rng(hash('lqs'+sym)),beta=[3,3.4,2.6,2.4,1.8,1.6,1.4,1.1,1.1,.8,.5,.2,.3,.1,0,-.1][k],st=sym==='IBIT'?rows.length-10:sym==='BTC-USD'?28:0;let p=100;out[sym]=rows.map((x,i)=>{if(i<st)return null;if(i>st)p*=Math.max(.2,1+beta*(T[i]/T[i-1]-1)+.02+(r()-.5)*.18);return[x.d,p]}).filter(Boolean)});return out}
 async function lqSensRun(){if(lqSensBusy||!lqData||!lqData.rows)return;lqSensBusy=true;renderSens();try{let S;
     if(!PROXY)S=lqSensSample(lqData.rows);else{S={};let i=0;await Promise.all(Array.from({length:4},async()=>{while(i<LQ_SENS.length){const s=LQ_SENS[i++][0];try{S[s]=await lqYahoo(s)}catch(e){S[s]=[]}const b=$('#lqSensSt');if(b)b.textContent=`종목 받는 중… ${Object.keys(S).length}/${LQ_SENS.length}`}}))}
-    const res={day:ymd(new Date()),ts:now(),sample:!PROXY,L:lqSensCalc(lqData.rows,S)};if(PROXY)store.set('lqSens',res);lqData.sens=res}
+    const res={ver:2,day:ymd(new Date()),ts:now(),sample:!PROXY,L:lqSensCalc(lqData.rows,S)};if(PROXY)store.set('lqSens',res);lqData.sens=res}
   catch(e){lqData.sens={err:e.message||String(e)}}finally{lqSensBusy=false;renderSens()}}
-function renderSens(){const b=$('#lqSens');if(!b||!lqData)return;const c=store.get('lqSens',null);let r=lqData.sens||(PROXY&&c&&c.day===ymd(new Date())?c:null);const pc=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v==null?'':v>=0?'up':'dn';
+function renderSens(){const b=$('#lqSens');if(!b||!lqData)return;const c=store.get('lqSens',null);let r=lqData.sens||(PROXY&&c&&c.ver===2&&c.day===ymd(new Date())?c:null);const pc=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v==null?'':v>=0?'up':'dn';
   const hid=!!store.get('lqSensHide',0),nt=$('#lqNote');if(nt)nt.hidden=hid;if(hid){b.innerHTML=`<h3 data-lq-sh="1" title="누르면 펼치기">📊 유동성 민감도 순위<span class="car">▸</span></h3>`;return}
   const head=`<div class="row between" style="gap:8px;flex-wrap:wrap"><h3 data-lq-sh="1" title="누르면 숨기기">📊 유동성 민감도 순위<span class="car">▾</span></h3><div class="row" style="gap:6px"><small class="muted" id="lqSensSt">${lqSensBusy?'계산 중…':r&&r.L?`${esc(r.ts||'')} 계산${r.sample?' · 예시 데이터':''}`:''}</small><button type="button" class="ghost collapse-btn" data-lq-sens="1"${lqSensBusy?' disabled':''}>${r&&r.L?'다시 계산':'계산하기'}</button></div></div>`;
   if(!r||!r.L){b.innerHTML=head+(r&&r.err?`<p class="muted">계산하지 못했습니다 (${esc(r.err)})</p>`:`<p class="muted" style="margin:2px 0">${LQ_SENS.length}종목(비트코인·ARKK·TQQQ·QLD·반도체·소형주·나스닥·금·채권·방어 섹터 등)이 유동성을 얼마나 따라가는지 최근 10년 주봉으로 계산해요. (약 30초)</p>`);return}
@@ -3727,11 +3727,14 @@ async function lqYahoo(s){const j=await fetchJSON(`https://query1.finance.yahoo.
 const lqAsOf=(A,d,j)=>{while(j.i+1<A.length&&A[j.i+1][0]<=d)j.i++;return A.length&&A[j.i][0]<=d?A[j.i][1]:null};
 /* FRED 응답이 느릴 때(중계 서버 502·시간 초과) 2초 쉬고 한 번 더 · 그래도 안 되면 어느 자료인지 알려 줌 (2026-12-07) */
 async function lqFredTry(id){const t0=Date.now();try{return await lqFred(id)}catch(e){let m=String(e&&e.message||e);if(Date.now()-t0<20000){await new Promise(r=>setTimeout(r,2000));try{return await lqFred(id)}catch(e2){m=String(e2&&e2.message||e2)}}throw new Error(`FRED ${id} 응답 없음 · ${/abort/i.test(m)?'시간 초과':m}`)}} /* 오래 걸려 실패했으면(서버가 이미 두 번 시도) 다시 안 함 */
-async function loadLiq(force){if(lqBusy)return;lqBusy=true;renderLiq();try{const c=store.get('lqCache',null);
+/* 단위(FRED): WALCL·WTREGEN = 백만 달러 · RRPONTSYD = 십억 달러 → 조 달러 (2026-12-12 고침: 재무부 계좌를 십억으로 잘못 나눠 −860조·28846/100이 나왔음) */
+const LQ_VER=2,lqOk=c=>!!(c&&c.ver===LQ_VER&&c.rows&&c.rows.length);
+function lqRows(A,T,Rr,C){const jt={i:0},jr={i:0},jc=C.map(()=>({i:0})),rows=[];for(const[d,w]of A){if(d<'2007-01-01')continue;const t=lqAsOf(T,d,jt),r=lqAsOf(Rr,d,jr);if(t==null)continue;rows.push({d,v:Math.round((w/1e6-t/1e6-(r||0)/1e3)*1000)/1000,c:C.map((S,k)=>{const v=lqAsOf(S,d,jc[k]);return v==null?null:Math.round(v*100)/100})})}
+  const bad=rows.filter(r=>!(r.v>0&&r.v<50)).length;if(bad)throw new Error(`유동성 값 이상 ${bad}개(단위 확인 필요)`);return rows}
+async function loadLiq(force){if(lqBusy)return;lqBusy=true;renderLiq();try{const c0=store.get('lqCache',null),c=lqOk(c0)?c0:null;
     if(!PROXY)lqData={rows:lqSample(),sample:1};else if(!force&&c&&c.day===ymd(new Date())&&c.rows&&c.rows.length)lqData=c;
-    else{const F=[];for(const id of ['WALCL','WTREGEN','RRPONTSYD'])F.push(await lqFredTry(id));const[A,T,Rr]=F,C=await Promise.all(LQ_CMP.map(x=>lqYahoo(x.s).catch(()=>[]))),jt={i:0},jr={i:0},jc=C.map(()=>({i:0})),rows=[];
-      for(const[d,w]of A){if(d<'2007-01-01')continue;const t=lqAsOf(T,d,jt),r=lqAsOf(Rr,d,jr);if(t==null)continue;rows.push({d,v:Math.round((w/1e6-t/1e3-(r||0)/1e3)*1000)/1000,c:C.map((S,k)=>{const v=lqAsOf(S,d,jc[k]);return v==null?null:Math.round(v*100)/100})})}
-      if(rows.length<100)throw new Error('유동성 자료 부족');lqData={rows,day:ymd(new Date()),ts:now()};store.set('lqCache',lqData)}}
+    else{const F=[];for(const id of ['WALCL','WTREGEN','RRPONTSYD'])F.push(await lqFredTry(id));const[A,T,Rr]=F,C=await Promise.all(LQ_CMP.map(x=>lqYahoo(x.s).catch(()=>[]))),rows=lqRows(A,T,Rr,C);
+      if(rows.length<100)throw new Error('유동성 자료 부족');lqData={rows,day:ymd(new Date()),ts:now(),ver:LQ_VER};store.set('lqCache',lqData)}}
   catch(e){const m=e.message||String(e);lqData=c&&c.rows&&c.rows.length?{...c,stale:m}:{err:m}}finally{lqBusy=false;renderLiq();lqBadge()}} /* 실패하면 지난번 받은 자료로 (2026-12-07) */
 function lqCalc(rows){const mx=Math.max(...rows.map(r=>r.v)),pk=rows.find(r=>r.v===mx),cm=[0,1,2].map(k=>Math.max(0,...rows.map(r=>r.c[k]||0))),T=rows.map(r=>Date.parse(r.d));
   const back=(i,days)=>{const t=T[i]-days*864e5;let j=i;while(j>0&&T[j]>t)j--;return T[j]<=t?j:-1};
@@ -3909,7 +3912,7 @@ async function gnUniverse(){const M=new Map(),src=[],add=(o,tag)=>{if(!o||!o.sym
     try{let n=0;for(let pg=1;pg<=3&&n<100;pg++){const j=JSON.parse(await fetchRaw(`https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=${pg}&pageSize=100`,15000));for(const x of j.stocks||[])if(x.stockEndType==='stock'&&n<100){add({sym:x.itemCode,market:'KR',name:x.stockName},'코스피');n++}}src.push(`코스피 시총 상위 ${n}`)}catch(e){src.push('코스피 목록 실패')}}
   else{for(const s of NDX100.slice(0,10))add({sym:s,market:'US',name:US[s]||s},'미국');src.push('예시 데이터 · 미국 10종목만')}
   return{list:[...M.values()],src:src.join(' · ')}}
-function gnWx(){const d=lqData&&lqData.rows?lqData:store.get('lqCache',null);try{return d&&d.rows&&d.rows.length?lqCalc(d.rows).w:null}catch(e){return null}}
+function gnWx(){const c=store.get('lqCache',null),d=lqData&&lqData.rows?lqData:lqOk(c)?c:null;try{return d&&d.rows&&d.rows.length?lqCalc(d.rows).w:null}catch(e){return null}}
 /* 후보 점수 (100점): 단계 확인 매수 쪽 통과 단계 × 8 + 전략 권장 비중 × 0.3 + 유동성(순풍 15 · 잔잔 8 · 역풍 0 · 모름 8) + 유지율 × 0.15(없으면 8) · 주·일봉 최근 되돌림 = 0점 */
 async function gnScore(o,wx){const r=await sigScanOne(o);if(r.err||!r.st)return null;const c=await loadBars({sym:o.sym,market:o.market,name:o.name});if(!c||(!c.live&&PROXY))return null;const A=analyze(c.bars),rec=A&&A.ok?A.rec:0;
   let bd=0;for(let i=0;i<5;i++){const[sv]=ladStep(i,r.st[LAD[i][0]],true);if(sv!=='ok')break;bd++}
